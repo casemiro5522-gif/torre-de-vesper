@@ -1,0 +1,62 @@
+"use strict";
+// Inventário: 10 espaços, personagem em 3D, mochila e comparação.
+const Inventario=(()=>{
+  let filtro=null,sel=null,ang=-.45,volta=null;
+  const ATRIB=[['max','Vida',v=>Math.round(v)],['dano','Dano',v=>Math.round(v*10)/10],['reducao','Defesa',v=>Math.round(v*100)+'%'],['crit','Crítico',v=>Math.round(v*100)+'%'],
+    ['ritmo','Vel. de ataque',v=>'+'+Math.round(v*100)+'%'],['vel','Movimento',v=>Math.round(v)],['arte','Recarga da Arte',v=>v.toFixed(1)+' s'],['roubo','Vida por golpe',v=>v],['alcance','Alcance',v=>Math.round(v)]];
+  function atributos(){const h=EXP.construir();return{max:h.max,dano:h.dano,reducao:h.reducao,crit:h.crit,ritmo:h.ritmo,vel:h.vel,arte:h.arteCd,roubo:h.roubo,alcance:h.alcance,extra:[h.contraAtaque?'contra-ataque':'',h.incendeia?'ataque incendeia':''].filter(Boolean)}}
+  // o que muda se esta peça entrar (ou sair, se já estiver em uso)
+  function diferenca(id,onde){
+    const antes=atributos(),guardado=arsenal.equip,usando=Object.values(arsenal.equip).includes(id),g_=gravar;
+    gravar=()=>{};arsenal.equip={...guardado}; // testa numa cópia
+    try{usando?desequipar(id):equipar(id,onde);const depois=atributos();
+      return ATRIB.map(([k,n,f])=>{const d=depois[k]-antes[k];if(Math.abs(d)<.005)return'';const bom=k==='arte'?d<0:d>0;return `<span class="${bom?'sobe':'desce'}">${n}: ${f(antes[k])} → ${f(depois[k])}</span>`}).filter(Boolean)
+        .concat(depois.extra.filter(x=>!antes.extra.includes(x)).map(x=>`<span class="sobe">Ganha: ${x}</span>`),antes.extra.filter(x=>!depois.extra.includes(x)).map(x=>`<span class="desce">Perde: ${x}</span>`));
+    }finally{arsenal.equip=guardado;gravar=g_}
+  }
+  const comparacao=id=>{const d=diferenca(id);return `<small class="cmp">${d.length?d.join('<br>'):'Não muda os números'}</small>`};
+
+  const tem=id=>ITENS[id]&&id in arsenal.itens;
+  const cabe=(it,vaga)=>!vaga||(vaga.startsWith('anel')?it.esp==='anel':it.esp===vaga);
+  const nomeDaClasse=k=>CLASSES[k].nome;
+  function desenhar(){
+    const q=arsenal.equip,usados=Object.values(q),h=atributos();
+    const meus=Object.keys(arsenal.itens).filter(tem).map(id=>ITENS[id]).filter(it=>cabe(it,filtro))
+      .sort((a,b)=>serve(b)-serve(a)||b.rar-a.rar||a.nome.localeCompare(b.nome));
+    if(sel&&!(tem(sel)&&cabe(ITENS[sel],filtro)))sel=null;
+    const vaga=k=>{const it=ITENS[q[k]],vale=it&&serve(it);return `<button class="vaga ${filtro===k?'sel':''}" data-vaga="${k}" ${it?`style="border-color:${COR_RAR[it.rar]}"`:''}>${NOME_ESPACO[k]}${it?Icones.html(it,32)+`<b>${it.nome}${vale?'':' (não vale)'}</b>`:'<small>vazio</small>'}</button>`};
+    const conj=Object.entries(contarConjuntos(q,arsenal.classe)).map(([k,n])=>{const c=CONJUNTOS[k];return `<small>Conjunto ${c.nome} ${n}/4<br><span class="${n>=2?'sobe':''}">2: ${c.b2[0]}</span><br><span class="${n>=4?'sobe':''}">4: ${c.b4[0]}</span></small>`}).join('');
+    const it=sel&&ITENS[sel];
+    let ficha='<div class="ficha">Escolha um item para ver os detalhes e comparar.</div>';
+    if(it){
+      const n=arsenal.itens[it.id],c=n<3&&custoForja(it.id),mats=arsenal.mats[it.boss]||0,uso=usados.includes(it.id);
+      const botoes=!serve(it)?`<small>Só para ${nomeDaClasse(it.cls)}</small>`:uso?`<button data-tirar="${it.id}">Tirar</button>`:it.esp==='anel'?'<button data-eq="anel1">Anel 1</button><button data-eq="anel2">Anel 2</button>':`<button class="principal" data-eq="">Equipar</button>`;
+      ficha=`<div class="ficha" style="border-color:${COR_RAR[it.rar]}"><b>${it.nome}${n?' +'+n:''}</b> <small style="color:${COR_RAR[it.rar]}">${RARIDADES[it.rar]} • ${ESPACOS[it.esp]}${it.cls?' • '+nomeDaClasse(it.cls):''}${it.conjunto?' • Conjunto '+CONJUNTOS[it.conjunto].nome:''}</small><br><small>${it.desc}</small>
+      ${serve(it)?`<small class="cmp">${uso?'Sem esta peça:':'Com esta peça:'}</small>${comparacao(it.id)}`:''}
+      <div class="linha" style="justify-content:flex-start;margin-top:6px">${botoes}${c?`<button data-forja="${it.id}" ${arsenal.ouro<c.ouro||mats<c.mat?'disabled':''}>Forjar: ${c.ouro} ouro, ${c.mat} ${MATS[it.boss]||'material'} (${mats})</button>`:''}</div></div>`;
+    }
+    mostrar(`<h2>Inventário</h2>
+    <div class="inv">
+      <div><h3>Equipado</h3><div class="vagas">${[...ESPACOS_CORPO,'habilidade','companheiro'].map(vaga).join('')}</div></div>
+      <div class="meio">${em3d()?`<img class="boneco" alt="Seu personagem" src="${R3D.boneco(ang)}">`:RETRATOS[arsenal.classe]}
+        ${em3d()?'<div class="linha"><button id="esq" aria-label="Girar para a esquerda">◀</button><b>'+CLASSES[arsenal.classe].nome+'</b><button id="dir" aria-label="Girar para a direita">▶</button></div>':''}
+        <div class="atr">${ATRIB.map(([k,n,f])=>`<span>${n}</span><b>${f(h[k])}</b>`).join('')}</div>${conj}</div>
+      <div><h3>Mochila: ${filtro?NOME_ESPACO[filtro]:'tudo'} (${meus.length})</h3>
+        <div class="linha" style="justify-content:flex-start;margin-bottom:6px">${filtro?'<button id="tudo">Mostrar tudo</button>':''}</div>
+        <div class="mochila">${meus.map(x=>`<button class="peca ${usados.includes(x.id)?'uso':''} ${serve(x)?'':'outra'} ${sel===x.id?'sel':''}" data-item="${x.id}" title="${x.nome}" style="border-color:${COR_RAR[x.rar]}">${Icones.html(x,32)}${x.nome}</button>`).join('')||'<small>Nada aqui ainda. Abra baús na Expedição.</small>'}</div>
+        ${ficha}</div>
+    </div>
+    <div class="linha"><button class="principal" id="v">Voltar</button><small>Ouro: ${arsenal.ouro}</small></div>`);
+    const manter=f=>d=>{const y=tela.scrollTop,l=tela.querySelector('.mochila').scrollTop;f(d);desenhar();tela.scrollTop=y;tela.querySelector('.mochila').scrollTop=l};
+    clicar('[data-vaga]',manter(d=>{filtro=d.vaga;sel=arsenal.equip[d.vaga]||null}));
+    clicar('[data-item]',manter(d=>sel=d.item));
+    clicar('[data-eq]',manter(d=>EXP.mudarEquip(()=>equipar(sel,d.eq||(filtro?.startsWith('anel')?filtro:undefined)))));
+    clicar('[data-tirar]',manter(d=>EXP.mudarEquip(()=>desequipar(d.tirar))));
+    clicar('[data-forja]',manter(d=>EXP.mudarEquip(()=>forjar(d.forja))));
+    const on=(id,f)=>{if($(id))$(id).onclick=f};
+    on('tudo',manter(()=>filtro=null));on('esq',manter(()=>ang-=.8));on('dir',manter(()=>ang+=.8));on('v',()=>volta());
+  }
+  function abrir(voltar){volta=voltar;filtro=null;sel=null;ang=-.45;if(estado==='jogo'||estado==='bau')estado='pausa';desenhar()}
+  return{abrir,comparacao,atributos};
+})();
+const telaInventario=voltar=>Inventario.abrir(voltar);

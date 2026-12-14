@@ -64,9 +64,9 @@ function reanimar(dt){
 function darXp(e){
   const lista=todos();
   for(const h of lista){
-    usar(h);h.xp+=e.xp;
+    usar(h);h.xp+=e.xp*(h.mXp||1);
     while(h.xp>=h.nivel*40){h.xp-=h.nivel*40;h.nivel++;h.max+=8;if(h.hp>0)h.hp=Math.min(h.max,h.hp+30);h.dano+=2;texto(h.x,h.y-30,'NÍVEL '+h.nivel,'#f2a65a');bip(660,.25,'triangle')}
-    if(h.remoto)h.xpClasse=(h.xpClasse||0)+(e.xp||0);else ganharXpClasse(e.xp);
+    if(h.remoto)h.xpClasse=(h.xpClasse||0)+(e.xp||0);else ganharXpClasse(e.xp*(h.mXp||1));
     if(temClasse())aoDerrotar();
   }
 }

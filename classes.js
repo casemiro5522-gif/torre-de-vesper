@@ -3,7 +3,7 @@
 
 // ---------- tabela única de números, fácil de ajustar ----------
 const CLASSES={
-  espadachim:{nome:'Espadachim',papel:'Equilíbrio com a lâmina',barras:[3,3,3]},
+  espadachim:{nome:'Guerreiro',papel:'Equilíbrio com a lâmina',barras:[3,3,3]},
   mago:{nome:'Mago de Fogo',papel:'Destruição em área',barras:[5,2,4],vida:-20,cor:'#ff8a3d',elemento:'fogo',basico:'Fagulha',s1:'Bola de Fogo',b1:'Bola',s2:'Explosão Flamejante',b2:'Explosão',
     guia:'As habilidades aquecem: acima de 70 de Calor o dano sobe, em 100 você superaquece.'},
   arqueiro:{nome:'Arqueiro',papel:'Precisão e alcance',barras:[4,2,5],vida:-10,cor:'#8ed16a',basico:'Flecha',s1:'Flecha Perfurante',b1:'Perfurar',s2:'Passo Sombrio',b2:'Passo',
@@ -41,6 +41,7 @@ const pontosClasse=l=>l+Math.floor(l/5);
 // campos novos, sem apagar o que já foi salvo
 if(!arsenal.classes)arsenal.classes={};
 for(const k of ['mago','arqueiro','necromante'])if(!arsenal.classes[k])arsenal.classes[k]={nivel:1,xp:0};
+const classeSalva=arsenal.classe; // as classes novas se registram depois (novas.js)
 if(!CLASSES[arsenal.classe])arsenal.classe='espadachim';
 
 const temClasse=()=>!!p&&!!p.classe;
@@ -54,6 +55,8 @@ function vestirClasse(h,classe=arsenal.classe){
   h.calor=0;h.superq=0;h.esfria=0;h.cdEsp=0;h.n3=0;h.foco=100;h.almas=60;h.servos=[];
   const a=fichaArvore(classe);vestirArvore(h,classe,a.arv,a.barra,a.sup);
   if(classe==='arqueiro')h.vel*=1.05;
+  h.novo=null;h.mod=null;h.buffs=[];h.forma=null;
+  if(c.novo)vestirNova(h,classe);
   return h;
 }
 function ganharXpClasse(xp){
@@ -72,6 +75,7 @@ function ganharXpClasse(xp){
 // ---------- combate do mago ----------
 let magias=[],explosoes=[],tinhaInimigos=false;
 function limparMagias(){
+  limparBuffs();
   magias=[];explosoes=[];tinhaInimigos=false;
   if(p&&p.servos)p.servos.forEach((q,i)=>{q.x=W/2+(i-1)*46;q.y=H-60});
 }
@@ -140,7 +144,7 @@ const FLECHAS={
 };
 function esqueleto(){
   const v=Math.round(p.max*NECRO.esqueleto.vida);
-  return{x:clamp(p.x+rnd(-40,40),30,W-30),y:clamp(p.y+rnd(-40,40),55,H-30),r:11,hp:v,max:v,t:0,salas:0,evoluiu:false};
+  return{x:clamp(p.x+rnd(-40,40),30,MW-30),y:clamp(p.y+rnd(-40,40),55,MH-30),r:11,hp:v,max:v,t:0,salas:0,evoluiu:false};
 }
 const SOMBRAS={
   corte(){
@@ -164,7 +168,7 @@ function atualizarServos(dt){
     const dest=e||{x:p.x,y:p.y,r:34},d=dist(q,dest),longe=q.tipo==='arqueiro'&&e&&d<260;
     if(d>dest.r+q.r+2&&!longe){const v=s.vel*(q.evoluiu?1.15:1);q.x+=(dest.x-q.x)/d*v*dt;q.y+=(dest.y-q.y)/d*v*dt}
     q.t-=dt;
-    const forca=p.dano*s.dano*(1+.5*(q.nv||0))*(q.tipo==='rei'?3.5:1);
+    const forca=p.dano*s.dano*(1+.5*(q.nv||0))*(q.tipo==='rei'?3.5:q.tipo==='golem'?1.5:q.tipo==='familiar'?1.2:1)*(p.novo?1+M('servo')+bonusBuff('servo')+M('dano'):1);
     if(longe&&q.t<=0){q.t=s.ataque*1.3;disparar('raio',{vel:420},{x:q.x,y:q.y,vx:(e.x-q.x)/d*420,vy:(e.y-q.y)/d*420,r:5,resta:320,dano:forca})}
     else if(e&&d<e.r+q.r+10&&q.t<=0){q.t=s.ataque;ferir(e,forca,'pet');if(q.tipo==='rei')acertar(e.x,e.y,70,forca*.5,{cor:'#ffd166'})}
     // dano recebido: contato, projéteis e áreas
@@ -184,8 +188,8 @@ function evoluirServos(){
   }
   tinhaInimigos=ha;
 }
-function aoSofrerDano(){if(p.classe==='arqueiro')p.foco=Math.max(0,p.foco-ARQUEIRO.focoDano)}
-function aoDerrotar(){if(p.classe==='necromante')p.almas=Math.min(100,p.almas+NECRO.almaMorte)}
+function aoSofrerDano(){if(p.classe==='arqueiro')p.foco=Math.max(0,p.foco-ARQUEIRO.focoDano);if(p.novo)sofreuNova()}
+function aoDerrotar(){if(p.classe==='necromante')p.almas=Math.min(100,p.almas+NECRO.almaMorte);if(p.novo)abateuNova()}
 
 function atualizarClasse(dt){
   for(const h of vivosH()){
@@ -193,7 +197,9 @@ function atualizarClasse(dt){
     p.cdEsp=Math.max(0,p.cdEsp-dt);p.superq=Math.max(0,p.superq-dt);
     if(p.esfria>0)p.esfria-=dt;else p.calor=Math.max(0,p.calor-MAGO.calorQueda*dt);
     if(p.classe==='arqueiro')p.foco=Math.min(100,p.foco+(vivos().some(e=>dist(p,e)-e.r<130)?ARQUEIRO.focoPerto:ARQUEIRO.focoLonge)*dt);
-    if(p.classe==='necromante'){if(p.almas<NECRO.almaMinima)p.almas=Math.min(NECRO.almaMinima,p.almas+3*dt);atualizarServos(dt)}
+    if(p.classe==='necromante'&&p.almas<NECRO.almaMinima)p.almas=Math.min(NECRO.almaMinima,p.almas+3*dt);
+    if(p.novo)atualizarNova(dt);
+    if(p.classe==='necromante'||p.servos.length)atualizarServos(dt);
     if(!mira){const e=maisPerto(alcanceBasico()+40);if(e)p.dir=Math.atan2(e.y-p.y,e.x-p.x)}
     atualizarArvore(dt);
   }
@@ -208,12 +214,13 @@ function atualizarClasse(dt){
     }
     const passo=Math.hypot(m.vx,m.vy)*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.resta-=passo;
     const alvo=vivos().find(e=>!e.voando&&Math.hypot(e.x-m.x,e.y-m.y)<e.r+m.r);
-    const fim=m.resta<=0||m.x<12||m.x>W-12||m.y<40||m.y>H-12;
+    const fim=m.resta<=0||m.x<12||m.x>MW-12||m.y<40||m.y>MH-12||EXP.parede(m.x,m.y);
     if(m.k==='bola'){
       if(Math.random()<.7)parts.push({x:m.x,y:m.y,vx:rnd(-40,40),vy:rnd(-40,40),v:.25,cor:'#ff8a3d'});
       if(alvo||fim){m.fora=true;estourar(m)}
     }else if(m.k==='explosiva'){
       if(alvo||fim){m.fora=true;acertar(m.x,m.y,area(85),m.dano,{queima:n('ponta')?2:0,interrompe:true});bip(100,.25,'sawtooth',.06)}
+    }else if(m.k==='novo'){voarNovo(m,fim)
     }else if(m.k==='perfurante'){
       for(const e of vivos())if(!e.voando&&!m.perfura.has(e)&&Math.hypot(e.x-m.x,e.y-m.y)<e.r+m.r){m.perfura.add(e);if(e.boss&&e.canal)atordoar(e);ferir(e,m.dano*(m.executa&&e.hp<e.max*.35?2:1),'arte');if(n('rarefeito'))lentear(e,2);if(n('ponta'))queimar(e,2)}
       if(fim)m.fora=true;
@@ -316,6 +323,7 @@ function desenharMagias(){
       const a=Math.atan2(m.vy,m.vx),l=m.k==='perfurante'?38:18;
       g.strokeStyle=m.k==='perfurante'?'#8ed16a':'#f4ecdc';g.lineWidth=m.k==='perfurante'?6:3;g.lineCap='round';g.beginPath();g.moveTo(m.x-Math.cos(a)*l,m.y-Math.sin(a)*l);g.lineTo(m.x,m.y);g.stroke();circulo(m.x,m.y,m.r*.7,'#ffd166');
     }else if(m.k==='raio'){circulo(m.x,m.y,m.r+4,'rgba(61,220,132,.3)');circulo(m.x,m.y,m.r,'#5b3f8f');circulo(m.x,m.y,m.r*.5,'#3ddc84')}
+    else if(m.k==='novo'){g.globalAlpha=.4;circulo(m.x,m.y,m.r+4,m.cor);g.globalAlpha=1;circulo(m.x,m.y,m.r*.7,m.cor);circulo(m.x,m.y,m.r*.3,'#ffffff')}
     else{circulo(m.x,m.y,m.r+4,'rgba(255,107,74,.4)');circulo(m.x,m.y,m.r,'#ff8a3d');circulo(m.x,m.y,m.r*.5,'#ffe3a0')}
   }
 }
@@ -360,20 +368,3 @@ const RETRATOS={
   arqueiro:svg(tunica('#4f8a45')+rosto+'<path d="M-30 -10 L0 -52 L30 -10 L20 -30 L-20 -30Z" fill="#35612f"/><path d="M38 -36 Q72 6 38 50" fill="none" stroke="#d9a860" stroke-width="5"/><path d="M38 -36 L38 50" stroke="#f4ecdc" stroke-width="1.5"/><path d="M-4 10 L60 10" stroke="#f4ecdc" stroke-width="3"/>'),
   necromante:svg(tunica('#5b3f8f')+'<circle cy="-14" r="23" fill="#f4d9b5"/><path d="M-32 8 L-30 -36 L0 -52 L30 -36 L32 8 L20 -16 L0 -36 L-20 -16Z" fill="#2a1f45"/><circle cx="-8" cy="-14" r="3.5" fill="#3ddc84"/><circle cx="8" cy="-14" r="3.5" fill="#3ddc84"/><path d="M46 60 L46 -30" stroke="#cfc6b0" stroke-width="5"/><circle cx="46" cy="-40" r="12" fill="#e8e2d0"/>')
 };
-function telaPersonagem(){
-  estado='menu';
-  const atual=arsenal.classe;
-  const rodape=k=>{
-    if(k==='espadachim')return 'O herói original, com a Árvore de Memórias';
-    const f=ficha(k);
-    return `Nível ${f.nivel}${f.nivel<NIVEL_MAX?` • ${Math.floor(f.xp)}/${xpClasse(f.nivel)} XP`:''}<br>Pontos guardados para a árvore: ${pontosClasse(f.nivel)}`;
-  };
-  const nomes=['Dano','Defesa','Alcance'];
-  mostrar(`<h2>Escolha seu personagem</h2>
-  <div class="cartas herois">${Object.entries(CLASSES).map(([k,c])=>`<button data-c="${k}" class="${k===atual?'escolhido':''}">${em3d()?R3D.retrato(k):RETRATOS[k]}<b>${c.nome}</b><small>${c.papel}</small>${c.barras.map((v,i)=>`<span class="atr">${nomes[i]} <i>${'■'.repeat(v)}<u>${'■'.repeat(5-v)}</u></i></span>`).join('')}<small class="rod">${rodape(k)}</small></button>`).join('')}</div>
-  <p>${controlesDe(atual)} ${CLASSES[atual].guia||''} A Subida clássica é sempre com o Espadachim.</p>
-  <div class="linha"><button class="principal" id="v">Pronto</button>${atual!=='espadachim'?`<button id="arv">Árvore de habilidades (${pontosLivres(atual)} pts)</button>`:''}</div>`);
-  if($('arv'))$('arv').onclick=()=>telaArvore(atual,telaPersonagem);
-  $('v').onclick=menu;
-  clicar('[data-c]',d=>{arsenal.classe=d.c;gravar();telaPersonagem();$('v').scrollIntoView({block:'nearest'})});
-}

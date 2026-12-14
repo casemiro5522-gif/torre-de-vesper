@@ -107,7 +107,7 @@ function escolha(titulo,texto_,opcoes){
   clicar('[data-o]',d=>{jogar();opcoes[+d.o][1]?.()});
 }
 const extra=(dano,vida=0)=>{p.extra=p.extra||{dano:0,max:0};p.extra.dano+=dano;p.extra.max+=vida;p.dano+=dano;p.max+=vida;p.hp=clamp(p.hp,1,p.max)};
-const cura=f=>{const v=Math.round(p.max*f*(corrida.asc>=2?.65:1));p.hp=Math.min(p.max,p.hp+v);texto(p.x,p.y-24,'+'+v,'#5fd0c0')};
+const cura=f=>{const v=Math.round(p.max*f*(corrida.asc>=2?.65:1)*(p.mCura||1));p.hp=Math.min(p.max,p.hp+v);texto(p.x,p.y-24,'+'+v,'#5fd0c0')};
 function usarPonto(t){
   if(t==='fonte'){for(const h of vivosH()){usar(h);cura(.4)}principal();return}
   if(t==='forja')return escolha('Forja do andar','Um aprimoramento que dura até o fim desta subida.',[['+5 de dano',()=>extra(5)],['+25 de vida máxima',()=>{extra(0,25);p.hp+=25}]]);
@@ -167,9 +167,9 @@ function continuarSubida(){
 }
 function telaMemorias(){
   estado='menu';
-  mostrar(`<h2>Árvore de Memórias</h2><p>Memórias: ${arsenal.memorias}. Ganhe concluindo andares, desafios, segredos e conquistas. Vale na Masmorra.</p><button class="principal" id="v">Voltar</button>
+  mostrar(`<h2>Árvore de Memórias</h2><p>Memórias: ${arsenal.memorias}. Ganhe concluindo andares, desafios, segredos e conquistas. Vale na Expedição.</p><button class="principal" id="v">Voltar</button>
   <div class="cartas">${Object.entries(RAMOS).map(([k,[n,d,extra_]])=>{const q=arsenal.arvore[k];return `<div class="it"><b>${n} ${'●'.repeat(q)}${'○'.repeat(5-q)}</b><small>${d}</small><small>${extra_}</small><div class="linha">${q<5?`<button data-r="${k}" ${arsenal.memorias<q+1?'disabled style="opacity:.45"':''}>Avançar (${q+1})</button>`:'<small>Completo</small>'}</div></div>`}).join('')}</div>
-  <p>Arte de lâmina usada na subida:</p><div class="linha">${Object.entries(ARTES).map(([k,[n,livre]])=>`<button data-a="${k}" class="${arsenal.arte===k?'principal':''}" ${livre()?'':'disabled style="opacity:.45"'}>${n}</button>`).join('')}</div>`);
+  <p>Arte de lâmina do Guerreiro:</p><div class="linha">${Object.entries(ARTES).map(([k,[n,livre]])=>`<button data-a="${k}" class="${arsenal.arte===k?'principal':''}" ${livre()?'':'disabled style="opacity:.45"'}>${n}</button>`).join('')}</div>`);
   $('v').onclick=menu;
   clicar('[data-r]',d=>{subirRamo(d.r);telaMemorias()});
   clicar('[data-a]',d=>{arsenal.arte=d.a;gravar();telaMemorias()});

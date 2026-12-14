@@ -58,27 +58,29 @@ const ITENS={};
 ['rainha',5,'fimdia','Coroa do Fim do Dia','acessorio',{dano:8,vida:25,arteCd:.1},'+8 de dano, +25 de vida, Arte mais rápida']
 ].forEach(([boss,rar,id,nome,esp,ef,desc])=>ITENS[id]={boss,rar,id,nome,esp,ef,desc});
 
-const VAZIO=()=>({itens:{},equip:{arma:null,armadura:null,ac1:null,ac2:null,habilidade:null,companheiro:null},ouro:0,mats:{},vitorias:{},azar:{},desafios:{},quedas:{},venceu:false});
+const VAZIO=()=>({itens:{},equip:{arma:null,secundaria:null,capacete:null,peitoral:null,calcas:null,luvas:null,botas:null,anel1:null,anel2:null,amuleto:null,habilidade:null,companheiro:null},ouro:0,mats:{},vitorias:{},azar:{},desafios:{},quedas:{},venceu:false});
 let arsenal=VAZIO();
 try{const s=JSON.parse(localStorage.getItem('vesper-arsenal-v1'));if(s)arsenal={...VAZIO(),...s,equip:{...VAZIO().equip,...s.equip}}}catch(e){}
 function gravar(){try{localStorage.setItem('vesper-arsenal-v1',JSON.stringify(arsenal))}catch(e){}}
 
-const equipados=()=>Object.values(arsenal.equip).filter(id=>id&&ITENS[id]).map(id=>ITENS[id]);
+const equipados=()=>Object.values(arsenal.equip).filter(id=>id&&ITENS[id]&&serve(ITENS[id])).map(id=>ITENS[id]);
 function aplicarEquip(h){
-  Object.assign(h,{reducao:0,ouroExtra:0,el:null,veneno:0,ritmo:0,esqMult:1,contra:{},pet:null,hab:null,semLento:0,cdHab:0,lento:0,reflete:0});
+  Object.assign(h,{reducao:0,ouroExtra:0,el:null,veneno:0,ritmo:0,esqMult:1,contra:{},pet:null,hab:null,semLento:0,cdHab:0,lento:0,reflete:0,crit:0,contraAtaque:0,incendeia:0});
   let arte=0,esq=0;
   for(const it of equipados()){
     const e=it.ef,f=1+.12*(arsenal.itens[it.id]||0); // +12% por nível de forja
     if(e.dano)h.dano+=e.dano*f;if(e.vida){h.max+=Math.round(e.vida*f)}
     if(e.vel)h.vel*=1+e.vel*f;if(e.alcance)h.alcance+=e.alcance;
     if(e.reducao)h.reducao+=e.reducao*f;if(e.roubo)h.roubo+=e.roubo;if(e.pocoes)h.pocoes+=e.pocoes;
-    if(e.ouro)h.ouroExtra+=e.ouro*f;if(e.el)h.el=e.el;if(e.veneno)h.veneno=f;if(e.ritmo)h.ritmo=e.ritmo;
+    if(e.ouro)h.ouroExtra+=e.ouro*f;if(e.el)h.el=e.el;if(e.veneno)h.veneno=f;if(e.ritmo)h.ritmo+=e.ritmo;if(e.crit)h.crit+=e.crit*f;
     if(e.semLento)h.semLento=1;if(e.arteCd)arte+=e.arteCd;if(e.esqCd)esq+=e.esqCd;
     if(e.contra)for(const k in e.contra)h.contra[k]=(h.contra[k]||0)+e.contra[k];
     if(e.pet)h.pet={dano:e.pet*f,cd:e.petCd,t:1,cor:e.cor};
     if(e.hab)h.hab={id:e.hab,cd:e.cd/f};
     if(it.id==='corcel')h.montaria=1;
   }
+  if(typeof bonusConjuntos==='function')bonusConjuntos(h);
+  h.ritmo=Math.min(.35,h.ritmo);h.crit=Math.min(.5,h.crit);
   h.reducao=Math.min(.4,h.reducao);h.arteCd*=1-Math.min(.35,arte);h.esqMult=1-Math.min(.35,esq);
   if(h.el==='ciclo')h.el='fogo',h.ciclo=true;
   h.hp=h.max;return h;
@@ -110,11 +112,12 @@ function premiar(def,{eco,feitos,ouroExtra}){
   arsenal.ouro+=ouro;arsenal.mats[def.id]=(arsenal.mats[def.id]||0)+1;gravar();
   return{drops,ouro,novos,titulo:primeira?def.titulo:null};
 }
-function equipar(id){
+function equipar(id,onde){
   const it=ITENS[id],q=arsenal.equip;
-  if(it.esp==='acessorio'){
-    if(q.ac1===id||q.ac2===id)return;
-    if(!q.ac1)q.ac1=id;else if(!q.ac2)q.ac2=id;else{q.ac1=q.ac2;q.ac2=id}
+  if(!it||(it.cls&&it.cls!==arsenal.classe))return;
+  if(it.esp==='anel'){
+    if(q.anel1===id||q.anel2===id)return;
+    if(onde)q[onde]=id;else if(!q.anel1)q.anel1=id;else if(!q.anel2)q.anel2=id;else{q.anel1=q.anel2;q.anel2=id}
   }else q[it.esp]=id;
   gravar();
 }

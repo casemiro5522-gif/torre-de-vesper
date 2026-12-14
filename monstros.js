@@ -27,10 +27,10 @@ function atualizarMonstro(e,dt,a,d){
     case 'roseira':if(e.t<=0){const o=rnd(0,1);for(let i=0;i<8;i++)atirar(e,o+i/8*TAU,150,e.dano);e.t=rnd(2.6,3.4)}break;
     case 'fole':if(d>130)andarPara(a);if(e.t<=0&&d<230){zona(null,{k:'cone',x:e.x,y:e.y,a,ab:.5,r:190,av:.8,dur:.4,dano:e.dano,lento:true,nome:'sopro de geada',cor:'#8fd3ff'});e.t=rnd(2.6,3.4)}break;
     case 'livro':andarPara(a+Math.sin(tempo*5+e.max+e.x*.02)*1.1);break;
-    case 'ventania':andarPara(a+1.3,e.vel);if(d<200){const fora=Math.atan2(p.y-H/2,p.x-W/2);p.x=clamp(p.x+Math.cos(fora)*55*dt,30,W-30);p.y=clamp(p.y+Math.sin(fora)*55*dt,55,H-30)}break;
+    case 'ventania':andarPara(a+1.3,e.vel);if(d<200){const fora=corrida.exp?Math.atan2(p.y-e.y,p.x-e.x):Math.atan2(p.y-H/2,p.x-W/2);p.x=clamp(p.x+Math.cos(fora)*55*dt,30,MW-30);p.y=clamp(p.y+Math.sin(fora)*55*dt,55,MH-30)}break;
     case 'fenda':andarPara(a);if(e.t<=0){
         if(e.invoca&&inimigos.filter(q=>q.invocado).length<3){const q=criar('brasa',e.x+30,e.y);q.invocado=true;q.xp=0;inimigos.push(q)}
-        else{e.x=clamp(p.x+rnd(-150,150),40,W-40);e.y=clamp(p.y+rnd(-150,150),60,H-40);e.nasce=.6}
+        else{e.x=clamp(p.x+rnd(-150,150),40,MW-40);e.y=clamp(p.y+rnd(-150,150),60,MH-40);e.nasce=.6}
         e.invoca=!e.invoca;e.t=rnd(2.5,3.5)}break;
     case 'arauto':if(d<220)andarPara(a+Math.PI);else andarPara(a,e.vel*.5);if(e.t<=0){atirar(e,a,190,e.dano);e.t=rnd(2.4,3)}break;
   }

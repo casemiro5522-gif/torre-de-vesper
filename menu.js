@@ -1,0 +1,98 @@
+"use strict";
+// Menu principal e telas ligadas a ele. Só apresentação: nenhuma regra ou dado do jogo muda aqui.
+const icUI=n=>`<svg viewBox="0 0 512 512" aria-hidden="true">${IC[n]||''}</svg>`;
+const logoUI=()=>`<h1 class="logo" aria-label="Torre de Vésper"><i></i><span class="sup">TORRE DE</span><span>VÉSPER</span><small>RPG • MASMORRAS • AVENTURA</small></h1>`;
+const ligar=(id,f)=>{if($(id))$(id).onclick=f};
+
+function retratoUI(){
+  try{if(em3d()&&R3D.pronto)return `<img alt="Seu personagem" src="${R3D.previa(arsenal.classe,arsenal.raca,-.45,150,192)}">`}catch(e){}
+  return RETRATOS[arsenal.classe]||'';
+}
+
+function menu(){
+  estado='menu';if(coop.papel)sairSala();EXP.sair();corrida={feitos:[]};
+  const outros=!SO_EXPEDICAO,s=EXP.ler(),sub=outros&&lerSubida(),cls=CLASSES[arsenal.classe];
+  const nivel=arsenal.classes[arsenal.classe]?.nivel;
+  const botao=(id,ic,texto,cl='')=>`<button id="${id}" class="${cl}">${icUI(ic)}<span>${texto}</span></button>`;
+  const atalhos=[['con','trophy','Conquistas'],['rec','crown','Recordes'],['ars','knapsack','Inventário'],
+    ...(arsenal.classe!=='espadachim'?[['arv','skills',`Árvore (${pontosLivres(arsenal.classe)})`]]:[]),
+    ['mem','spell-book',`Memórias (${arsenal.memorias})`],['fab','anvil','Fabricação']];
+  mostrar(`<div class="esq">${logoUI()}
+    <nav class="menu">
+      ${s?botao('seguir','play-button',`Continuar (andar ${s.andar})`,'principal'):''}
+      ${sub?botao('cont','play-button',`Continuar subida (andar ${sub.andar})`,'principal'):''}
+      ${botao('exp','star-formation',s?'Novo jogo':'Começar a expedição',s?'':'principal')}
+      ${botao('per','visored-helm','Personalização')}
+      ${botao('cfg','cog','Configurações')}
+      ${botao('cre','open-book','Créditos')}
+    </nav>
+    ${outros?'':'<div class="outros"><button id="onl">Jogar online (com amigos)</button></div>'}
+    ${outros?'<div class="outros"><button id="mas">Nova subida</button><button id="ini">Subida clássica</button><button id="dia">Semente do dia</button><button id="for">Andares Fortalecidos</button><button id="onl">Jogar online</button><button id="ecos">Salão dos Ecos</button></div>':''}
+    ${outros&&arsenal.ascMax?`<div class="outros">Ascensão: ${[0,1,2,3,4,5].slice(0,arsenal.ascMax+1).map(i=>`<button data-asc="${i}" class="${(arsenal.ascEscolhida||0)===i?'principal':''}">${i}</button>`).join('')}</div>`:''}
+    <div class="atalhos">${atalhos.map(([id,ic,t])=>`<button id="${id}">${icUI(ic)}<span>${t}</span></button>`).join('')}</div>
+  </div>
+  <aside class="dir">
+    <section class="quadro"><header>${icUI('scroll-quill')}Novidades</header><img class="capa-foto" alt="" src="img/novidade.jpg">
+      <div class="corpo"><h3>Visual novo</h3><p>O menu e as telas ganharam a identidade de pedra, ouro e magia da torre.</p><button id="nov">Ver detalhes</button></div></section>
+    <section class="quadro"><header>${icUI('visored-helm')}Seu personagem</header>
+      <div class="corpo"><div class="ficha-heroi"><div class="foto">${retratoUI()}</div>
+        <div><h3>${cls.nome}</h3><p>${RACAS[arsenal.raca].nome}${nivel?` · Nível ${nivel}`:''}</p><p>Dificuldade: ${DIF[arsenal.dif]?.nome||'Normal'}</p><p>Ouro: ${arsenal.ouro}</p><p>Itens: ${Object.keys(arsenal.itens).length}</p></div></div>
+        <button id="det">Ver detalhes</button></div></section>
+  </aside>
+  <button class="sair" id="sai">${icUI('exit-door')}Voltar ao título</button>`);
+  tela.classList.add('capa');
+  ligar('seguir',()=>EXP.continuar());
+  ligar('exp',()=>{const s=EXP.ler();if(!s)return EXP.iniciar();
+    mostrar(`<h2>Começar de novo?</h2><p>A expedição salva no andar ${s.andar} será apagada. Itens, ouro e Memórias continuam com você.</p><div class="linha"><button class="principal" id="nao">Voltar</button><button id="sim">Nova expedição</button></div>`);
+    $('nao').onclick=menu;$('sim').onclick=()=>EXP.iniciar();$('nao').focus({preventScroll:true})});
+  ligar('cont',continuarSubida);
+  ligar('ini',()=>{modo='torre';p=aplicarEquip(novoHeroi());corrida={feitos:[]};andar=1;iniciarAndar();jogar()});
+  ligar('mas',()=>iniciarSubida());ligar('dia',()=>iniciarSubida({diario:true}));ligar('for',telaFortes);ligar('onl',()=>telaOnline());ligar('ecos',telaEcos);
+  clicar('[data-asc]',d=>{arsenal.ascEscolhida=+d.asc;gravar();menu()});
+  ligar('per',()=>telaPersonagem(0));ligar('det',()=>telaPersonagem(0));
+  ligar('cfg',telaConfig);ligar('cre',telaCreditos);ligar('nov',telaNovidades);ligar('rec',telaRecordes);
+  ligar('con',telaConquistas);ligar('ars',telaArsenal);ligar('arv',()=>telaArvore());ligar('mem',telaMemorias);ligar('fab',telaFabrica);
+  ligar('sai',telaTitulo);
+}
+
+function telaTitulo(){
+  estado='menu';
+  mostrar(`${logoUI()}<button class="principal" id="entrar">Entrar</button>`);
+  tela.classList.add('capa','titulo');$('entrar').onclick=menu;
+}
+
+function telaConfig(){
+  estado='menu';
+  mostrar(`<h2>Configurações</h2>
+  <div class="linha">Dificuldade: ${Object.entries(DIF).map(([k,d])=>`<button data-dif="${k}" class="${arsenal.dif===k?'principal':''}">${d.nome}</button>`).join('')}</div>
+  <div class="linha"><button id="som">Som: ${som?'ligado':'desligado'}</button><button id="vis">Visual: ${em3d()?'3D pixel':'2D'}</button>${PC?'<button id="cheia">Tela cheia (F)</button>':''}</div>
+  <p>Mover: WASD ou setas. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Inventário: I. Mapa: M. Pausa: P ou Esc.</p>
+  <button class="principal" id="v">Voltar</button>`);
+  clicar('[data-dif]',d=>{arsenal.dif=d.dif;gravar();telaConfig()});
+  ligar('som',()=>{som=!som;arsenal.mudo=!som;gravar();telaConfig()});
+  ligar('vis',()=>{arsenal.v2d=!arsenal.v2d;gravar();ligarVisual();telaConfig()});
+  ligar('cheia',telaCheia);ligar('v',menu);
+}
+
+function telaRecordes(){
+  estado='menu';
+  const salvo=EXP.ler()?.andar||0,alto=Math.max(recorde,salvo);
+  const vencidos=Object.entries(arsenal.vitorias).filter(([id])=>BOSSES[id]);
+  mostrar(`<h2>Recordes</h2><p>Guardados neste navegador.</p>
+  <p>Andar mais alto: <b>${alto||'nenhum ainda'}</b></p><p>Chefes diferentes vencidos: <b>${vencidos.length} de ${Object.keys(BOSSES).length}</b></p>
+  ${vencidos.length?`<div class="cartas">${vencidos.map(([id,n])=>`<div class="it"><b>${BOSSES[id].nome}</b><small>Vitórias: ${n}</small></div>`).join('')}</div>`:''}
+  <button class="principal" id="v">Voltar</button>`);
+  ligar('v',menu);
+}
+
+function telaNovidades(){
+  estado='menu';
+  mostrar(`<h2>Novidades</h2><p>Menu principal novo, com o castelo da torre ao fundo e o seu personagem em destaque.</p><p>Todas as telas passaram a usar a mesma moldura escura com detalhes dourados.</p><p>Dificuldade, som, visual e tela cheia agora ficam em Configurações.</p><button class="principal" id="v">Voltar</button>`);
+  ligar('v',menu);
+}
+
+function telaCreditos(){
+  estado='menu';
+  mostrar(`<h2>Créditos</h2><p><b>Ícones:</b> game-icons.net, de Lorc, Delapouite e colaboradores, licença CC BY 3.0.</p><p><b>Fontes:</b> Cinzel e Alegreya Sans, licença SIL Open Font 1.1.</p><p><b>Bibliotecas:</b> three.js e PeerJS, licença MIT.</p><button class="principal" id="v">Voltar</button>`);
+  ligar('v',menu);
+}

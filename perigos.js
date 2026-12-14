@@ -96,7 +96,7 @@ function escudoBloqueia(e,fonte){ // o escudeiro resiste a golpes que vêm de fr
 function dividir(e){ // a gosma vira duas pequenas
   if(e.tipo!=='gosma'||e.filhote)return;
   for(const lado of [-1,1]){
-    const q=criar('gosma',clamp(e.x+lado*26,30,W-30),e.y);
+    const q=criar('gosma',clamp(e.x+lado*26,30,MW-30),e.y);
     Object.assign(q,{filhote:true,r:11,vel:80,nasce:.45,xp:2});q.hp=q.max=e.max*.3;q.dano=e.dano*.7;inimigos.push(q);
   }
 }
