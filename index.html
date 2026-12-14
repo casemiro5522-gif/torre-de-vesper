@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre de Vésper</title>
+<meta name="claude:search" content="Torre de Vésper é um RPG de ação em que o jogador sobe dez andares de uma torre dentro de um mundo virtual. Luta com espada, enfrenta treze bosses com fases, ganha itens e forja equipamentos. Explora andares com salas, segredos e eventos. Visual de crepúsculo, visto de cima. Funciona no teclado, mouse e toque.">
+<style>
+:root{--bg:#16132b;--painel:#221d40;--texto:#f4ecdc;--suave:#a89fc4;--ambar:#f2a65a;--agua:#5fd0c0;--rubi:#e5586e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--texto);font:15px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px;min-height:100vh;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#palco{position:relative;width:min(100%,960px,calc((100vh - 70px)*1.6));aspect-ratio:8/5}
+canvas{width:100%;height:100%;display:block;border-radius:10px;touch-action:none;background:#1c1835}
+#tela{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;background:rgba(18,15,36,.9);border-radius:10px;overflow:auto}
+#tela[hidden]{display:none}
+#tela{justify-content:safe center}
+#tela>*{flex-shrink:0}
+h1{font:700 clamp(24px,5vw,46px)/1.1 Georgia,serif;color:var(--ambar)}
+h2{font:700 clamp(20px,3.5vw,28px) Georgia,serif}
+p{max-width:52ch;color:var(--suave)}
+button{font:600 15px system-ui,sans-serif;color:var(--texto);background:var(--painel);border:1px solid #4a4178;border-radius:8px;padding:10px 18px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--ambar);outline:none}
+button.principal{background:var(--ambar);color:#231507;border-color:var(--ambar)}
+.cartas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cartas button{width:180px;text-align:left;padding:12px}
+.cartas button.it{width:200px;border-width:2px}
+.linha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.linha button,.it button{padding:6px 10px;font-size:13px}
+.it{background:var(--painel);border:2px solid #4a4178;border-radius:8px;padding:10px;width:220px;text-align:left}
+.it .linha{justify-content:flex-start;margin-top:8px}
+.cartas small{display:block;color:var(--suave);font-weight:400;margin-top:4px}
+#toque{display:none;width:100%;max-width:960px;justify-content:space-between;align-items:center}
+#stick{width:128px;height:128px;border-radius:50%;background:var(--painel);position:relative;touch-action:none}
+#pino{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:var(--suave);pointer-events:none}
+#botoes{display:grid;grid-template-columns:repeat(2,72px);gap:8px}
+#botoes button{height:52px;padding:0;touch-action:none}
+#botoes button[hidden]{display:none}
+.herois button{width:190px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.herois button.escolhido{border:2px solid var(--ambar)}
+.herois button:disabled{opacity:.45;cursor:default}
+.herois .atr{display:flex;justify-content:space-between;width:100%;font-size:12px;font-weight:400;margin-top:4px;color:var(--suave)}
+.herois i{font-style:normal;color:var(--ambar);letter-spacing:2px}
+.herois u{text-decoration:none;color:#4a4178}
+.herois .rod{color:var(--agua)}
+@media (max-width:600px){.herois button{width:calc(50% - 6px)!important;text-align:center!important}}
+input{font:700 18px system-ui,sans-serif;letter-spacing:4px;text-transform:uppercase;width:150px;text-align:center;background:var(--painel);color:var(--texto);border:1px solid #4a4178;border-radius:8px;padding:8px}
+.codigo{color:var(--ambar);letter-spacing:6px;user-select:text;-webkit-user-select:text}
+@media (pointer:coarse){#toque{display:flex}}
+@media (max-width:600px){#palco{width:100%}.cartas button{width:100%;padding:6px 10px}.cartas small{margin:0}#tela{position:fixed;z-index:2;border-radius:0;background:var(--bg)}#tela p{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="palco">
+  <canvas id="c" width="960" height="600" aria-label="Arena do jogo"></canvas>
+  <div id="tela"></div>
+</div>
+<div id="toque">
+  <div id="stick"><div id="pino"></div></div>
+  <div id="botoes">
+    <button data-a="corte">Corte</button><button data-a="arte">Arte</button>
+    <button data-a="esquiva">Esquiva</button><button data-a="pocao">Poção</button><button data-a="hab">Habilidade</button><button data-a="hab2" hidden>Explosão</button>
+  </div>
+</div>
+<script src="arsenal.js"></script>
+<script src="chefes.js"></script>
+<script src="monstros.js"></script>
+<script src="progresso.js"></script>
+<script src="masmorra.js"></script>
+<script src="classes.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="coop.js"></script>
+<script>
+"use strict";
+const cv=document.getElementById('c'),g=cv.getContext('2d'),tela=document.getElementById('tela');
+const W=960,H=600,TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const NOMES=['Campos de Âmbar','Bosque Submerso','O Sino Rachado','Salinas Brancas','Jardim de Ferro','A Forja Fria','Biblioteca Afogada','Ponte dos Ventos','Céu Partido','Trono de Vésper'];
+const SOLO={3:'sineiro',6:'ferreira',10:'rainha'},DEPOIS={2:'aranha',5:'cavaleiro',8:'mimico',9:'rei'};
+let portas=[],corrida={},modo='torre',p,inimigos=[],tiros=[],parts=[],textos=[],andar=1,estado='menu',portal=null,tempo=0,tremor=0,aviso=0,som=true,ac;
+let recorde=0;try{recorde=+localStorage.getItem('vesper-recorde')||0}catch(e){}
+
+function bip(f,d=.08,tipo='square',v=.04){
+  if(!som)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),a=ac.createGain();o.type=tipo;o.frequency.value=f;a.gain.setValueAtTime(v,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}
+}
+function novoHeroi(){return{x:W/2,y:H-90,r:14,hp:100,max:100,dano:18,vel:220,dir:-Math.PI/2,nivel:1,xp:0,pocoes:2,cdCorte:0,cdArte:0,cdEsq:0,corte:0,esq:0,inv:0,arteCd:5,alcance:66,roubo:0,contra:{}}}
+
+function criar(tipo,x,y){
+  const k=1+(andar-1)*.17;
+  const base={brasa:{r:14,hp:34,vel:95,dano:9,xp:8},vespa:{r:12,hp:26,vel:80,dano:8,xp:11},couraca:{r:21,hp:85,vel:55,dano:16,xp:18}}[tipo]||MONSTROS[tipo];
+  const e={...base,tipo,x,y,t:rnd(.6,1.8),flash:0,vx:0,vy:0,carga:0,nasce:.8};
+  e.hp*=k;e.dano*=1+(andar-1)*.08;
+  if(corrida.asc)e.hp*=1+.12*corrida.asc;
+  if(corrida.forte){e.hp*=1.5;e.dano*=1.25}
+  e.hp*=corrida.luta?fatorVida()/dif().hp:fatorVida();if(!corrida.luta)e.dano*=fatorDano();
+  e.max=e.hp;return e;
+}
+function limparArena(){inimigos=[];tiros=[];parts=[];textos=[];zonas=[];rastro=[];portal=null;portas=[];limparMagias();p.x=W/2;p.y=H-90;p.inv=1;p.lento=0;if(!DIF[corrida.dif])corrida.dif=arsenal.dif;posicionar();principal()}
+function iniciarAndar(){
+  limparArena();aviso=2.5;corrida.bossFeito=!!corrida.forte;corrida.salasFeitas=false;
+  if(corrida.masmorra){iniciarMapa();return}
+  abrirAndarFinal();
+}
+function abrirAndarFinal(){
+  if(SOLO[andar])entrarBoss(SOLO[andar]);
+  else{
+    const n=maisMonstros(3+andar);
+    for(let i=0;i<n;i++){
+      const tipo=andar>=4&&i%4===3?'couraca':andar>=2&&i%3===1?'vespa':'brasa';
+      inimigos.push(criar(tipo,rnd(60,W-60),rnd(70,H*.55)));
+    }
+  }
+}
+function entrarBoss(id,eco){
+  limparArena();for(const h of todos())h.hp=h.max;aviso=2.2;corrida.luta={id,eco,pocao:false,dano:false,causa:''};criarBoss(id,eco);
+}
+function portasExtras(){
+  const v=arsenal.vitorias,a=[];
+  const livre=id=>!(corrida.feitos||[]).includes(id);
+  if(andar===4&&v.sineiro&&livre('carrasco'))a.push('carrasco');
+  if(andar===7&&v.ferreira&&livre('dragao'))a.push('dragao');
+  if(andar===8&&arsenal.venceu&&livre('devorador'))a.push('devorador');
+  if(andar===5&&Object.keys(v).length>=6&&livre('colecionador'))a.push('colecionador');
+  if(andar===7&&!corrida.usouPocao&&livre('relojoeiro'))a.push('relojoeiro');
+  if(livre('caido')&&Object.entries(arsenal.quedas).some(([k,n])=>n>=3&&Math.min(9,+k)===andar))a.push('caido');
+  return a.map((id,i)=>({id,x:i%2?W-150-(i>>1)*110:150+(i>>1)*110,y:110,r:26}));
+}
+function texto(x,y,s,cor){textos.push({x,y,s,cor,v:.8})}
+function faiscas(x,y,cor,n=8){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-160,160),v:rnd(.2,.55),cor})}
+function ferir(e,d,fonte='corte'){
+  if(e.nasce>0||e.hp<=0||e.invul>0||e.voando>0)return;
+  if(e.obj){
+    if(e.tipo==='braseiro'){if(!e.aceso){e.aceso=true;texto(e.x,e.y-30,'ACESO','#f2a65a');bip(600,.2,'triangle')}return}
+    if(e.inquebravel)return;
+    if(e.tipo==='fraco'){const b=e.elo;if(b.invul>0)return;const x=d*1.25*(p.el?1.1:1);b.hp-=x;e.flash=.12;texto(e.x,e.y-e.r,Math.round(x),'#ffd166');if(b.hp<=0)morrer(b);return}
+    e.hp-=d;e.flash=.12;if(e.hp<=0){faiscas(e.x,e.y,'#f4ecdc',10);if(e.tipo==='cristal'){const b=inimigos.find(q=>q.boss);if(b){b.hp-=b.max*.07;texto(b.x,b.y-60,'enfraquecido','#ff8fa0')}}}return;
+  }
+  if(e.tipo==='cristal'&&fonte==='pet'){atirar(e,Math.atan2(p.y-e.y,p.x-e.x),200,e.dano);return}
+  d=Math.max(1,Math.round(d*rnd(.9,1.1)*multiplicador(e,fonte)*(protegido(e)?.4:1)));e.hp-=d;e.flash=.12;texto(e.x,e.y-e.r,d,'#f4ecdc');faiscas(e.x,e.y,p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f2a65a',5);
+  if(p.veneno&&fonte==='corte')e.veneno=3;
+  if(p.roubo&&fonte!=='pet')p.hp=Math.min(p.max,p.hp+p.roubo);
+  if(!e.boss){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*14;e.y+=Math.sin(a)*14}
+  if(e.hp<=0)morrer(e);
+}
+function morrer(e){
+  if(e.morto)return;e.morto=true;e.hp=0;
+  faiscas(e.x,e.y,'#5fd0c0',e.boss?60:14);bip(e.boss?90:180,.2,'sawtooth');
+  const autor=p;darXp(e);usar(autor);
+  if(Math.random()<.07&&p.pocoes<5){p.pocoes++;texto(e.x,e.y,'+1 poção','#5fd0c0')}
+  if(e.boss){for(const q of inimigos)q.hp=0;tiros=[];zonas=[];tremor=.6;corrida.venceuBoss=e}
+}
+function machucar(d,causa='golpe',deBoss){
+  if(p.inv>0||estado!=='jogo')return;
+  if(corrida.luta&&inimigos.some(e=>e.boss))deBoss=true;
+  if(corrida.luta&&deBoss)d*=fatorDano();
+  d*=1-(p.reducao||0);if(deBoss)d=Math.min(d,p.max*dif().teto);
+  d=Math.max(1,Math.round(d));p.hp-=d;p.inv=.8;tremor=.25;texto(p.x,p.y-20,'-'+d,'#e5586e');bip(110,.15,'sawtooth',.06);
+  corrida.danoAndar=true;if(temClasse())aoSofrerDano();
+  if(corrida.luta)corrida.luta.dano=true,corrida.luta.causa=causa;
+  if(p.hp<=0){p.hp=0;corrida.causa=causa;if(!caiu())fim(false)}
+}
+
+const acoes={
+  corte(){
+    if(temClasse())return ACOES_CLASSE[p.classe].corte();
+    if(p.cdCorte>0)return;p.cdCorte=.32*(1-(p.ritmo||0));p.corte=.16;p.ultima='corte';bip(420,.05);const forte=p.combo&&(p.n3=(p.n3||0)+1)%3===0?1.6:1;
+    for(const e of inimigos){
+      const d=dist(p,e);if(d>p.alcance+e.r)continue;
+      let a=Math.atan2(e.y-p.y,e.x-p.x)-p.dir;a=Math.atan2(Math.sin(a),Math.cos(a));
+      if(Math.abs(a)<1.25||d<e.r+p.r+6)ferir(e,p.dano*forte,'corte');
+    }
+  },
+  arte(){
+    if(temClasse())return ACOES_CLASSE[p.classe].arte();
+    if(p.cdArte>0)return;p.cdArte=p.arteCd;p.inv=Math.max(p.inv,.3);tremor=.2;p.ultima='arte';bip(700,.3,'triangle',.07);
+    if(p.ciclo){p.el={fogo:'geada',geada:'luz',luz:'fogo'}[p.el];texto(p.x,p.y-30,p.el,'#ffd166')}
+    quebrarParede();
+    if(p.arte==='linha')linha(380,p.dano*2.8);
+    else if(p.arte==='guardia'){onda(135,p.dano*1.5,'#ffd166');tiros=tiros.filter(t=>t.meu);p.reflete=Math.max(p.reflete,2)}
+    else{onda(135,p.dano*2.4,'#5fd0c0');tiros=tiros.filter(t=>dist(p,t)>145)}
+  },
+  hab2(){if(temClasse())ACOES_CLASSE[p.classe].hab2()},
+  esquiva(){if(p.cdEsq>0)return;p.cdEsq=.9*(p.esqMult||1);p.esq=.18;p.inv=Math.max(p.inv,.35);p.ultima='esquiva';bip(260,.07,'sine')},
+  pocao(){if(p.pocoes<1||p.hp>=p.max)return;p.pocoes--;p.ultima='pocao';corrida.usouPocao=true;if(corrida.luta)corrida.luta.pocao=true;const c=Math.round(p.max*dif().pocao*(corrida.asc>=2?.65:1));p.hp=Math.min(p.max,p.hp+c);texto(p.x,p.y-24,'+'+c,'#5fd0c0');bip(520,.2,'sine',.06)},
+  hab(){
+    if(!p.hab||p.cdHab>0)return;const h=p.hab.id;p.cdHab=p.hab.cd;p.ultima='hab';bip(820,.25,'triangle',.06);
+    if(h==='reflexo'){p.reflete=2;texto(p.x,p.y-30,'REFLEXO','#ffd166')}
+    else if(h==='badalada'){onda(190,p.dano*1.8,'#f2a65a');tiros=tiros.filter(t=>dist(p,t)>190)}
+    else if(h==='devorar'){const e=inimigos.filter(e=>!e.obj||e.tipo==='fraco').sort((a,b)=>dist(p,a)-a.r-dist(p,b)+b.r)[0];if(e&&dist(p,e)-e.r<220){ferir(e,p.dano*3,'arte');p.hp=Math.min(p.max,p.hp+p.max*.15);faiscas(p.x,p.y,'#9be15d',20)}else p.cdHab=1}
+    else if(h==='voltar'&&rastro.length){const q=rastro[0];p.x=q.x;p.y=q.y;p.hp=Math.max(p.hp,q.hp);p.inv=1;faiscas(p.x,p.y,'#d9b45a',30)}
+  }
+};
+function linha(len,dano){
+  const cx=Math.cos(p.dir),cy=Math.sin(p.dir),perto=(e,l)=>{const t=clamp((e.x-p.x)*cx+(e.y-p.y)*cy,0,len);return Math.hypot(e.x-p.x-cx*t,e.y-p.y-cy*t)<l};
+  for(let i=0;i<50;i++)parts.push({x:p.x+cx*i*len/50,y:p.y+cy*i*len/50,vx:rnd(-20,20),vy:rnd(-20,20),v:.35,cor:'#5fd0c0'});
+  for(const e of [...inimigos])if(perto(e,e.r+24)){if(e.boss&&e.canal)atordoar(e);ferir(e,dano,'arte')}
+  tiros=tiros.filter(t=>t.meu||!perto(t,30));
+}
+function onda(raio,dano,cor){
+  for(let i=0;i<48;i++){const a=i/48*TAU;parts.push({x:p.x,y:p.y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,v:raio/330,cor})}
+  for(const e of [...inimigos])if(dist(p,e)<raio+e.r){
+    if(e.boss&&e.canal)atordoar(e);
+    ferir(e,dano,'arte');
+  }
+}
+
+const teclas={},joy={x:0,y:0};let mira=null;
+const MAPA={KeyJ:'corte',Space:'corte',KeyK:'arte',KeyL:'esquiva',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyH:'pocao',KeyU:'hab',Digit1:'arte',Digit2:'hab2',Numpad1:'arte',Numpad2:'hab2'};
+addEventListener('keydown',e=>{
+  if(e.code==='KeyP'||e.code==='Escape'){pausar();return}
+  if(estado!=='jogo')return;
+  teclas[e.code]=true;
+  if(/^(Arrow|Space)/.test(e.code))e.preventDefault();
+  if(MAPA[e.code])agir(MAPA[e.code]);
+  if(/^(Key[WASD]|Arrow)/.test(e.code))mira=null;
+});
+addEventListener('keyup',e=>teclas[e.code]=false);
+addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false;if(estado==='jogo'&&!coop.papel)pausar()});
+function apontar(e){const r=cv.getBoundingClientRect();mira={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')apontar(e)});
+cv.addEventListener('pointerdown',e=>{if(estado!=='jogo')return;if(e.pointerType==='mouse'){apontar(e);agir(e.button===2?'arte':'corte')}else agir('corte')});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.querySelectorAll('#botoes button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(estado==='jogo')agir(b.dataset.a)}));
+const stick=document.getElementById('stick'),pino=document.getElementById('pino');let idJoy=null;
+function mover(e){if(e.pointerId!==idJoy)return;const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-64)/45,y=(e.clientY-r.top-64)/45;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;mira=null;pino.style.transform=`translate(${x*38}px,${y*38}px)`}
+function soltar(e){if(e.pointerId!==idJoy)return;idJoy=null;joy.x=joy.y=0;pino.style.transform=''}
+stick.addEventListener('pointerdown',e=>{idJoy=e.pointerId;stick.setPointerCapture(idJoy);mover(e)});
+stick.addEventListener('pointermove',mover);stick.addEventListener('pointerup',soltar);stick.addEventListener('pointercancel',soltar);
+
+function atirar(e,a,v,d){tiros.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v,r:6,dano:d,nome:'tiro de vespa'})}
+let tRastro=0;
+const heroisVisiveis=()=>coop.papel&&coop.herois.length?coop.herois:[p];
+function direcaoDe(h){
+  if(h.remoto)return[h.entrada?.mx||0,h.entrada?.my||0];
+  let mx=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+joy.x;
+  let my=(teclas.KeyS||teclas.ArrowDown?1:0)-(teclas.KeyW||teclas.ArrowUp?1:0)+joy.y;
+  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+  return[mx,my];
+}
+function atualizarHeroi(dt){
+  for(const k of ['cdCorte','cdArte','cdEsq','cdHab','corte','esq','inv','lento','reflete'])p[k]=Math.max(0,(p[k]||0)-dt);
+  const rast=emGrupo()?p.rastro:rastro;if(tRastro>.1){rast.push({x:p.x,y:p.y,hp:p.hp});if(rast.length>30)rast.shift()}
+  if(p.hp<=0)return;
+  let [mx,my]=direcaoDe(p);
+  let m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+  if(mira)p.dir=Math.atan2(mira.y-p.y,mira.x-p.x);
+  else if(m>.15){
+    p.dir=Math.atan2(my,mx);
+    let alvo=null,md=p.alcance+45;for(const e of inimigos){const d=dist(p,e)-e.r;if(d<md){md=d;alvo=e}}
+    if(alvo)p.dir=Math.atan2(alvo.y-p.y,alvo.x-p.x);
+  }
+  const vel=p.esq>0?720:p.vel*(p.lento>0?.55:1),dx=p.esq>0&&m<.15?Math.cos(p.dir):mx,dy=p.esq>0&&m<.15?Math.sin(p.dir):my;
+  p.x=clamp(p.x+dx*vel*dt,30,W-30);p.y=clamp(p.y+dy*vel*dt,55,H-30);
+  if(p.pet&&(p.pet.t-=dt)<=0){
+    const e=inimigos.filter(e=>e.hp>0&&!(e.obj&&(e.fixo||e.inquebravel))&&!e.nasce).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+    if(e){p.pet.t=p.pet.cd;tiros.push({dono:p,x:p.x-22,y:p.y-22,vx:0,vy:0,v:420,r:5,meu:true,alvo:e,dano:p.dano*p.pet.dano,cor:p.pet.cor})}
+  }
+}
+function atualizar(dt){
+  tempo+=dt;aviso-=dt;tremor=Math.max(0,tremor-dt);
+  tRastro+=dt;
+  for(const h of todos()){usar(h);atualizarHeroi(dt)}
+  if(tRastro>.1)tRastro=0;
+  principal();
+
+  for(const e of [...inimigos]){
+    if(e.obj||e.hp<=0)continue;
+    e.flash-=dt;if(e.nasce>0){e.nasce-=dt;continue}
+    usar(e.boss?alvoBoss(e,dt):maisPertoDe(e));
+    if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-6&&!e.voando&&!e.dorme)machucar(e.dano,'contato com '+e.def.nome,true)}continue}
+    if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0){morrer(e);continue}}
+    e.t-=dt;const al=alvoDe(e),a=Math.atan2(al.y-e.y,al.x-e.x),d=dist(al,e);let v=e.vel;
+    if(e.tipo==='brasa'){e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
+    else if(e.tipo==='vespa'){
+      const s=d>260?1:d<170?-1:0;
+      e.x+=(Math.cos(a)*s+Math.cos(a+1.57)*.5)*v*dt;e.y+=(Math.sin(a)*s+Math.sin(a+1.57)*.5)*v*dt;
+      if(e.t<=0){atirar(e,a,230,e.dano);e.t=rnd(1.6,2.6)}
+    }else if(MONSTROS[e.tipo])atualizarMonstro(e,dt,a,d);
+    else{ // couraça: investida com aviso
+      if(e.carga>0){e.carga-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt}
+      else if(e.t<=.55&&e.t>0){ if(!e.mirando){e.mirando=true;e.ang=a} }
+      else if(e.t<=0){e.mirando=false;e.vx=Math.cos(e.ang)*460;e.vy=Math.sin(e.ang)*460;e.carga=.55;e.t=rnd(2,3.2)}
+      else{e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
+    }
+    e.x=clamp(e.x,e.r+15,W-e.r-15);e.y=clamp(e.y,e.r+40,H-e.r-15);
+    if(e.hp>0)for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-3)machucar(e.dano,'contato com criatura')}
+  }
+  principal();
+  if(estado!=='jogo')return;
+  atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);
+  for(const a of inimigos)for(const b of inimigos){if(a===b||a.boss||a.obj||b.obj)continue;const d=dist(a,b),min=a.r+b.r;if(d>0&&d<min){a.x+=(a.x-b.x)/d*(min-d)*.5;a.y+=(a.y-b.y)/d*(min-d)*.5}}
+  inimigos=inimigos.filter(e=>e.hp>0);
+  for(const t of tiros){
+    if(t.meu){
+      if(t.dono)usar(t.dono);
+      const e=t.alvo,a=Math.atan2(e.y-t.y,e.x-t.x);t.vx=Math.cos(a)*t.v;t.vy=Math.sin(a)*t.v;
+      if(e.hp<=0)t.fora=true;else if(dist(t,e)<e.r+t.r){ferir(e,t.dano,'pet');t.fora=true}
+    }else if(t.volta!==undefined){
+      t.volta-=dt;
+      if(t.volta<=0){
+        if(t.pausa>0){t.pausa-=dt;continue}
+        if(!t.voltando){t.voltando=true;t.vx*=-1;t.vy*=-1}
+      }
+    }
+    t.x+=t.vx*dt;t.y+=t.vy*dt;
+    if(!t.meu)for(const h of vivosH()){
+      usar(h);if(t.fora||t.meu||dist(p,t)>=p.r+t.r)continue;
+      if(p.reflete>0){const alvo=inimigos.find(e=>e.boss)||inimigos[0];if(alvo){Object.assign(t,{meu:true,dono:p,alvo,v:450,dano:p.dano,volta:undefined,cor:'#ffd166'})}else t.fora=true}
+      else if(p.inv<=0){machucar(t.dano,t.nome);if(t.lento&&!p.semLento)p.lento=t.lento;t.fora=true}
+    }
+  }
+  principal();
+  tiros=tiros.filter(t=>!t.fora&&t.x>-60&&t.x<W+60&&t.y>-60&&t.y<H+60);
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.v-=dt}parts=parts.filter(q=>q.v>0);
+  for(const q of textos){q.y-=35*dt;q.v-=dt}textos=textos.filter(q=>q.v>0);
+  if(estado!=='jogo')return;
+  if(corrida.venceuBoss){const b=corrida.venceuBoss;corrida.venceuBoss=null;vitoriaBoss(b);return}
+  if(emMapa()){
+    corrida.tempo+=dt;
+    if(!corrida.salasFeitas){const s=corrida.sala;usar(quemInterage([s.bau,s.ponto,...(s.portas||[])].filter(Boolean)));atualizarSala(dt);if(estado==='jogo')principal();return}
+    if(!corrida.finalAberto){
+      corrida.finalAberto=true;
+      if(corrida.forte){fimForte();return}
+      if(SOLO[andar]){entrarBoss(SOLO[andar]);return}
+      limparArena();
+    }
+  }
+  if(!inimigos.length&&!portal){
+    tiros=[];zonas=[];
+    if(DEPOIS[andar]&&!corrida.bossFeito&&modo!=='eco'){entrarBoss(DEPOIS[andar]);return}
+    abrirPortais();
+  }
+  if(portal&&vivosH().some(h=>dist(h,portal)<portal.r)){melhorias();return}
+  for(const q of portas)if(vivosH().some(h=>dist(h,q)<q.r)){corrida.feitos.push(q.id);entrarBoss(q.id);return}
+}
+function abrirPortais(){portal={x:W/2,y:110,r:28};portas=portasExtras();bip(880,.4,'sine',.06)}
+
+function circulo(x,y,r,cor){g.fillStyle=cor;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
+function barra(x,y,w,h,f,cor){g.fillStyle='#0e0b1f';g.fillRect(x,y,w,h);g.fillStyle=cor;g.fillRect(x,y,w*clamp(f,0,1),h)}
+function escrever(s,x,y,tam=15,cor='#f4ecdc',al='left'){g.font=`600 ${tam}px system-ui,sans-serif`;g.fillStyle=cor;g.textAlign=al;g.fillText(s,x,y)}
+const CHAO=['#3a2f5c','#1f4650','#4a2c46','#4b5470','#3b3f45','#2c4466','#24405a','#3d5266','#35245a','#4a2438'];
+function desenharInimigo(e){
+  if(e.boss){desenharBoss(e);return}
+  if(e.obj){desenharObjeto(e);return}
+  if(MONSTROS[e.tipo]){desenharMonstro(e);return}
+  const {x,y,r}=e;g.globalAlpha=e.nasce>0?1-e.nasce:1;
+  circulo(x,y+r*.8,r*.8,'rgba(0,0,0,.25)');
+  const f=e.flash>0;
+  if(e.mirando){g.strokeStyle='rgba(229,88,110,.6)';g.lineWidth=r;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(e.ang)*240,y+Math.sin(e.ang)*240);g.stroke()}
+  if(e.tipo==='brasa'){circulo(x,y,r+Math.sin(tempo*8+x)*1.5,f?'#fff':'#e5586e');circulo(x,y+3,r*.55,'#f2a65a')}
+  else if(e.tipo==='vespa'){const b=Math.sin(tempo*30)*4;circulo(x-12,y-6+b,8,'rgba(244,236,220,.5)');circulo(x+12,y-6+b,8,'rgba(244,236,220,.5)');circulo(x,y,r,f?'#fff':'#c77dff')}
+  else{g.fillStyle=f?'#fff':'#7d8aa5';g.beginPath();for(let i=0;i<6;i++){const a=i/6*TAU;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill();circulo(x,y,r*.45,'#1c1835')}
+  circulo(x-r*.2,y-2,2.5,'#f4ecdc');circulo(x+r*.2,y-2,2.5,'#f4ecdc');
+  if(e.hp<e.max)barra(x-r,y-r-9,r*2,4,e.hp/e.max,'#e5586e');
+  g.globalAlpha=1;
+}
+function desenharHeroi(){
+  if(temClasse())return DESENHO[p.classe]();
+  const {x,y,dir}=p;
+  circulo(x,y+13,12,'rgba(0,0,0,.3)');
+  if(p.inv>0&&Math.floor(tempo*16)%2)g.globalAlpha=.45;
+  // capa e capuz
+  g.fillStyle=arsenal.conquistas.includes('coroa')?'#d9a830':'#2f9c92';g.beginPath();g.moveTo(x-Math.cos(dir)*24,y-Math.sin(dir)*24);g.arc(x,y,p.r,dir+1.8,dir-1.8+TAU);g.fill();
+  circulo(x,y,p.r-1,'#5fd0c0');circulo(x+Math.cos(dir)*4,y+Math.sin(dir)*4,7,'#f4d9b5');
+  const giro=p.corte>0?(p.corte/.16-.5)*2.4:.9,a=dir+giro;
+  g.strokeStyle='#f4ecdc';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(x+Math.cos(a)*14,y+Math.sin(a)*14);g.lineTo(x+Math.cos(a)*40,y+Math.sin(a)*40);g.stroke();
+  if(p.corte>0){g.strokeStyle='rgba(242,166,90,.8)';g.lineWidth=10;g.beginPath();g.arc(x,y,p.alcance-10,dir-1.2,dir+1.2);g.stroke()}
+  g.globalAlpha=1;
+}
+function desenhar(){
+  g.save();
+  if(tremor>0&&estado==='jogo')g.translate(rnd(-5,5),rnd(-5,5));
+  g.fillStyle=CHAO[andar-1];g.fillRect(-8,-8,W+16,H+16);
+  g.strokeStyle='rgba(244,236,220,.07)';g.lineWidth=2;
+  for(let y=0;y<H;y+=60)for(let x=(y/60%2)*-40;x<W;x+=80)g.strokeRect(x,y,80,60);
+  g.strokeStyle='rgba(242,166,90,.35)';g.lineWidth=8;g.strokeRect(10,36,W-20,H-46);
+  if(portal){for(let i=3;i>0;i--)circulo(portal.x,portal.y,portal.r*i/2+Math.sin(tempo*4+i)*3,`rgba(95,208,192,${.6-i*.14})`);escrever('SUBIR',portal.x,portal.y+58,14,'#f4ecdc','center')}
+  for(const q of portas){circulo(q.x,q.y,q.r+Math.sin(tempo*5)*3,'rgba(229,88,110,.45)');circulo(q.x,q.y,q.r*.55,'#ff5d8f');escrever(BOSSES[q.id].nome,q.x,q.y+48,13,'#f4ecdc','center')}
+  if(p){
+    desenharSala();desenharZonas();
+    for(const e of inimigos)desenharInimigo(e);
+    const eu=p;
+    for(const h of heroisVisiveis()){
+      p=h;
+      if(p.montaria){g.fillStyle='#332d40';g.beginPath();g.ellipse(p.x,p.y+10,24,13,0,0,TAU);g.fill()}
+      desenharHeroi();
+      if(p.pet&&!p.montaria)circulo(p.x-22,p.y-22+Math.sin(tempo*4)*3,7,p.pet.cor);
+      if(p.reflete>0){g.strokeStyle='#ffd166';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y,24,0,TAU);g.stroke()}
+    }
+    p=eu;desenharMagias();desenharAliados(eu);
+    for(const t of tiros){circulo(t.x,t.y,t.r+3,t.meu?'rgba(95,208,192,.4)':'rgba(229,88,110,.4)');circulo(t.x,t.y,t.r,t.cor||'#ffd0a0')}
+    const b=inimigos.find(e=>e.boss);
+    if(b){
+      if(b.id==='rainha'&&b.fase===1){g.fillStyle='rgba(8,5,20,.55)';g.fillRect(0,0,W,H);g.globalAlpha=.6;desenharZonas();g.globalAlpha=1;desenharHeroi()}
+      if(b.tempo>b.limite){g.strokeStyle='rgba(229,88,110,.8)';g.lineWidth=14;g.strokeRect(7,40,W-14,H-47)}
+    }
+    for(const q of parts){g.fillStyle=q.cor;g.fillRect(q.x-2,q.y-2,4,4)}
+    for(const q of textos)escrever(q.s,q.x,q.y,15,q.cor,'center');
+  }
+  g.restore();
+  if(!p||estado==='menu')return;
+  g.fillStyle='rgba(14,11,31,.75)';g.fillRect(0,0,W,34);
+  barra(12,9,190,16,p.hp/p.max,'#e5586e');escrever(`${Math.ceil(p.hp)}/${p.max}`,107,22,12,'#fff','center');
+  escrever(`Nv ${p.nivel}`,214,23);barra(262,14,90,6,p.xp/(p.nivel*40),'#f2a65a');
+  escrever(`Poções ${p.pocoes}`,370,23);
+  if(!temClasse())escrever(p.cdArte>0?`Arte ${p.cdArte.toFixed(1)}s`:'Arte pronta',470,23,15,p.cdArte>0?'#a89fc4':'#5fd0c0');
+  escrever(`Andar ${andar}/10`,W-12,23,15,'#f2a65a','right');
+  if(temClasse())desenharHudClasse();
+  else if(p.hab)escrever(p.cdHab>0?`Hab ${p.cdHab.toFixed(0)}s`:'Hab pronta (U)',590,23,15,p.cdHab>0?'#a89fc4':'#ffd166');
+  desenharHudMapa();
+  const chefe=inimigos.find(e=>e.boss);
+  if(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas){const l=g.createRadialGradient(p.x,p.y,110,p.x,p.y,330);l.addColorStop(0,'rgba(8,5,20,0)');l.addColorStop(1,'rgba(8,5,20,.75)');g.fillStyle=l;g.fillRect(0,34,W,H-34)}
+  if(chefe){
+    const d=chefe.def,n=d.fases.length;barra(230,H-30,500,14,chefe.hp/chefe.max,'#c77dff');
+    for(const f of d.fases)if(f.em){g.fillStyle='#f4ecdc';g.fillRect(230+500*f.em,H-34,3,22)}
+    const r=Math.ceil(chefe.limite-chefe.tempo),f=d.fases[chefe.fase],el=a=>a.length?a.join(', '):'nada';
+    escrever(`${chefe.eco?'Eco Desperto: ':''}${d.nome}  •  Fase ${chefe.fase+1} de ${n}  •  ${r>0?`Fúria em ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`:'EM FÚRIA'}`,W/2,H-38,15,'#f4ecdc','center');
+    if(aviso>0)escrever(`Fraco a ${el(f.fraco||d.fraco)}  •  Resiste a ${el(f.resiste||d.resiste)}`,W/2,H-60,13,'#ffd166','center');
+  }
+  if(aviso>0){g.globalAlpha=Math.min(1,aviso);escrever(chefe?chefe.def.nome:NOMES[andar-1],W/2,H/2,34,'#f4ecdc','center');g.globalAlpha=1}
+}
+
+const $=id=>document.getElementById(id);
+function mostrar(html){tela.innerHTML=html;tela.hidden=false;tela.scrollTop=0;const b=tela.querySelector('button');if(b)b.focus({preventScroll:true})}
+function jogar(){ajustarControles();tela.hidden=true;estado='jogo';document.activeElement.blur();for(const k in teclas)teclas[k]=false}
+const clicar=(sel,fn)=>tela.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b.dataset));
+function menu(){
+  estado='menu';if(coop.papel)sairSala();
+  mostrar(`<h1>Torre de Vésper</h1>
+  <p>O portal de saída do mundo virtual fechou. A única porta que resta fica no topo da torre, dez andares acima.</p>
+  ${lerSubida()?`<button class="principal" id="cont">Continuar subida (andar ${lerSubida().andar})</button>`:''}
+  <div class="linha"><button class="${lerSubida()?'':'principal'}" id="mas">Nova subida na Masmorra</button><button id="ini">Subida clássica</button><button id="dia">Semente do dia</button><button id="for">Andares Fortalecidos</button></div>
+  <div class="linha"><button id="per">Personagem: ${CLASSES[arsenal.classe].nome}</button><button id="onl">Jogar online</button></div>
+  <div class="linha">Dificuldade: ${Object.entries(DIF).map(([k,d])=>`<button data-dif="${k}" class="${arsenal.dif===k?'principal':''}">${d.nome}</button>`).join('')}</div>
+  ${arsenal.ascMax?`<div class="linha">Ascensão: ${[0,1,2,3,4,5].slice(0,arsenal.ascMax+1).map(i=>`<button data-asc="${i}" class="${(arsenal.ascEscolhida||0)===i?'principal':''}">${i}</button>`).join('')}</div>`:''}
+  <div class="linha"><button id="ars">Arsenal</button><button id="mem">Memórias (${arsenal.memorias})</button><button id="fab">Fabricação</button><button id="con">Conquistas</button><button id="ecos">Salão dos Ecos</button><button id="som">Som: ${som?'ligado':'desligado'}</button></div>
+  <p>Mover: WASD ou setas. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Pausa: P.</p>
+  ${recorde?`<p>Seu recorde: andar ${recorde}</p>`:''}`);
+  $('ini').onclick=()=>{modo='torre';p=aplicarEquip(novoHeroi());corrida={feitos:[]};andar=1;iniciarAndar();jogar()};
+  if($('cont'))$('cont').onclick=continuarSubida;
+  $('mas').onclick=()=>iniciarSubida();$('dia').onclick=()=>iniciarSubida({diario:true});$('for').onclick=telaFortes;
+  $('mem').onclick=telaMemorias;$('fab').onclick=telaFabrica;$('con').onclick=telaConquistas;
+  clicar('[data-asc]',d=>{arsenal.ascEscolhida=+d.asc;gravar();menu()});
+  $('per').onclick=telaPersonagem;$('onl').onclick=()=>telaOnline();
+  clicar('[data-dif]',d=>{arsenal.dif=d.dif;gravar();menu()});
+  $('ars').onclick=telaArsenal;$('ecos').onclick=telaEcos;
+  $('som').onclick=()=>{som=!som;menu()};
+}
+const corRar=it=>`style="border-color:${COR_RAR[it.rar]}"`;
+const etiqueta=it=>`<small style="color:${COR_RAR[it.rar]}">${RARIDADES[it.rar]} • ${ESPACOS[it.esp]}</small>`;
+function telaArsenal(){
+  estado='menu';
+  const meus=Object.keys(arsenal.itens).filter(id=>ITENS[id]).map(id=>ITENS[id]).sort((a,b)=>a.esp.localeCompare(b.esp)||b.rar-a.rar);
+  const usado=Object.values(arsenal.equip);
+  mostrar(`<h2>Arsenal</h2><p>Ouro: ${arsenal.ouro}. Você pode usar 1 arma, 1 armadura, 2 acessórios, 1 habilidade e 1 companheiro.</p>
+  <button class="principal" id="v">Voltar</button>
+  ${meus.length?'':'<p>Vazio. Derrote um boss para ganhar o primeiro item.</p>'}
+  <div class="cartas">${meus.map(it=>{const n=arsenal.itens[it.id],c=n<3&&custoForja(it.id),m=arsenal.mats[it.boss]||0,eq=usado.includes(it.id);
+    return `<div class="it" ${corRar(it)}><b>${it.nome}${n?' +'+n:''}</b>${etiqueta(it)}<small>${it.desc}</small><div class="linha"><button data-eq="${it.id}" ${eq?'class="principal"':''}>${eq?'Em uso':'Equipar'}</button>${c?`<button data-fj="${it.id}" ${arsenal.ouro<c.ouro||m<c.mat?'disabled style="opacity:.5"':''}>Forjar: ${c.ouro} ouro, ${c.mat} mat. (${m})</button>`:'<small>Forja máxima</small>'}</div></div>`}).join('')}</div>`);
+  $('v').onclick=menu;
+  const manter=f=>d=>{const y=tela.scrollTop;f(d);telaArsenal();tela.scrollTop=y};
+  clicar('[data-eq]',manter(d=>usado.includes(d.eq)?desequipar(d.eq):equipar(d.eq)));
+  clicar('[data-fj]',manter(d=>forjar(d.fj)));
+}
+const DESAFIO={pocao:'sem poção',tempo:'contra o relógio',ileso:'sem sofrer dano'};
+function telaEcos(){
+  estado='menu';
+  const todos=Object.values(BOSSES),n=todos.filter(b=>arsenal.vitorias[b.id]).length;
+  const dica={comum:'alcance o andar',andar:'alcance o andar',final:'alcance o topo',lendario:'porta escondida na torre',secreto:'condição secreta'};
+  mostrar(`<h2>Salão dos Ecos</h2><p>${n} de 13 bosses vencidos. Desafios: sem poção, contra o relógio e sem sofrer dano dão um sorteio extra cada.</p><button class="principal" id="v">Voltar</button>
+  <div class="cartas">${todos.map(b=>{const v=arsenal.vitorias[b.id];if(!v)return `<div class="it"><b>${b.cat==='secreto'?'???':b.nome}</b><small>${dica[b.cat]}${b.cat==='comum'||b.cat==='andar'?' '+b.andar:''}</small></div>`;
+    return `<div class="it"><b>${b.nome}</b><small>Vitórias: ${v} • Título: ${b.titulo}</small><small>Desafios: ${(arsenal.desafios[b.id]||[]).map(f=>DESAFIO[f]).join(', ')||'nenhum'}</small><div class="linha"><button class="principal" data-b="${b.id}">Enfrentar</button><button data-b="${b.id}" data-eco="1">Eco Desperto</button></div></div>`}).join('')}</div>`);
+  $('v').onclick=menu;
+  clicar('[data-b]',d=>enfrentar(d.b,!!d.eco));
+}
+function enfrentar(id,eco){
+  modo='eco';andar=BOSSES[id].andar;corrida={feitos:[]};p=novoHeroi();
+  p.dano+=(andar-1)*2.5;p.max+=(andar-1)*12;p.pocoes=3;aplicarEquip(p);vestirClasse(p);entrarBoss(id,eco);jogar();
+}
+function vitoriaBoss(b){
+  const l=corrida.luta,feitos=[];
+  if(!l.pocao)feitos.push('pocao');if(b.tempo<b.limite*.6)feitos.push('tempo');if(!l.dano)feitos.push('ileso');
+  if(emGrupo())coop.vitorias.push([coop.vitorias.length+1,b.id]);
+  const r=premiar(b.def,{eco:b.eco,feitos,ouroExtra:p.ouroExtra||0});
+  if(b.id==='caido'){arsenal.quedas={};gravar()}
+  if(!arsenal.vitorias[b.id]||arsenal.vitorias[b.id]===1){arsenal.memorias+=2;gravar()}
+  conquistar('luz');if(Object.keys(arsenal.vitorias).length>=6)conquistar('cacador');
+  corrida.luta=null;estado='premio';bip(880,.5,'triangle',.08);
+  mostrar(`<h2>${b.def.nome} derrotado</h2>${r.titulo?`<p>Título obtido: ${r.titulo}</p>`:''}${r.novos.length?`<p>Desafio cumprido: ${r.novos.map(f=>DESAFIO[f]).join(', ')}</p>`:''}
+  <div class="cartas">${r.drops.map(({it,repetido})=>`<div class="it" ${corRar(it)}><b>${it.nome}</b>${etiqueta(it)}<small>${it.desc}</small>${repetido?`<small>Repetido: virou ${repetido} ouro e 1 material</small>`:`<div class="linha"><button data-eq="${it.id}">Equipar</button></div>`}</div>`).join('')}</div>
+  <p>+${r.ouro} ouro e +1 material. ${modo!=='eco'?'O que você equipar vale já nesta subida.':''}</p>
+  <button class="principal" id="seg">Continuar</button>`);
+  tela.querySelectorAll('[data-eq]').forEach(x=>x.onclick=()=>{equipar(x.dataset.eq);reequipar();x.textContent='Em uso';x.className='principal'});
+  $('seg').focus({preventScroll:true});
+  $('seg').onclick=()=>{
+    if(modo==='eco'){telaEcos();return}
+    corrida.bossFeito=true;
+    if(b.id==='rainha'){arsenal.venceu=true;gravar();fim(true);return}
+    // guardiões e bosses de sala levam ao portal; bosses de porta voltam ao mesmo andar
+    zonas=[];tiros=[];inimigos=[];for(const h of todos())h.hp=h.max;abrirPortais();p.y=H-90;jogar();
+  };
+}
+function reequipar(){ // recalcula o equipamento mantendo nível e melhorias da subida
+  if(modo!=='torre')return;
+  const n=corrida.masmorra?prepararMasmorra(novoHeroi()):aplicarEquip(novoHeroi());
+  if(corrida.masmorra)ajustarPoder(n,andar);
+  vestirClasse(n,p.classe);for(const k of ['calor','superq','esfria','cdEsp','n3','foco','almas','servos'])if(n.classe)n[k]=p[k]||0;
+  for(const k of ['nivel','xp','pocoes','melhorias'])n[k]=p[k]??n[k];
+  n.dano+=2*(n.nivel-1);n.max+=8*(n.nivel-1);
+  for(const i of n.melhorias||[])MELHORIAS[i][2](n);
+  if(p.extra){n.extra=p.extra;n.dano+=p.extra.dano;n.max+=p.extra.max}
+  n.hp=n.max;if(emGrupo()){n.rastro=p.rastro;n.mira=p.mira;const i=coop.herois.indexOf(p);if(i>=0)coop.herois[i]=n}p=n;
+}
+function agir(n){
+  if(coop.papel==='convidado')return acaoConvidado(n);
+  if(p.hp>0)acoes[n]();
+}
+function pausar(){
+  if(coop.papel==='convidado'){
+    if(estado!=='jogo')return;
+    if(!tela.hidden){tela.hidden=true;return}
+    mostrar('<h2>Menu</h2><p>A partida continua.</p><div class="linha"><button class="principal" id="v">Voltar</button><button id="m">Sair da partida</button></div>');$('v').onclick=()=>tela.hidden=true;$('m').onclick=()=>{sairSala();menu()};return;
+  }
+  if(estado==='jogo'){estado='pausa';mostrar(`<h2>Pausado</h2><div class="linha"><button class="principal" id="v">Continuar</button><button id="m">${modo==='eco'?'Sair da luta':coop.papel?'Encerrar a partida':emMapa()&&!corrida.forte&&!corrida.diario?'Salvar e sair':'Abandonar a subida'}</button></div>${emMapa()&&!corrida.forte&&!corrida.diario&&!coop.papel?'<p>A subida volta do início deste andar.</p>':''}`);$('v').onclick=jogar;$('m').onclick=menu}
+  else if(estado==='pausa')jogar();
+}
+const MELHORIAS=[
+  ['Fio afiado','+7 de dano',h=>h.dano+=7],
+  ['Coração firme','+30 de vida máxima e cura igual',h=>{h.max+=30;h.hp+=30}],
+  ['Botas leves','+12% de velocidade',h=>h.vel*=1.12],
+  ['Lâmina longa','Corte alcança mais longe',h=>h.alcance+=12],
+  ['Ritmo da arte','Arte recarrega 20% mais rápido',h=>h.arteCd*=.8],
+  ['Sede de éter','Cada golpe recupera 2 de vida',h=>h.roubo+=2],
+  ['Bolsa do viajante','+2 poções',h=>h.pocoes+=2]
+];
+function melhorias(){
+  estado='escolha';if(emGrupo())abrirEscolhaGrupo();
+  const op=MELHORIAS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);
+  mostrar(`<h2>Andar ${andar} conquistado</h2><p>Escolha uma melhoria.</p><div class="cartas">${op.map(i=>{const [n,d]=melhoriaTexto(i,MELHORIAS[i]);return `<button data-i="${i}">${n}<small>${d}</small></button>`}).join('')}</div>`);
+  clicar('[data-i]',d=>{
+    const i=+d.i;MELHORIAS[i][2](p);if(i!==6)(p.melhorias=p.melhorias||[]).push(i);if(emMapa()){arsenal.memorias++;if(!corrida.danoAndar)conquistar('arranhao');gravar()}
+    p.hp=p.hp<=0?Math.round(p.max*.5):Math.min(p.max,p.hp+Math.round(p.max*.25));
+    if(emGrupo()&&coop.herois.slice(1).some(h=>!h.escolheu)){coop.minhaFeita=true;mostrar('<h2>Escolha feita</h2><p id="falta"></p><button id="pular">Seguir sem esperar</button>');atualizarEspera();$('pular').onclick=()=>{coop.minhaFeita=false;coop.opcoes=0;proximoAndar()};return}
+    coop.opcoes=0;proximoAndar();
+  });
+}
+function proximoAndar(){
+  andar++;salvar();
+  if(emMapa()&&andar>=6&&!corrida.usouPocao)conquistar('firme');iniciarAndar();jogar();
+}
+function salvar(){if(modo!=='eco'&&andar>recorde){recorde=andar;try{localStorage.setItem('vesper-recorde',recorde)}catch(e){}}}
+function fim(venceu){
+  estado='fim';salvar();
+  const l=corrida.luta;
+  if(!venceu&&modo!=='eco'&&!corrida.forte&&!corrida.grupo){arsenal.quedas[andar]=(arsenal.quedas[andar]||0)+1;gravar()}
+  if(corrida.masmorra&&!corrida.forte&&!corrida.diario&&!corrida.grupo&&modo!=='eco')apagarSubida();
+  let nota='';
+  if(venceu&&emMapa()){
+    if(!corrida.usouPocao)conquistar('coroa');if(corrida.asc>=5)conquistar('alem');
+    if(corrida.diario){const t=Math.round(corrida.tempo),m=arsenal.dia[corrida.diario];if(!m||t<m)arsenal.dia={[corrida.diario]:t};nota=`Seu tempo: ${t} s. Melhor de hoje: ${arsenal.dia[corrida.diario]} s.`}
+    else if(corrida.asc>=arsenal.ascMax&&arsenal.ascMax<5){arsenal.ascMax++;nota=`Ascensão ${arsenal.ascMax} liberada.`}
+    gravar();
+  }
+  const b=inimigos.find(e=>e.boss);
+  mostrar(`<h1>${venceu?'Você saiu da torre':'Você caiu'}</h1>
+  <p>${venceu?'A Rainha Vésper se desfez em luz e a porta de saída se abriu.':`${modo!=='eco'?`Sua subida terminou no andar ${andar}, ${NOMES[andar-1]}.`:''} Causa: ${corrida.causa}.${b?` ${b.def.nome} ficou com ${Math.ceil(b.hp/b.max*100)}% de vida.`:''}`}</p>
+  ${nota?`<p>${nota}</p>`:''}<div class="linha"><button class="principal" id="m">${venceu?'Voltar ao menu':modo==='eco'?'Tentar de novo':'Menu'}</button>${modo==='eco'?'<button id="s">Salão dos Ecos</button>':'<button id="a">Arsenal</button>'}</div>`);
+  $('m').onclick=modo==='eco'&&!venceu&&l?()=>enfrentar(l.id,l.eco):menu;
+  if($('s'))$('s').onclick=telaEcos;if($('a'))$('a').onclick=telaArsenal;
+}
+let antes=0;
+function loop(t){
+  const dt=Math.min(.033,(t-antes)/1000||0);antes=t;
+  if(emGrupo())coop.herois[0].mira=mira;
+  rede(dt);
+  if(coop.papel==='convidado')tempo+=dt;
+  else if(estado==='jogo'){reanimar(dt);atualizar(dt)}
+  desenhar();requestAnimationFrame(loop);
+}
+menu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+TORRE DE VÉSPER - como colocar no ar (GitHub Pages, grátis)
+
+1. Extraia este zip numa pasta.
+2. Em github.com, crie um repositório PÚBLICO, por exemplo "torre-de-vesper".
+3. No repositório: Add file > Upload files. Arraste TODOS os arquivos da pasta
+   (não a pasta em si) e clique em Commit changes.
+4. Settings > Pages. Em "Branch", escolha "main" e "/ (root)". Salve.
+5. Espere alguns minutos. O endereço aparece nessa mesma tela, no formato
+   https://SEU-USUARIO.github.io/torre-de-vesper/
+
+JOGAR EM GRUPO (até 3)
+- Todos abrem o mesmo endereço.
+- Um clica em "Jogar online" > "Criar sala" e passa o código de 5 caracteres.
+- Os outros clicam em "Jogar online", digitam o código e entram.
+- O dono da sala clica em "Começar" e deixa a janela visível durante a partida.
+
+SE NÃO CONECTAR
+- A rede pode bloquear a conexão direta (comum em universidade e empresa).
+  Tente outra rede, por exemplo a internet do celular.
+- A conexão usa o servidor gratuito do PeerJS para os navegadores se acharem.
+  Se ele estiver fora do ar, tente mais tarde.
+
+OBSERVAÇÕES
+- O progresso fica salvo no navegador de cada pessoa. No site novo começa do zero.
+- peerjs.min.js é a biblioteca PeerJS (licença MIT).
