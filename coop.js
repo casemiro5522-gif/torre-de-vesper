@@ -83,17 +83,21 @@ const CAMPOS={max:[40,900],dano:[5,200],vel:[120,400],arteCd:[1,8],alcance:[40,1
 function meuHeroi(){
   const h=vestirClasse(prepararMasmorra(novoHeroi()));
   const st={};for(const k in CAMPOS)st[k]=h[k]||0;
-  return{perm:{dano:h.perm.dano,vida:h.perm.vida},cls:h.classe||'espadachim',nv:h.classe?arsenal.classes[h.classe].nivel:1,st,el:h.el||null,hab:h.hab?{id:h.hab.id,cd:h.hab.cd}:null};
+  return{arv:h.arv||null,barra:h.slots||null,sup:h.sup||null,perm:{dano:h.perm.dano,vida:h.perm.vida},cls:h.classe||'espadachim',nv:h.classe?arsenal.classes[h.classe].nivel:1,st,el:h.el||null,hab:h.hab?{id:h.hab.id,cd:h.hab.cd}:null};
 }
 function criarRemoto(par,d){
   const cls=CLASSES[d.cls]?d.cls:'espadachim',h=vestirClasse(novoHeroi(),cls);
   for(const k in CAMPOS){const [a,b]=CAMPOS[k];h[k]=num(d.st?.[k],a,b,h[k]||0)}
   h.el=['fogo','geada','luz'].includes(d.el)?d.el:null;
+  if(h.classe){ // a árvore do convidado vem dele; só aceita nós que existem na classe
+    const arv={[PRIMEIRA[cls]]:1};for(const [id,v] of Object.entries(d.arv||{}))if(NOS[id]?.cls===cls)arv[id]=num(v,0,NOS[id].max,0);
+    const vel=h.vel;vestirArvore(h,cls,arv,Array.isArray(d.barra)?d.barra:[],d.sup);h.vel=vel; // a velocidade recebida já conta a árvore
+  }
   if(d.hab&&['reflexo','badalada','devorar','voltar'].includes(d.hab.id))h.hab={id:d.hab.id,cd:num(d.hab.cd,5,60,20)};
   Object.assign(h,{hp:h.max,cdHab:0,lento:0,reflete:0,contra:{},perm:{dano:num(d.perm?.dano,0,15),vida:num(d.perm?.vida,0,60),f:0},remoto:par,nvClasse:num(d.nv,1,30,1),xpClasse:0,rastro:[],cont:null,entrada:{}});
   return h;
 }
-const ACOES=['corte','arte','hab2','esquiva','pocao','hab'];
+const ACOES=['corte','arte','hab2','esquiva','pocao','hab','hab3','supr'];
 function lerConvidados(){ // anfitrião: comandos de cada convidado
   for(const h of coop.herois.slice(1)){
     const par=pares().find(q=>q.peer===h.remoto),d=par?.presence?.c;
@@ -115,13 +119,14 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
 const R=Math.round;
 function fotoHeroi(h){
   const o={x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
+    slots:h.slots||null,sup:h.sup||null,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
     cdArte:+(h.cdArte||0).toFixed(1),cdEsp:+(h.cdEsp||0).toFixed(1),cdHab:R(h.cdHab||0),calor:R(h.calor||0),superq:h.superq>0?1:0,foco:R(h.foco||0),almas:R(h.almas||0),temHab:h.hab?1:0,nvc:h.remoto?h.nvClasse:h.classe?arsenal.classes[h.classe].nivel:1,
-    s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1)};
+    s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1)};
   return o;
 }
 function fotoInimigo(e){
   const o={t:e.tipo,x:R(e.x),y:R(e.y),r:R(e.r),hp:R(e.hp),max:R(e.max)};
-  if(e.flash>0)o.f=1;if(e.nasce>0)o.n=+e.nasce.toFixed(1);if(e.elite)o.e=1;if(e.obj){o.o=1;if(e.aceso)o.a=1;if(e.inquebravel)o.i=1;if(e.choca)o.c=+e.choca.toFixed(1);if(e.nucleo)o.nu=1}
+  if(e.flash>0)o.f=1;if(e.voando>0&&!e.boss)o.vo=1;if(e.tipo==='escudeiro'&&e.ang!==undefined)o.an=+e.ang.toFixed(2);if(e.nasce>0)o.n=+e.nasce.toFixed(1);if(e.elite)o.e=1;if(e.obj){o.o=1;if(e.aceso)o.a=1;if(e.inquebravel)o.i=1;if(e.choca)o.c=+e.choca.toFixed(1);if(e.nucleo)o.nu=1}
   if(e.mirando){o.m=+e.ang.toFixed(2)}
   if(e.boss){o.b=e.id;o.fa=e.fase;o.te=R(e.tempo);o.li=R(e.limite);if(e.canal)o.ca=e.canal.nome;if(e.fila?.length)o.fi=1;if(e.atord>0)o.at=1;if(e.voando>0)o.vo=1;if(e.dorme>0)o.do=1;if(e.eco)o.ec=1}
   return o;
@@ -135,7 +140,7 @@ function foto(){
       sala:s?{tipo:s.tipo,t:R(s.t),feita:!!s.feita,bau:s.bau?[R(s.bau.x),R(s.bau.y)]:0,ponto:s.ponto?s.ponto.tipo:0,portas:s.portas?s.portas.map(q=>[q.tipo,R(q.x),R(q.y)]):0}:0},
     po:portal?1:0,pt:portas.map(q=>[q.id,R(q.x),R(q.y)]),
     hs:coop.herois.map(fotoHeroi),in:inimigos.slice(0,22).map(fotoInimigo),
-    ti:tiros.slice(-40).map(t=>[R(t.x),R(t.y),t.r,t.meu?1:0,t.cor||0]),zo:zonas.slice(-14).map(fotoZona),
+    ti:tiros.slice(-40).map(t=>[R(t.x),R(t.y),t.r,t.meu?1:0,t.cor||0]),zo:zonas.slice(-14).map(fotoZona),pg:perigos.map(q=>[q.k,R(q.x),R(q.y),q.r,+((q.t||0)%3.6).toFixed(2),+(q.pavio||0).toFixed(2)]),cp:campos.slice(-14).map(c=>[c.k,R(c.x),R(c.y),R(c.r),+c.av.toFixed(2),c.cor]),
     ma:magias.slice(-18).map(m=>[m.k,R(m.x),R(m.y),R(m.r),R(m.vx||0),R(m.vy||0),m.t?+m.t.toFixed(2):0]),
     ex:explosoes.slice(-6).map(q=>[R(q.feixe?q.feixe.x:q.x),R(q.feixe?q.feixe.y:q.y),R(q.r||0),+q.v.toFixed(2),q.max,q.cor||0,q.feixe?q.dono:0]),
     tx:textos.slice(-6).map(t=>[R(t.x),R(t.y),String(t.s).slice(0,40),t.cor]),
@@ -152,7 +157,7 @@ function transmitir(){
 }
 
 // ---------- convidado: redesenha a partida a partir da fotografia ----------
-let meu={mx:0,my:0,m:null,a:[0,0,0,0,0,0],ch:null},fotoQ=0,xpRecebido=0,vitoriasVistas=null,telaConv='';
+let meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null},fotoQ=0,xpRecebido=0,vitoriasVistas=null,telaConv='';
 const meuId=()=>meuPar()?.peer;
 function aplicarFoto(f){
   if(!f||f.q===fotoQ)return;fotoQ=f.q;
@@ -162,11 +167,12 @@ function aplicarFoto(f){
     racha:c.racha?{x:c.racha[0],y:c.racha[1],aberta:!!c.racha[2]}:null,
     sala:s?{tipo:s.tipo,t:s.t,feita:s.feita,bau:s.bau?{x:s.bau[0],y:s.bau[1]}:null,ponto:s.ponto&&SALAS[s.ponto]?{tipo:s.ponto,x:W/2,y:H/2}:null,portas:s.portas?s.portas.map(([tipo,x,y])=>({tipo,x,y})):null}:null};
   portal=f.po?{x:W/2,y:110,r:28}:null;portas=(f.pt||[]).filter(q=>BOSSES[q[0]]).map(([id,x,y])=>({id,x,y,r:26}));
-  coop.herois=(f.hs||[]).slice(0,MAX_J).map(o=>({...o,hab:o.temHab?{}:null,servos:(o.s||[]).map(([x,y,r,hp,max,ev])=>({x,y,r,hp,max,evoluiu:!!ev})),classe:CLASSES[o.classe]&&o.classe!=='espadachim'?o.classe:undefined}));
+  coop.herois=(f.hs||[]).slice(0,MAX_J).map(o=>({...o,hab:o.temHab?{}:null,servos:(o.s||[]).map(([x,y,r,hp,max,ev,tp])=>({x,y,r,hp,max,evoluiu:!!ev,tipo:['guerreiro','arqueiro','rei'][tp]||'guerreiro'})),
+    slots:[0,1,2].map(i=>HAB[o.slots?.[i]]?o.slots[i]:null),sup:HAB[o.sup]?o.sup:null,classe:CLASSES[o.classe]&&o.classe!=='espadachim'?o.classe:undefined}));
   p=coop.herois.find(h=>h.id===meuId())||coop.herois[0];
   if(!p)return;
   inimigos=(f.in||[]).map(o=>{
-    const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};
+    const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;
     if(o.b&&BOSSES[o.b])Object.assign(e,{boss:true,id:o.b,def:BOSSES[o.b],fase:clamp(o.fa|0,0,BOSSES[o.b].fases.length-1),tempo:o.te,limite:o.li,canal:o.ca?{nome:String(o.ca)}:null,fila:o.fi?[1]:[],atord:o.at?1:0,voando:o.vo?1:0,dorme:o.do?1:0,eco:!!o.ec});
     return e;
   }).filter(e=>e.boss||e.obj||MONSTROS[e.tipo]||['brasa','vespa','couraca'].includes(e.tipo));
@@ -174,6 +180,8 @@ function aplicarFoto(f){
   zonas=(f.zo||[]).map(([k,x,y,r,a,ab,w,len,av,av0,dano,cor,seg])=>({k,x,y,r,a,ab,w,len,av,av0,dano,cor:cor||undefined,seguras:seg?seg.map(([x,y,r])=>({x,y,r})):undefined}));
   magias=(f.ma||[]).map(([k,x,y,r,vx,vy,t])=>({k,x,y,r,vx,vy,t}));
   explosoes=(f.ex||[]).map(([x,y,r,v,max,cor,dono])=>dono?{feixe:{x,y},dono:coop.herois.find(h=>h.id===dono),v,max}:{x,y,r,v,max,cor:cor||undefined});
+  perigos=(f.pg||[]).map(([k,x,y,r,t,pavio])=>({k,x,y,r,t,pavio}));
+  campos=(f.cp||[]).map(([k,x,y,r,av,cor])=>({k,x,y,r,av,cor}));
   textos=(f.tx||[]).map(([x,y,s,cor])=>({x,y,s:String(s),cor,v:1}));
   // experiência e prêmios vão para o salvamento de quem está jogando
   if(p.classe&&p.xc>xpRecebido){ganharXpClasse(p.xc-xpRecebido)}xpRecebido=p.xc||0;
@@ -246,7 +254,7 @@ function atualizarEspera(){const e=$('falta');if(e)e.textContent=`Faltam ${coop.
 function sairSala(){
   if(coop.papel)Rede.fechar();
   Object.assign(coop,{papel:null,sala:null,herois:[],opcoes:0,vitorias:[],visto:false,recibo:{}});
-  meu={mx:0,my:0,m:null,a:[0,0,0,0,0,0],ch:null};fotoQ=0;xpRecebido=0;vitoriasVistas=null;telaConv='';p=null;
+  meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null};fotoQ=0;xpRecebido=0;vitoriasVistas=null;telaConv='';p=null;
 }
 function mostrarAviso(t,msg){estado='menu';mostrar(`<h2>${t}</h2><p>${msg}</p><button class="principal" id="v">Menu</button>`);$('v').onclick=menu}
 const nomeClasse=c=>(CLASSES[c]||CLASSES.espadachim).nome;

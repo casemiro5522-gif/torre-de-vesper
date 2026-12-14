@@ -49,6 +49,8 @@ function desenharMonstro(e){
   else if(tipo==='ventania'){g.strokeStyle=cor;g.lineWidth=3;for(let i=1;i<4;i++){g.beginPath();g.arc(x,y,r*i/3,tempo*6+i,tempo*6+i+4);g.stroke()}}
   else if(tipo==='fenda'){g.fillStyle=cor;g.beginPath();g.ellipse(x,y,r*.6,r*1.3,Math.sin(tempo*2)*.4,0,TAU);g.fill()}
   else if(tipo==='arauto'){poli(5,r,-Math.PI/2);g.strokeStyle='rgba(255,209,102,.3)';g.lineWidth=2;g.beginPath();g.arc(x,y,160,0,TAU);g.stroke()}
+  else if(tipo==='escudeiro'){circulo(x,y,r,cor);const a=e.ang||0;g.strokeStyle='#d9a830';g.lineWidth=6;g.beginPath();g.arc(x,y,r+5,a-1.1,a+1.1);g.stroke()}
+  else if(tipo==='toupeira'&&e.voando>0){g.fillStyle='#5a4232';g.beginPath();g.ellipse(x,y,r*1.3,r*.8,0,0,TAU);g.fill()}
   else circulo(x,y,r,cor);
   circulo(x-r*.25,y-2,2.5,'#1c1835');circulo(x+r*.25,y-2,2.5,'#1c1835');
   if(e.elite){g.strokeStyle='#ff5d8f';g.lineWidth=3;g.beginPath();g.arc(x,y,r+7,0,TAU);g.stroke()}

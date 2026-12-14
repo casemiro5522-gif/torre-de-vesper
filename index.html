@@ -35,6 +35,17 @@ button.principal{background:var(--ambar);color:#231507;border-color:var(--ambar)
 #botoes{display:grid;grid-template-columns:repeat(2,72px);gap:8px}
 #botoes button{height:52px;padding:0;touch-action:none}
 #botoes button[hidden]{display:none}
+.arvore{display:flex;gap:6px;width:100%;overflow-x:auto;justify-content:safe center}
+.ramo{display:flex;flex-direction:column;gap:4px;width:150px;flex:0 0 150px}
+.ramo h3{font:700 13px Georgia,serif;color:var(--ambar)}
+.no{padding:4px 6px;font-size:12px;text-align:left;line-height:1.25}
+.no small{display:block;font-weight:400;font-size:10px;color:var(--suave)}
+.no.tem{background:#2f4a46;border-color:var(--agua)}
+.no.preso{opacity:.45}
+.no.tE,.no.tS{border-width:2px;border-color:#b8892a}
+.no.sel{outline:2px solid var(--ambar)}
+.detalhe{background:var(--painel);border:1px solid #4a4178;border-radius:8px;padding:8px 12px;width:min(100%,620px)}
+button:disabled{opacity:.5;cursor:default}
 .herois button{width:190px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .herois button.escolhido{border:2px solid var(--ambar)}
 .herois button:disabled{opacity:.45;cursor:default}
@@ -63,7 +74,7 @@ input{font:700 18px system-ui,sans-serif;letter-spacing:4px;text-transform:upper
   <div id="stick"><div id="pino"></div></div>
   <div id="botoes">
     <button data-a="corte">Corte</button><button data-a="arte">Arte</button>
-    <button data-a="esquiva">Esquiva</button><button data-a="pocao">Poção</button><button data-a="hab">Habilidade</button><button data-a="hab2" hidden>Explosão</button>
+    <button data-a="esquiva">Esquiva</button><button data-a="pocao">Poção</button><button data-a="hab">Habilidade</button><button data-a="hab2" hidden>2</button><button data-a="hab3" hidden>3</button><button data-a="supr" hidden>Suprema</button>
   </div>
 </div>
 <script src="arsenal.js"></script>
@@ -72,10 +83,13 @@ input{font:700 18px system-ui,sans-serif;letter-spacing:4px;text-transform:upper
 <script src="progresso.js"></script>
 <script src="masmorra.js"></script>
 <script src="classes.js"></script>
+<script src="arvores.js"></script>
+<script src="perigos.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="net.js"></script>
 <script src="coop.js"></script>
 <script src="three.min.js"></script>
+<script src="cenario3d.js"></script>
 <script src="render3d.js"></script>
 <script>
 "use strict";
@@ -104,7 +118,7 @@ function criar(tipo,x,y){
   e.hp*=corrida.luta?fatorVida()/dif().hp:fatorVida();if(!corrida.luta)e.dano*=fatorDano();
   e.max=e.hp;return e;
 }
-function limparArena(){inimigos=[];tiros=[];parts=[];textos=[];zonas=[];rastro=[];portal=null;portas=[];limparMagias();p.x=W/2;p.y=H-90;p.inv=1;p.lento=0;if(!DIF[corrida.dif])corrida.dif=arsenal.dif;posicionar();principal()}
+function limparArena(){inimigos=[];tiros=[];parts=[];textos=[];zonas=[];rastro=[];portal=null;portas=[];limparMagias();limparCampos();limparPerigos();for(const h of todos()){h.folegoUsado=false;h.pend=[]}p.x=W/2;p.y=H-90;p.inv=1;p.lento=0;if(!DIF[corrida.dif])corrida.dif=arsenal.dif;posicionar();principal()}
 function iniciarAndar(){
   limparArena();aviso=2.5;corrida.bossFeito=!!corrida.forte;corrida.salasFeitas=false;
   if(corrida.masmorra){iniciarMapa();return}
@@ -145,7 +159,8 @@ function ferir(e,d,fonte='corte'){
     e.hp-=d;e.flash=.12;if(e.hp<=0){faiscas(e.x,e.y,'#f4ecdc',10);if(e.tipo==='cristal'){const b=inimigos.find(q=>q.boss);if(b){b.hp-=b.max*.07;texto(b.x,b.y-60,'enfraquecido','#ff8fa0')}}}return;
   }
   if(e.tipo==='cristal'&&fonte==='pet'){atirar(e,Math.atan2(p.y-e.y,p.x-e.x),200,e.dano);return}
-  d=Math.max(1,Math.round(d*rnd(.9,1.1)*multiplicador(e,fonte)*(protegido(e)?.4:1)));e.hp-=d;e.flash=.12;texto(e.x,e.y-e.r,d,'#f4ecdc');faiscas(e.x,e.y,p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f2a65a',5);
+  d=Math.max(1,Math.round(d*rnd(.9,1.1)*multiplicador(e,fonte)*(protegido(e)?.4:1)*modDano(e,fonte)*escudoBloqueia(e,fonte)));
+  if(p.arv&&n('cataclista')&&p.cdSup>0)p.cdSup=Math.max(0,p.cdSup-d/(p.dano*5));e.hp-=d;e.flash=.12;texto(e.x,e.y-e.r,d,'#f4ecdc');faiscas(e.x,e.y,p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f2a65a',5);
   if(p.veneno&&fonte==='corte')e.veneno=3;
   if(p.roubo&&fonte!=='pet')p.hp=Math.min(p.max,p.hp+p.roubo);
   if(!e.boss){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*14;e.y+=Math.sin(a)*14}
@@ -154,7 +169,7 @@ function ferir(e,d,fonte='corte'){
 function morrer(e){
   if(e.morto)return;e.morto=true;e.hp=0;
   faiscas(e.x,e.y,'#5fd0c0',e.boss?60:14);bip(e.boss?90:180,.2,'sawtooth');
-  const autor=p;darXp(e);usar(autor);
+  const autor=p;aoMorrerArvore(e);dividir(e);darXp(e);usar(autor);
   if(Math.random()<.07&&p.pocoes<5){p.pocoes++;texto(e.x,e.y,'+1 poção','#5fd0c0')}
   if(e.boss){for(const q of inimigos)q.hp=0;tiros=[];zonas=[];tremor=.6;corrida.venceuBoss=e}
 }
@@ -162,11 +177,12 @@ function machucar(d,causa='golpe',deBoss){
   if(p.inv>0||estado!=='jogo')return;
   if(corrida.luta&&inimigos.some(e=>e.boss))deBoss=true;
   if(corrida.luta&&deBoss)d*=fatorDano();
-  d*=1-(p.reducao||0);if(deBoss)d=Math.min(d,p.max*dif().teto);
+  d*=1-(p.reducao||0)-armadura(p);if(deBoss)d=Math.min(d,p.max*dif().teto);
+  d=absorver(d);if(d<=0){p.inv=.5;return}
   d=Math.max(1,Math.round(d));p.hp-=d;p.inv=.8;tremor=.25;texto(p.x,p.y-20,'-'+d,'#e5586e');bip(110,.15,'sawtooth',.06);
   corrida.danoAndar=true;if(temClasse())aoSofrerDano();
   if(corrida.luta)corrida.luta.dano=true,corrida.luta.causa=causa;
-  if(p.hp<=0){p.hp=0;corrida.causa=causa;if(!caiu())fim(false)}
+  if(p.hp<=0&&!(p.arv&&segundaChance())){p.hp=0;corrida.causa=causa;if(!caiu())fim(false)}
 }
 
 const acoes={
@@ -180,7 +196,7 @@ const acoes={
     }
   },
   arte(){
-    if(temClasse())return ACOES_CLASSE[p.classe].arte();
+    if(temClasse())return ACOES_HAB.arte();
     if(p.cdArte>0)return;p.cdArte=p.arteCd;p.inv=Math.max(p.inv,.3);tremor=.2;p.ultima='arte';bip(700,.3,'triangle',.07);
     if(p.ciclo){p.el={fogo:'geada',geada:'luz',luz:'fogo'}[p.el];texto(p.x,p.y-30,p.el,'#ffd166')}
     quebrarParede();
@@ -188,8 +204,10 @@ const acoes={
     else if(p.arte==='guardia'){onda(135,p.dano*1.5,'#ffd166');tiros=tiros.filter(t=>t.meu);p.reflete=Math.max(p.reflete,2)}
     else{onda(135,p.dano*2.4,'#5fd0c0');tiros=tiros.filter(t=>dist(p,t)>145)}
   },
-  hab2(){if(temClasse())ACOES_CLASSE[p.classe].hab2()},
-  esquiva(){if(p.cdEsq>0)return;p.cdEsq=.9*(p.esqMult||1);p.esq=.18;p.inv=Math.max(p.inv,.35);p.ultima='esquiva';bip(260,.07,'sine')},
+  hab2(){if(temClasse())ACOES_HAB.hab2()},
+  hab3(){if(temClasse())ACOES_HAB.hab3()},
+  supr(){if(temClasse())ACOES_HAB.supr()},
+  esquiva(){if(p.cdEsq>0)return;p.cdEsq=.9*(p.esqMult||1)*(p.arv?.instinto?.65:1);p.esq=.18;p.inv=Math.max(p.inv,.35);p.ultima='esquiva';bip(260,.07,'sine')},
   pocao(){if(p.pocoes<1||p.hp>=p.max)return;p.pocoes--;p.ultima='pocao';corrida.usouPocao=true;if(corrida.luta)corrida.luta.pocao=true;const c=Math.round(p.max*dif().pocao*(corrida.asc>=2?.65:1));p.hp=Math.min(p.max,p.hp+c);texto(p.x,p.y-24,'+'+c,'#5fd0c0');bip(520,.2,'sine',.06)},
   hab(){
     if(!p.hab||p.cdHab>0)return;const h=p.hab.id;p.cdHab=p.hab.cd;p.ultima='hab';bip(820,.25,'triangle',.06);
@@ -214,7 +232,7 @@ function onda(raio,dano,cor){
 }
 
 const teclas={},joy={x:0,y:0};let mira=null;
-const MAPA={KeyJ:'corte',Space:'corte',KeyK:'arte',KeyL:'esquiva',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyH:'pocao',KeyU:'hab',Digit1:'arte',Digit2:'hab2',Numpad1:'arte',Numpad2:'hab2'};
+const MAPA={KeyJ:'corte',Space:'corte',KeyK:'arte',KeyL:'esquiva',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyH:'pocao',KeyU:'hab',Digit1:'arte',Digit2:'hab2',Digit3:'hab3',KeyR:'supr',Numpad1:'arte',Numpad2:'hab2',Numpad3:'hab3'};
 addEventListener('keydown',e=>{
   if(e.code==='KeyP'||e.code==='Escape'){pausar();return}
   if(estado!=='jogo')return;
@@ -275,8 +293,8 @@ function atualizar(dt){
   for(const e of [...inimigos]){
     if(e.obj||e.hp<=0)continue;
     e.flash-=dt;if(e.nasce>0){e.nasce-=dt;continue}
-    usar(e.boss?alvoBoss(e,dt):maisPertoDe(e));
-    if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-6&&!e.voando&&!e.dorme)machucar(e.dano,'contato com '+e.def.nome,true)}continue}
+    usar(e.boss?alvoBoss(e,dt):maisPertoDe(e));const x0=e.x,y0=e.y;
+    if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-6&&!e.voando&&!e.dorme)machucar(e.dano*(e.maldito>0?.75:1),'contato com '+e.def.nome,true)}continue}
     if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0){morrer(e);continue}}
     e.t-=dt;const al=alvoDe(e),a=Math.atan2(al.y-e.y,al.x-e.x),d=dist(al,e);let v=e.vel;
     if(e.tipo==='brasa'){e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
@@ -284,19 +302,21 @@ function atualizar(dt){
       const s=d>260?1:d<170?-1:0;
       e.x+=(Math.cos(a)*s+Math.cos(a+1.57)*.5)*v*dt;e.y+=(Math.sin(a)*s+Math.sin(a+1.57)*.5)*v*dt;
       if(e.t<=0){atirar(e,a,230,e.dano);e.t=rnd(1.6,2.6)}
-    }else if(MONSTROS[e.tipo])atualizarMonstro(e,dt,a,d);
+    }else if(atualizarExtra(e,dt,a,d)){}
+    else if(MONSTROS[e.tipo])atualizarMonstro(e,dt,a,d);
     else{ // couraça: investida com aviso
       if(e.carga>0){e.carga-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt}
       else if(e.t<=.55&&e.t>0){ if(!e.mirando){e.mirando=true;e.ang=a} }
       else if(e.t<=0){e.mirando=false;e.vx=Math.cos(e.ang)*460;e.vy=Math.sin(e.ang)*460;e.carga=.55;e.t=rnd(2,3.2)}
       else{e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
     }
+    if(e.frio>0){e.x=x0+(e.x-x0)*.45;e.y=y0+(e.y-y0)*.45}
     e.x=clamp(e.x,e.r+15,W-e.r-15);e.y=clamp(e.y,e.r+40,H-e.r-15);
-    if(e.hp>0)for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-3)machucar(e.dano,'contato com criatura')}
+    if(e.hp>0&&!(e.voando>0))for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-3)machucar(e.dano*(e.maldito>0?.7:1),'contato com criatura')}
   }
   principal();
   if(estado!=='jogo')return;
-  atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);
+  atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);atualizarPerigos(dt);
   for(const a of inimigos)for(const b of inimigos){if(a===b||a.boss||a.obj||b.obj)continue;const d=dist(a,b),min=a.r+b.r;if(d>0&&d<min){a.x+=(a.x-b.x)/d*(min-d)*.5;a.y+=(a.y-b.y)/d*(min-d)*.5}}
   inimigos=inimigos.filter(e=>e.hp>0);
   for(const t of tiros){
@@ -395,7 +415,7 @@ function desenharMundo2D(){
   if(portal){for(let i=3;i>0;i--)circulo(portal.x,portal.y,portal.r*i/2+Math.sin(tempo*4+i)*3,`rgba(95,208,192,${.6-i*.14})`);escrever('SUBIR',portal.x,portal.y+58,14,'#f4ecdc','center')}
   for(const q of portas){circulo(q.x,q.y,q.r+Math.sin(tempo*5)*3,'rgba(229,88,110,.45)');circulo(q.x,q.y,q.r*.55,'#ff5d8f');escrever(BOSSES[q.id].nome,q.x,q.y+48,13,'#f4ecdc','center')}
   if(p){
-    desenharSala();desenharZonas();
+    desenharSala();desenharPerigos();desenharZonas();desenharCampos();
     for(const e of inimigos)desenharInimigo(e);
     const eu=p;
     for(const h of heroisVisiveis()){
@@ -450,12 +470,13 @@ function menu(){
   <p>O portal de saída do mundo virtual fechou. A única porta que resta fica no topo da torre, dez andares acima.</p>
   ${lerSubida()?`<button class="principal" id="cont">Continuar subida (andar ${lerSubida().andar})</button>`:''}
   <div class="linha"><button class="${lerSubida()?'':'principal'}" id="mas">Nova subida na Masmorra</button><button id="ini">Subida clássica</button><button id="dia">Semente do dia</button><button id="for">Andares Fortalecidos</button></div>
-  <div class="linha"><button id="per">Personagem: ${CLASSES[arsenal.classe].nome}</button><button id="onl">Jogar online</button></div>
+  <div class="linha"><button id="per">Personagem: ${CLASSES[arsenal.classe].nome}</button><button id="onl">Jogar online</button>${arsenal.classe!=='espadachim'?`<button id="arv">Árvore (${pontosLivres(arsenal.classe)} pts)</button>`:''}</div>
   <div class="linha">Dificuldade: ${Object.entries(DIF).map(([k,d])=>`<button data-dif="${k}" class="${arsenal.dif===k?'principal':''}">${d.nome}</button>`).join('')}</div>
   ${arsenal.ascMax?`<div class="linha">Ascensão: ${[0,1,2,3,4,5].slice(0,arsenal.ascMax+1).map(i=>`<button data-asc="${i}" class="${(arsenal.ascEscolhida||0)===i?'principal':''}">${i}</button>`).join('')}</div>`:''}
   <div class="linha"><button id="ars">Arsenal</button><button id="mem">Memórias (${arsenal.memorias})</button><button id="fab">Fabricação</button><button id="con">Conquistas</button><button id="ecos">Salão dos Ecos</button><button id="som">Som: ${som?'ligado':'desligado'}</button><button id="vis">Visual: ${em3d()?'3D pixel':'2D'}</button></div>
   <p>Mover: WASD ou setas. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Pausa: P.</p>
   ${recorde?`<p>Seu recorde: andar ${recorde}</p>`:''}`);
+  if($('arv'))$('arv').onclick=()=>telaArvore();
   $('vis').onclick=()=>{arsenal.v2d=!arsenal.v2d;gravar();ligarVisual();menu()};
   $('ini').onclick=()=>{modo='torre';p=aplicarEquip(novoHeroi());corrida={feitos:[]};andar=1;iniciarAndar();jogar()};
   if($('cont'))$('cont').onclick=continuarSubida;
@@ -523,14 +544,14 @@ function vitoriaBoss(b){
 }
 function reequipar(){ // recalcula o equipamento mantendo nível e melhorias da subida
   if(modo!=='torre')return;
-  const n=corrida.masmorra?prepararMasmorra(novoHeroi()):aplicarEquip(novoHeroi());
-  if(corrida.masmorra)ajustarPoder(n,andar);
-  vestirClasse(n,p.classe);for(const k of ['calor','superq','esfria','cdEsp','n3','foco','almas','servos'])if(n.classe)n[k]=p[k]||0;
-  for(const k of ['nivel','xp','pocoes','melhorias'])n[k]=p[k]??n[k];
-  n.dano+=2*(n.nivel-1);n.max+=8*(n.nivel-1);
-  for(const i of n.melhorias||[])MELHORIAS[i][2](n);
-  if(p.extra){n.extra=p.extra;n.dano+=p.extra.dano;n.max+=p.extra.max}
-  n.hp=n.max;if(emGrupo()){n.rastro=p.rastro;n.mira=p.mira;const i=coop.herois.indexOf(p);if(i>=0)coop.herois[i]=n}p=n;
+  const nv=corrida.masmorra?prepararMasmorra(novoHeroi()):aplicarEquip(novoHeroi());
+  if(corrida.masmorra)ajustarPoder(nv,andar);
+  vestirClasse(nv,p.classe);if(p.arv)nv.vel*=(1+.06*(p.arv.leves||0))/(1+.06*(nv.arv?.leves||0));if(p.arv)Object.assign(nv,{arv:p.arv,slots:p.slots,sup:p.sup});for(const k of ['calor','superq','esfria','cdEsp','n3','foco','almas','servos','cdS3','cdSup','pend','filUsado','folegoUsado'])if(nv.classe)nv[k]=p[k]||0;
+  for(const k of ['nivel','xp','pocoes','melhorias'])nv[k]=p[k]??nv[k];
+  nv.dano+=2*(nv.nivel-1);nv.max+=8*(nv.nivel-1);
+  for(const i of nv.melhorias||[])MELHORIAS[i][2](nv);
+  if(p.extra){nv.extra=p.extra;nv.dano+=p.extra.dano;nv.max+=p.extra.max}
+  nv.hp=nv.max;if(emGrupo()){nv.rastro=p.rastro;nv.mira=p.mira;const i=coop.herois.indexOf(p);if(i>=0)coop.herois[i]=nv}p=nv;
 }
 function agir(n){
   if(coop.papel==='convidado')return acaoConvidado(n);

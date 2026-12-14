@@ -30,7 +30,8 @@ function iniciarMapa(){
 function monstrosDaSala(n){
   n=maisMonstros(n);
   const proprio=DO_ANDAR[andar-1],tipos=andar>=4?['brasa',proprio,'vespa','couraca']:andar>=2?['brasa',proprio,'vespa']:['brasa','brasa',proprio];
-  for(let i=0;i<n;i++)inimigos.push(criar(tipos[i%tipos.length],rnd(60,W-60),rnd(80,H*.5)));
+  const extras=extrasDoAndar(),sorte=acaso(corrida.semente+andar*131+(corrida.passo||0)*17+inimigos.length); // igual para todos no desafio diário
+  for(let i=0;i<n;i++){const tipo=i%3===2&&extras.length?extras[Math.floor(sorte()*extras.length)]:tipos[i%tipos.length];inimigos.push(criar(tipo,rnd(60,W-60),rnd(80,H*.5)))}
 }
 function elite(){
   const e=criar(DO_ANDAR[andar-1],W/2,160);e.elite=true;e.hp=e.max=e.max*3.5;e.r*=1.35;e.dano*=1.2;e.xp*=3;inimigos.push(e);
@@ -39,6 +40,7 @@ function entrarSala(tipo){
   limparArena();aviso=1.8;
   const c=corrida;c.sala={tipo,feita:false,portas:null,bau:null,t:30,onda:0};c.racha=null;
   if(c.passo===c.mapa.secreta&&['combate','elite'].includes(tipo))c.racha={x:c.passo%2?30:W-30,y:H/2,aberta:false};
+  montarPerigos(tipo);
   if(tipo==='combate')monstrosDaSala(3+Math.ceil(andar/2));
   else if(tipo==='elite'){elite();monstrosDaSala(2)}
   else if(tipo==='desafio')monstrosDaSala(3);
