@@ -22,4 +22,5 @@ SE NÃO CONECTAR
 
 OBSERVAÇÕES
 - O progresso fica salvo no navegador de cada pessoa. No site novo começa do zero.
-- peerjs.min.js é a biblioteca PeerJS (licença MIT).
+- peerjs.min.js (PeerJS) e three.min.js (Three.js) são bibliotecas de licença MIT.
+- O botão "Visual" no menu alterna entre 3D pixel e 2D.

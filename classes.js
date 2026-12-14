@@ -405,7 +405,7 @@ function telaPersonagem(){
   };
   const nomes=['Dano','Defesa','Alcance'];
   mostrar(`<h2>Escolha seu personagem</h2>
-  <div class="cartas herois">${Object.entries(CLASSES).map(([k,c])=>`<button data-c="${k}" class="${k===atual?'escolhido':''}">${RETRATOS[k]}<b>${c.nome}</b><small>${c.papel}</small>${c.barras.map((v,i)=>`<span class="atr">${nomes[i]} <i>${'■'.repeat(v)}<u>${'■'.repeat(5-v)}</u></i></span>`).join('')}<small class="rod">${rodape(k)}</small></button>`).join('')}</div>
+  <div class="cartas herois">${Object.entries(CLASSES).map(([k,c])=>`<button data-c="${k}" class="${k===atual?'escolhido':''}">${em3d()?R3D.retrato(k):RETRATOS[k]}<b>${c.nome}</b><small>${c.papel}</small>${c.barras.map((v,i)=>`<span class="atr">${nomes[i]} <i>${'■'.repeat(v)}<u>${'■'.repeat(5-v)}</u></i></span>`).join('')}<small class="rod">${rodape(k)}</small></button>`).join('')}</div>
   <p>${controlesDe(atual)} ${CLASSES[atual].guia||''} A Subida clássica é sempre com o Espadachim.</p>
   <button class="principal" id="v">Pronto</button>`);
   $('v').onclick=menu;

@@ -45,12 +45,17 @@ button.principal{background:var(--ambar);color:#231507;border-color:var(--ambar)
 @media (max-width:600px){.herois button{width:calc(50% - 6px)!important;text-align:center!important}}
 input{font:700 18px system-ui,sans-serif;letter-spacing:4px;text-transform:uppercase;width:150px;text-align:center;background:var(--painel);color:var(--texto);border:1px solid #4a4178;border-radius:8px;padding:8px}
 .codigo{color:var(--ambar);letter-spacing:6px;user-select:text;-webkit-user-select:text}
+#c3{position:absolute;inset:0;image-rendering:pixelated;background:#0e0b1f}
+#c3[hidden]{display:none}
+#c{position:relative}
+.tresd #c{background:transparent}
 @media (pointer:coarse){#toque{display:flex}}
 @media (max-width:600px){#palco{width:100%}.cartas button{width:100%;padding:6px 10px}.cartas small{margin:0}#tela{position:fixed;z-index:2;border-radius:0;background:var(--bg)}#tela p{font-size:14px}}
 </style>
 </head>
 <body>
 <div id="palco">
+  <canvas id="c3" aria-hidden="true" hidden></canvas>
   <canvas id="c" width="960" height="600" aria-label="Arena do jogo"></canvas>
   <div id="tela"></div>
 </div>
@@ -70,9 +75,12 @@ input{font:700 18px system-ui,sans-serif;letter-spacing:4px;text-transform:upper
 <script src="peerjs.min.js"></script>
 <script src="net.js"></script>
 <script src="coop.js"></script>
+<script src="three.min.js"></script>
+<script src="render3d.js"></script>
 <script>
 "use strict";
-const cv=document.getElementById('c'),g=cv.getContext('2d'),tela=document.getElementById('tela');
+const cv=document.getElementById('c');let g=cv.getContext('2d');
+const tela=document.getElementById('tela');
 const W=960,H=600,TAU=Math.PI*2;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const NOMES=['Campos de Âmbar','Bosque Submerso','O Sino Rachado','Salinas Brancas','Jardim de Ferro','A Forja Fria','Biblioteca Afogada','Ponte dos Ventos','Céu Partido','Trono de Vésper'];
@@ -217,7 +225,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>teclas[e.code]=false);
 addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false;if(estado==='jogo'&&!coop.papel)pausar()});
-function apontar(e){const r=cv.getBoundingClientRect();mira={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function apontar(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;mira=em3d()?R3D.noChao(x,y):{x,y}}
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')apontar(e)});
 cv.addEventListener('pointerdown',e=>{if(estado!=='jogo')return;if(e.pointerType==='mouse'){apontar(e);agir(e.button===2?'arte':'corte')}else agir('corte')});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -368,7 +376,16 @@ function desenharHeroi(){
   if(p.corte>0){g.strokeStyle='rgba(242,166,90,.8)';g.lineWidth=10;g.beginPath();g.arc(x,y,p.alcance-10,dir-1.2,dir+1.2);g.stroke()}
   g.globalAlpha=1;
 }
+const em3d=()=>R3D.pronto&&!arsenal.v2d;
+function ligarVisual(){
+  const sim=!arsenal.v2d&&(R3D.pronto||R3D.iniciar());
+  document.getElementById('c3').hidden=!sim;document.getElementById('palco').classList.toggle('tresd',sim);
+}
 function desenhar(){
+  if(em3d()){g.clearRect(0,0,W,H);R3D.quadro();R3D.rotulos()}else desenharMundo2D();
+  desenharPainel();
+}
+function desenharMundo2D(){
   g.save();
   if(tremor>0&&estado==='jogo')g.translate(rnd(-5,5),rnd(-5,5));
   g.fillStyle=CHAO[andar-1];g.fillRect(-8,-8,W+16,H+16);
@@ -399,6 +416,8 @@ function desenhar(){
     for(const q of textos)escrever(q.s,q.x,q.y,15,q.cor,'center');
   }
   g.restore();
+}
+function desenharPainel(){
   if(!p||estado==='menu')return;
   g.fillStyle='rgba(14,11,31,.75)';g.fillRect(0,0,W,34);
   barra(12,9,190,16,p.hp/p.max,'#e5586e');escrever(`${Math.ceil(p.hp)}/${p.max}`,107,22,12,'#fff','center');
@@ -410,7 +429,7 @@ function desenhar(){
   else if(p.hab)escrever(p.cdHab>0?`Hab ${p.cdHab.toFixed(0)}s`:'Hab pronta (U)',590,23,15,p.cdHab>0?'#a89fc4':'#ffd166');
   desenharHudMapa();
   const chefe=inimigos.find(e=>e.boss);
-  if(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas){const l=g.createRadialGradient(p.x,p.y,110,p.x,p.y,330);l.addColorStop(0,'rgba(8,5,20,0)');l.addColorStop(1,'rgba(8,5,20,.75)');g.fillStyle=l;g.fillRect(0,34,W,H-34)}
+  if(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas){const q=em3d()?R3D.projetar(p.x,p.y,20):p,l=g.createRadialGradient(q.x,q.y,110,q.x,q.y,330);l.addColorStop(0,'rgba(8,5,20,0)');l.addColorStop(1,'rgba(8,5,20,.75)');g.fillStyle=l;g.fillRect(0,34,W,H-34)}
   if(chefe){
     const d=chefe.def,n=d.fases.length;barra(230,H-30,500,14,chefe.hp/chefe.max,'#c77dff');
     for(const f of d.fases)if(f.em){g.fillStyle='#f4ecdc';g.fillRect(230+500*f.em,H-34,3,22)}
@@ -434,9 +453,10 @@ function menu(){
   <div class="linha"><button id="per">Personagem: ${CLASSES[arsenal.classe].nome}</button><button id="onl">Jogar online</button></div>
   <div class="linha">Dificuldade: ${Object.entries(DIF).map(([k,d])=>`<button data-dif="${k}" class="${arsenal.dif===k?'principal':''}">${d.nome}</button>`).join('')}</div>
   ${arsenal.ascMax?`<div class="linha">Ascensão: ${[0,1,2,3,4,5].slice(0,arsenal.ascMax+1).map(i=>`<button data-asc="${i}" class="${(arsenal.ascEscolhida||0)===i?'principal':''}">${i}</button>`).join('')}</div>`:''}
-  <div class="linha"><button id="ars">Arsenal</button><button id="mem">Memórias (${arsenal.memorias})</button><button id="fab">Fabricação</button><button id="con">Conquistas</button><button id="ecos">Salão dos Ecos</button><button id="som">Som: ${som?'ligado':'desligado'}</button></div>
+  <div class="linha"><button id="ars">Arsenal</button><button id="mem">Memórias (${arsenal.memorias})</button><button id="fab">Fabricação</button><button id="con">Conquistas</button><button id="ecos">Salão dos Ecos</button><button id="som">Som: ${som?'ligado':'desligado'}</button><button id="vis">Visual: ${em3d()?'3D pixel':'2D'}</button></div>
   <p>Mover: WASD ou setas. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Pausa: P.</p>
   ${recorde?`<p>Seu recorde: andar ${recorde}</p>`:''}`);
+  $('vis').onclick=()=>{arsenal.v2d=!arsenal.v2d;gravar();ligarVisual();menu()};
   $('ini').onclick=()=>{modo='torre';p=aplicarEquip(novoHeroi());corrida={feitos:[]};andar=1;iniciarAndar();jogar()};
   if($('cont'))$('cont').onclick=continuarSubida;
   $('mas').onclick=()=>iniciarSubida();$('dia').onclick=()=>iniciarSubida({diario:true});$('for').onclick=telaFortes;
@@ -578,7 +598,7 @@ function loop(t){
   else if(estado==='jogo'){reanimar(dt);atualizar(dt)}
   desenhar();requestAnimationFrame(loop);
 }
-menu();requestAnimationFrame(loop);
+ligarVisual();menu();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
