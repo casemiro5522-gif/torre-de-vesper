@@ -427,8 +427,8 @@ const R3D=(()=>{
   let fabrica,aberto=null;const fixas=[];
   function cenarioAberto(vivo){
     const m=vivo&&corrida.exp;
-    if(aberto&&(!m||aberto.m!==m||aberto.versao!==m.versao&&m.portas.some(q=>q.chave==='rachada'&&q.aberta&&!aberto.secreta))){cena.remove(aberto.raiz);aberto=null}
-    if(m&&!aberto){fabrica=fabrica||EXP3D({T,grupo,parte,b,halo});aberto=fabrica.montar(m);aberto.secreta=m.portas.some(q=>q.chave==='rachada'&&q.aberta);cena.add(aberto.raiz)}
+    if(aberto&&(!m||aberto.m!==m||aberto.versao!==m.versao&&m.portas.filter(q=>q.chave==='rachada'&&q.aberta).length!==aberto.secretas)){cena.remove(aberto.raiz);aberto=null}
+    if(m&&!aberto){fabrica=fabrica||EXP3D({T,grupo,parte,b,halo});aberto=fabrica.montar(m);aberto.secretas=m.portas.filter(q=>q.chave==='rachada'&&q.aberta).length;for(const l of extras)l.color.set(aberto.luz||'#ff9240');cena.add(aberto.raiz)}
     const arena=!aberto;
     paredes.visible=arena;chao.visible=arena;if(decor)decor.raiz.visible=arena;
     tochas.forEach((o,i)=>{if(!fixas[i])fixas[i]={g:o.fogo.parent,x:o.fogo.parent.position.x,z:o.fogo.parent.position.z,lx:o.luz.position.x,lz:o.luz.position.z};

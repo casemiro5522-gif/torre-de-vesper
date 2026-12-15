@@ -46,9 +46,13 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     const raiz=new T.Group(),TS=m.ts,{nx,ny,t}=m;
     const rnd=(()=>{let s=corrida.semente%2147483646+1;return()=>(s=(s*16807)%2147483647)/2147483647})();
     const um=l=>l[rnd()*l.length|0];
-    const chao=[],paredes=[],tochas=[],luzes=[],fogos=[],rocha=[];
+    const chao=[],paredes=[],tochas=[],luzes=[],fogos=[],rocha=[],lava=[],agua=[],gelo=[];
     // cada andar tinge chão e paredes com a cor do seu tema
     const tema=new T.Color(CHAO[andar-1]),vivo=tema.clone().multiplyScalar(2.1);
+    // ambiente por faixa de andares: cripta, águas, forja de lava, gelo e topo da torre
+    const AMB={cripta:{fogo:[0xff7a1a,0xffb52e,0xffe9a0],halo:'#ff8a2a',luz:'#ff9240'},agua:{fogo:[0xff8a3a,0xffc25a,0xfff0b0],halo:'#ffa050',luz:'#ffb070'},
+      lava:{fogo:[0xff4a10,0xff8a1a,0xffd060],halo:'#ff5a1a',luz:'#ff6a30'},gelo:{fogo:[0x5fb8ff,0x9fd8ff,0xe8f6ff],halo:'#7fc8ff',luz:'#a8d8ff'},torre:{fogo:[0xa05aff,0xc890ff,0xf0e0ff],halo:'#b070ff',luz:'#c08cff'}};
+    const faixa=andar<=3?'cripta':andar<=6?'agua':andar===8?'gelo':andar===10?'torre':'lava',amb=AMB[faixa];
     const tom=(cor,v,f=.3)=>C.set(cor).lerp(vivo,f).multiplyScalar(1+v).getHex();
     const salaDe=new Array(nx*ny);
     for(const s of m.salas)for(let j=s.y;j<s.y+s.h;j++)for(let i=s.x;i<s.x+s.w;i++)salaDe[j*nx+i]=s;
@@ -72,7 +76,12 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       let perto=false;for(let b_=-1;b_<=1;b_++)for(let a=-1;a<=1;a++)if(em(i+a,j+b_))perto=true;
       if(!perto){ // rocha escura em volta, para o andar não boiar no vazio
         let longe=false;for(let b_=-4;b_<=4&&!longe;b_++)for(let a=-4;a<=4;a++)if(em(i+a,j+b_)){longe=true;break}
-        if(longe)rocha.push([x+(rnd()-.5)*6,4+rnd()*16,z+(rnd()-.5)*6,TS-3,22+rnd()*14,TS-3,tom(um(PEDRA),-.76+rnd()*.1,.45)]);
+        if(longe){
+          // fora das paredes: rocha escura; na forja vira poça de lava, nas águas vira água parada
+          const poca=(faixa==='lava'||faixa==='agua')&&rnd()<.32;
+          if(poca){rocha.push([x,-6,z,TS,8,TS,hex('#1a1418')]);(faixa==='lava'?lava:agua).push([x,-1.5,z,TS,1,TS,faixa==='lava'?(rnd()<.3?0xffb020:0xff5010):(rnd()<.5?0x143f55:0x1a4d66)])}
+          else rocha.push([x+(rnd()-.5)*6,4+rnd()*16,z+(rnd()-.5)*6,TS-3,22+rnd()*14,TS-3,tom(faixa==='gelo'?um(['#9fb8d0','#8aa8c4']):um(PEDRA),-.76+rnd()*.1,.45)]);
+        }
         continue;
       }
       // parede de tijolos: baixa quando há chão logo acima, para não esconder o personagem
@@ -109,7 +118,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         const [x,z]=meio(i,j),q={x,z:z-22,y:46};
         for(const [a,c] of [[-7,-7],[7,-7],[-7,7],[7,7]])paredes.push([x+a,12,z+c,4,24,4,hex('#4a2f1f')]);
         paredes.push([x,25,z,24,7,24,hex('#3a3238')]);
-        fogos.push([x,32,z,15,9,15,0xff6a10],[x+2,40,z-1,8,10,8,0xffb52e],[x-2,47,z+1,4,7,4,0xffe9a0]);
+        fogos.push([x,32,z,15,9,15,amb.fogo[0]],[x+2,40,z-1,8,10,8,amb.fogo[1]],[x-2,47,z+1,4,7,4,amb.fogo[2]]);
         tochas.push({...q,braseiro:true});
       }
     }
@@ -148,15 +157,32 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         peca(cx-110,8,cz-40,15,13,15,'#ff8a3d',brilhos);peca(cx-110,19,cz-40,7,11,7,'#ffd166',brilhos);
         peca(cx-55,3,cz-30,30,6,62,'#6e2a44');peca(cx-55,7,cz-52,26,6,14,'#e8e2d0');peca(cx-150,11,cz-5,22,20,18,'#4f6a3a');espalhar(3,pedras)}
     }
+    // detalhes do ambiente dentro das salas (só enfeite, sem colisão)
+    for(const s of m.salas){
+      const [x0,z0]=meio(s.x,s.y),[x1,z1]=meio(s.x+s.w-1,s.y+s.h-1),cx=(x0+x1)/2;
+      const p_=(x,y,z,w,h,d,cor,l=enfeites)=>l.push([x,y,z,w,h,d,C.set(cor).getHex()]);
+      // velas junto às paredes do fundo
+      if(!['caverna','entrada'].includes(s.tipo))for(const x of [x0+8,x1-8])for(let k=0;k<4;k++){const vx=x+(rnd()-.5)*26,vz=z0-8+rnd()*18,h=5+rnd()*9;p_(vx,h/2,vz,3,h,3,'#efe6cf');p_(vx,h+1.5,vz,2,3,2,faixa==='gelo'?'#9fd8ff':faixa==='torre'?'#d0a0ff':'#ffc85a',brilhos)}
+      // estrado com degrau no fundo dos salões e templos grandes
+      if((s.tipo==='salao'||s.tipo==='templo')&&s.w>=14){const w=(s.w-4)*TS;p_(cx,1.5,z0+TS*.5,w,3,TS*1.6,'#8a8090');p_(cx,3.4,z0+TS*.4,w-8,.8,TS*1.4,tom('#a89ab0',0,.2));p_(cx,.8,z0+TS*1.5,w-30,1.6,TS*.5,'#7a7080')}
+      if(faixa==='agua'&&!['entrada','guardiao','mercador','descanso'].includes(s.tipo)&&rnd()<.6){ // canal raso ao longo de um lado
+        const lado=rnd()<.5?x0:x1;agua.push([lado,.4,(z0+z1)/2,TS*.9,.8,(s.h-1)*TS,0x1d5872]);p_(lado,.3,(z0+z1)/2,TS*1.05,.6,(s.h-.8)*TS,'#5a5462')}
+      if(faixa==='lava'&&rnd()<.6)for(let k=0;k<5;k++){const i=s.x+1+(rnd()*(s.w-2)|0),j=s.y+1+(rnd()*(s.h-2)|0);if(t[j*nx+i]!==1)continue;const [x,z]=meio(i,j);lava.push([x+(rnd()-.5)*16,.7,z,4+rnd()*18,.6,2.5,0xff6a1a])} // rachaduras incandescentes
+      if(faixa==='gelo')for(let k=0;k<6;k++){const i=s.x+1+(rnd()*(s.w-2)|0),j=s.y+1+(rnd()*(s.h-2)|0);if(t[j*nx+i]!==1)continue;const [x,z]=meio(i,j);const h=10+rnd()*18;gelo.push([x+(rnd()-.5)*20,h/2,z+(rnd()-.5)*20,6+rnd()*6,h,6+rnd()*6,0xbfe4ff])}
+      if(faixa==='torre'&&(s.tipo==='salao'||s.tipo==='templo'||s.tipo==='guardiao'))for(const x of [x0+TS,x1-TS]){p_(x,20,z0,10,40,10,'#5a4870');p_(x,44,z0,12,8,12,'#c08cff',brilhos)}
+    }
+    if(lava.length)instancias(lava,true);
+    if(agua.length)instancias(agua,true);
+    if(gelo.length)instancias(gelo,false,false);
     if(enfeites.length)instancias(enfeites);
     if(brilhos.length)instancias(brilhos,true);
     if(fogos.length)instancias(fogos,true);
     const deParede=tochas.filter(q=>!q.braseiro);
     instancias(deParede.flatMap(q=>[[q.x,q.y-16,q.z,6,22,6,0x4a3020],[q.x,q.y-3,q.z,12,5,12,0x2c2830]]),false,false);
-    instancias(deParede.flatMap(q=>[[q.x,q.y+4,q.z,10,11,10,0xff7a1a],[q.x+1,q.y+12,q.z,6,9,6,0xffb52e],[q.x-1,q.y+19,q.z,3,6,3,0xffe9a0]]),true);
-    for(const q of deParede){const h=halo('#ff8a2a',130,.5);h.position.set(q.x,q.y+9,q.z+4);raiz.add(h);
+    instancias(deParede.flatMap(q=>[[q.x,q.y+4,q.z,10,11,10,amb.fogo[0]],[q.x+1,q.y+12,q.z,6,9,6,amb.fogo[1]],[q.x-1,q.y+19,q.z,3,6,3,amb.fogo[2]]]),true);
+    for(const q of deParede){const h=halo(amb.halo,130,.5);h.position.set(q.x,q.y+9,q.z+4);raiz.add(h);
       const piso=halo('#ff9a40',190,.13);piso.position.set(q.x,6,q.z+40);raiz.add(piso)}
-    for(const q of tochas)if(q.braseiro){const h=halo('#ff8a2a',150,.42);h.position.set(q.x,40,q.z+24);raiz.add(h)}
+    for(const q of tochas)if(q.braseiro){const h=halo(amb.halo,150,.42);h.position.set(q.x,40,q.z+24);raiz.add(h)}
     for(const o of m.obstaculos){const g=grupo(),[x,z]=meio(o.i,o.j);g.position.set(x,0,z);PROP[o.k](g);raiz.add(g)}
     const portas=m.portas.map(q=>{
       const g=grupo();g.position.set(q.x-OX,0,q.y-OZ);if(q.deitado)g.rotation.y=Math.PI/2;
@@ -184,7 +210,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         if(g.userData.aneis)g.userData.aneis.forEach((a,i)=>a.rotation.y=tempo_*(i%2?-2:1.5));
       }
     }
-    return{raiz,tochas,quadro,m,versao:m.versao};
+    return{raiz,tochas,quadro,m,versao:m.versao,luz:amb.luz};
   }
   // grupo simples para peças soltas do próprio cenário
   function raiz_(r){const g=grupo();r.add(g);return g}
