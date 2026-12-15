@@ -38,6 +38,7 @@ const R3D=(()=>{
   }
   function sombra(g,r){const m=b(g,0,1,0,r*1.7,1,r*1.7,'#000000',{luz:true,op:.28});g.userData.sombra=m;return m}
   function olhos(pai,y,z,dx,cor='#f4ecdc',s=3){b(pai,-dx,y,z,s,s,2,cor,{luz:true});b(pai,dx,y,z,s,s,2,cor,{luz:true})}
+  function tingir(g,cor){if(g.userData.tinta===cor)return;g.userData.tinta=cor;g.userData.flash=undefined;for(const m of g.userData.mats.values())if(m.emissive)m.emissive.setHex(cor)}
   function branco(g,sim){
     if(g.userData.flash===sim)return;g.userData.flash=sim;
     for(const m of g.userData.mats.values())if(m.emissive)m.emissive.setHex(sim?0xbbbbbb:0);
@@ -638,6 +639,9 @@ const R3D=(()=>{
       const alto=e.pulo>0?Math.sin((1-e.pulo/.8)*Math.PI)*70:e.tipo==='vespa'||e.tipo==='livro'?10+Math.sin(t*5+e.x)*4:0;
       no(o,e.x,e.y);o.scale.setScalar((cheia?1.12:1)*nasce*e.r/(MONSTROS[e.tipo]?.r||e.r||14));
       const f=Math.max(0,e.flash||0)/.12;if(f){o.scale.x*=1+f*.28;o.scale.z*=1+f*.28;o.scale.y*=1-f*.3}
+      // preparo do golpe: cresce e fica vermelho; na estocada avança um pouco
+      const prep=e.golpe>0?1-e.golpe/.4:0;tingir(o,prep?(Math.floor(t*14)%2?0xc01020:0x801018):f?0xbbbbbb:0);
+      if(prep)o.scale.multiplyScalar(1+prep*.22);if(e.estocada>0)o.position.y+=4
       u.corpo.rotation.y=Math.PI/2-(e.ang!==undefined&&e.mirando?e.ang:olhar(e));u.corpo.position.y=alto+Math.abs(Math.sin(t*8+e.x*.1))*2;
       if(u.asas)u.asas.forEach((a,i)=>a.rotation.z=(i?1:-1)*Math.sin(t*(e.tipo==='vespa'?40:14))*.5);
       if(u.gira)u.gira.rotation.y=t*(e.tipo==='ventania'?8:1.4);

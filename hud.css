@@ -166,3 +166,9 @@ body.toque #hud .dica{bottom:190px}
 body.travado #mira3p{display:block}
 #pedeMouse{display:none;position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:.6em 1.2em;border:1px solid var(--bronze,#8a6d3b);background:rgba(12,9,18,.82);color:#f4ecdc;font:600 15px Cinzel,serif;pointer-events:none;z-index:5;border-radius:4px}
 body.pedeMouse #pedeMouse{display:block}
+
+/* dano no herói: vinheta vermelha rápida */
+#ferida{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(170,10,20,.55) 100%)}
+#ferida.bate{animation:ferida .45s ease-out}
+@keyframes ferida{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#ferida.bate{animation-duration:.8s}}

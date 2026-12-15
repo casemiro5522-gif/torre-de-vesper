@@ -115,7 +115,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <div id="palco">
   <canvas id="c3" aria-hidden="true" hidden></canvas>
   <canvas id="c" width="960" height="600" aria-label="Arena do jogo"></canvas>
-  <div id="mira3p" aria-hidden="true"></div><div id="pedeMouse">Clique para olhar com o mouse</div>
+  <div id="ferida" aria-hidden="true"></div><div id="mira3p" aria-hidden="true"></div><div id="pedeMouse">Clique para olhar com o mouse</div>
   <div id="tela"></div>
 </div>
 <div id="toque">
@@ -180,6 +180,7 @@ function criar(tipo,x,y){
   if(corrida.asc)e.hp*=1+.12*corrida.asc;
   if(corrida.forte){e.hp*=1.5;e.dano*=1.25}
   e.hp*=corrida.luta?fatorVida()/dif().hp:fatorVida();if(!corrida.luta)e.dano*=fatorDano();
+  if(corrida.expedicao)e.vel*=1.12; // mais pressão: chegam mais rápido
   e.max=e.hp;return e;
 }
 function limparArena(){inimigos=[];tiros=[];parts=[];textos=[];zonas=[];rastro=[];portal=null;portas=[];limparMagias();limparCampos();limparPerigos();for(const h of todos()){h.folegoUsado=false;h.pend=[]}p.x=W/2;p.y=H-90;p.inv=1;p.lento=0;if(!DIF[corrida.dif])corrida.dif=arsenal.dif;posicionar();principal()}
@@ -230,14 +231,19 @@ function ferir(e,d,fonte='corte'){
   if(p.arv&&n('cataclista')&&p.cdSup>0)p.cdSup=Math.max(0,p.cdSup-d/(p.dano*5));e.hp-=d;e.flash=.12;texto(e.x,e.y-e.r,d,'#f4ecdc');faiscas(e.x,e.y,p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f2a65a',5);
   if(p.veneno&&fonte==='corte')e.veneno=3;
   if(p.roubo&&fonte!=='pet')p.hp=Math.min(p.max,p.hp+p.roubo*(p.mCura||1));
-  if(!e.boss){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*14;e.y+=Math.sin(a)*14}
+  if(!e.boss){const a=Math.atan2(e.y-p.y,e.x-p.x),k=fonte==='corte'||fonte==='arte'?26:12;
+    for(let i=k;i>0;i-=6){const nx=e.x+Math.cos(a)*i,ny=e.y+Math.sin(a)*i;if(!corrida.exp||EXP.livre(nx,ny,e.r)){e.x=nx;e.y=ny;break}}
+    if(e.golpe>0&&(fonte==='corte'||fonte==='arte'))e.golpe=Math.min(.4,e.golpe+.12); // apanhar atrasa o golpe dele
+  }
+  if(fonte==='corte'||fonte==='arte'){impacto=Math.max(impacto,e.hp<=0?.09:.045);tremor=Math.max(tremor,e.hp<=0?.12:.06)}
   if(e.hp<=0)morrer(e);
 }
+let impacto=0; // pausa curta no acerto: dá peso ao golpe
 function morrer(e){
   if(e.morto)return;e.morto=true;e.hp=0;
   faiscas(e.x,e.y,'#5fd0c0',e.boss?60:14);bip(e.boss?90:180,.2,'sawtooth');
   const autor=p;aoMorrerArvore(e);dividir(e);darXp(e);usar(autor);
-  if(Math.random()<.07&&p.pocoes<5){p.pocoes++;texto(e.x,e.y,'+1 poção','#5fd0c0')}
+  if(Math.random()<.045&&p.pocoes<5){p.pocoes++;texto(e.x,e.y,'+1 poção','#5fd0c0')}
   if(e.boss){for(const q of inimigos)q.hp=0;tiros=[];zonas=[];tremor=.6;corrida.venceuBoss=e}
 }
 function machucar(d,causa='golpe',deBoss){
@@ -248,7 +254,8 @@ function machucar(d,causa='golpe',deBoss){
   d*=1-Math.min(.65,(p.reducao||0)+armadura(p));if(deBoss)d=Math.min(d,p.max*dif().teto);
   d=absorver(d);if(d<=0){p.inv=.5;return}
   d=Math.max(1,Math.round(d));p.hp-=d;p.inv=.8;
-  if(p.contraAtaque&&p.hp>0)onda(95,p.dano,'#aab2c2'); // conjunto do Vigiatremor=.25;texto(p.x,p.y-20,'-'+d,'#e5586e');bip(110,.15,'sawtooth',.06);
+  if(p.contraAtaque&&p.hp>0)onda(95,p.dano,'#aab2c2'); // conjunto do Vigia
+  tremor=Math.max(tremor,.22);texto(p.x,p.y-20,'-'+d,'#e5586e');bip(110,.15,'sawtooth',.06);
   corrida.danoAndar=true;if(temClasse())aoSofrerDano();
   if(corrida.luta)corrida.luta.dano=true,corrida.luta.causa=causa;
   if(p.hp<=0&&!(p.arv&&segundaChance())){p.hp=0;corrida.causa=causa;if(!caiu())fim(false)}
@@ -318,7 +325,7 @@ function ajustarTela(){
   tela.style.zoom=clamp($('palco').clientWidth/1100,1,1.5);
 }
 addEventListener('resize',ajustarTela);
-const MAPA={KeyJ:'corte',Space:'corte',KeyK:'arte',KeyL:'esquiva',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyH:'pocao',KeyU:'hab',Digit1:'arte',Digit2:'hab2',Digit3:'hab3',KeyR:'supr',Numpad1:'arte',Numpad2:'hab2',Numpad3:'hab3'};
+const MAPA={KeyJ:'corte',Space:'esquiva',KeyK:'arte',KeyL:'esquiva',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyH:'pocao',KeyU:'hab',Digit1:'arte',Digit2:'hab2',Digit3:'hab3',KeyR:'supr',Numpad1:'arte',Numpad2:'hab2',Numpad3:'hab3'};
 addEventListener('keydown',e=>{
   if(e.code==='KeyP'||e.code==='Escape'){pausar();return}
   if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT'){telaCheia();return}
@@ -425,7 +432,16 @@ function atualizar(dt){
     }
     if(e.frio>0){e.x=x0+(e.x-x0)*.45;e.y=y0+(e.y-y0)*.45}
     e.x=clamp(e.x,e.r+15,MW-e.r-15);e.y=clamp(e.y,e.r+40,MH-e.r-15);
-    if(e.hp>0&&!(e.voando>0))for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-3)machucar(e.dano*(e.maldito>0?.7:1),'contato com criatura')}
+    // golpe com preparo: o monstro para, cresce e fica vermelho (~0,4 s) e só então bate; dá para recuar ou esquivar
+    if(e.hp>0&&!(e.voando>0)){
+      const alcance=h_=>h_.r+e.r+14;
+      if(e.golpe>0){e.x=x0;e.y=y0;e.golpe-=dt;
+        if(e.golpe<=0){e.recarga=rnd(.55,.85);e.estocada=.15;bip(150,.08,'square',.05);
+          for(const h of vivosH()){usar(h);if(dist(p,e)<alcance(p)+10)machucar(e.dano*(e.maldito>0?.7:1)*1.25,'golpe de criatura')}}
+      }else{e.recarga=(e.recarga||0)-dt;
+        if(e.recarga<=0&&!(e.dorme>0))for(const h of vivosH())if(dist(h,e)<alcance(h)){e.golpe=.4;break}}
+      if(e.estocada>0)e.estocada-=dt;
+    }
   }
   principal();
   if(!rodando())return;
@@ -515,8 +531,11 @@ function ligarVisual(){
   const sim=R3D.pronto||R3D.iniciar();
   document.getElementById('c3').hidden=!sim;document.getElementById('palco').classList.toggle('tresd',sim);
 }
+let vidaVista=null;
 function desenhar(){
   const tres=em3d();
+  // levou dano: bordas da tela ficam vermelhas por um instante
+  {const eu=emGrupo()&&coop.papel==='anfitriao'?coop.herois[0]:p;if(eu&&estado!=='menu'){if(vidaVista!==null&&eu.hp<vidaVista-.5){const f=$('ferida');f.classList.remove('bate');void f.offsetWidth;f.classList.add('bate')}vidaVista=eu.hp}else vidaVista=null}
   if(tres)R3D.quadro();
   const cheio=tres&&R3D.vista.cheia,vw=cheio?R3D.vista.w:W,vh=cheio?R3D.vista.h:H;
   if(!tres)document.body.classList.remove('jogando');
@@ -725,7 +744,7 @@ function loop(t){
   atacarSegurando(t);
   rede(dt);
   if(coop.papel==='convidado')tempo+=dt;
-  else if(rodando()){reanimar(dt);atualizar(dt)}
+  else if(rodando()){if(impacto>0)impacto-=dt;else{reanimar(dt);atualizar(dt)}}
   desenhar();Sons.quadro();requestAnimationFrame(loop);
 }
 ligarVisual();menu();ajustarTela();requestAnimationFrame(loop);

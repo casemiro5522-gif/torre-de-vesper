@@ -4,7 +4,7 @@
 // ---------- dificuldade ----------
 const DIF={
   normal:{nome:'Normal (a anterior)',hp:1,dano:1,boss:1,teto:.3,pocao:.45},
-  dificil:{nome:'Difícil',hp:1.45,dano:1.35,boss:1.2,teto:.4,pocao:.38},
+  dificil:{nome:'Difícil',hp:1.6,dano:1.55,boss:1.3,teto:.42,pocao:.34},
   brutal:{nome:'Brutal',hp:2,dano:1.75,boss:1.55,teto:.5,pocao:.32}
 };
 if(!DIF[arsenal.dif])arsenal.dif='dificil';
