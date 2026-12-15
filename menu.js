@@ -69,7 +69,7 @@ function telaConfig(){
   ${arsenal.somAntigo?'':`<div class="volumes">${[['efeitos','Efeitos'],['musica','Música'],['ambiente','Ambiente']].map(([k,t])=>`<label>${t} <input type="range" min="0" max="100" step="5" data-vol="${k}" value="${Math.round(((arsenal.volumes||{})[k]??{efeitos:.9,musica:.5,ambiente:.6}[k])*100)}"></label>`).join('')}</div>`}
   <div class="volumes"><label>Sensibilidade do mouse <input type="range" min="0.3" max="3" step="0.1" id="sens" value="${arsenal.sensMouse||1}"> <b id="sensV">${(arsenal.sensMouse||1).toFixed(1)}</b></label>
   <label><input type="checkbox" id="invY" ${arsenal.inverterY?'checked':''}> Inverter o eixo vertical da câmera</label></div>
-  <p>Câmera: mouse (clique na tela para prender o cursor; Esc solta). Mover: WASD ou setas, relativo à câmera. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Inventário: I. Mapa: M. Pausa: P ou Esc.</p>
+  <p>Olhar: mouse (clique na tela para prender o cursor; Esc solta). Mover: WASD ou setas, para onde você olha. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Inventário: I. Mapa: M. Pausa: P ou Esc.</p>
   <button class="principal" id="v">Voltar</button>`);
   clicar('[data-dif]',d=>{arsenal.dif=d.dif;gravar();telaConfig()});
   ligar('som',()=>{som=!som;arsenal.mudo=!som;gravar();telaConfig()});

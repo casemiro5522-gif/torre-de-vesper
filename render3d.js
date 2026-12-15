@@ -414,32 +414,52 @@ const R3D=(()=>{
     if(leve||!cheia||(typeof arsenal!=='undefined'&&arsenal.grafico)||d>500)return;
     quadros++;if(d>36)lentos++;if(quadros>=150){if(lentos>100){leve=true;medida=''}quadros=lentos=0}
   }
-  // ---------- câmera em 3ª pessoa ----------
-  // fica atrás do herói, girada pelo mouse (cam3p.yaw) e inclinada (cam3p.pitch, 0 a 1);
-  // com parede atrás, sobe por cima do herói em vez de atravessar
-  const CAM={dist:260};let camD=260;
-  function posicionarMenu(){cam.position.set(0,140,420);cam.lookAt(0,40,60);cam.updateMatrixWorld()}
-  // a câmera só bate em parede de verdade (enfeites e grades são baixos e ficam por baixo dela)
-  function livreCam(x,y){
-    const m=corrida.exp;if(!m)return x>-10&&x<W+10&&y>-20&&y<H+190; // arena: até as paredes desenhadas
-    const ok=(a,b)=>{const i=Math.floor(a/m.ts),j=Math.floor(b/m.ts);return i>=0&&j>=0&&i<m.nx&&j<m.ny&&m.t[j*m.nx+i]!==0}; // 0 = parede; 2 = enfeite baixo
-    return ok(x-10,y-10)&&ok(x+10,y-10)&&ok(x-10,y+10)&&ok(x+10,y+10);
+  // ---------- câmera em primeira pessoa ----------
+  // nos olhos do herói: o mouse vira para os lados (cam3p.yaw) e olha para cima e para baixo (cam3p.pitch, 0 a 1)
+  const OLHO=56;let ultimoCam=null,passada=0,balanco=0;
+  function posicionarMenu(){cam.fov=30;cam.updateProjectionMatrix();cam.position.set(0,140,420);cam.lookAt(0,40,60);cam.updateMatrixWorld()}
+  const olharV=()=>clamp((cam3p.pitch-.35)*1.5,-.55,.95); // ângulo para baixo (negativo = para cima)
+  function cameraPrimeira(dt,treme){
+    if(cam.fov!==74){cam.fov=74;cam.near=2;cam.updateProjectionMatrix()}
+    const a=cam3p.yaw,v=olharV(),hx=p.x-W/2,hz=p.y-H/2;
+    // balanço leve ao andar (desligado para quem pede menos movimento)
+    const anda=ultimoCam?Math.hypot(p.x-ultimoCam.x,p.y-ultimoCam.y):0;ultimoCam={x:p.x,y:p.y};
+    if(anda<40){passada+=anda;balanco+=((anda>.3?1:0)-balanco)*Math.min(1,dt*8)}
+    const bob=MENOS_MOV?0:Math.sin(passada*.09)*2.2*balanco,tr=treme?rnd(-3,3):0;
+    cam.position.set(hx+tr,OLHO+bob+(p.esq>0?-10:0),hz+tr);
+    cam.lookAt(hx+Math.cos(a)*Math.cos(v)*100,OLHO+bob-Math.sin(v)*100,hz+Math.sin(a)*Math.cos(v)*100);cam.updateMatrixWorld();
   }
-  let camAlt=130,ultimoCam=null;
-  function cameraTerceira(dt,boss,treme){
-    // atrás do herói, na altura do ombro, abaixo do teto (216) e das paredes (204);
-    // com parede atrás, a câmera chega mais perto do herói em vez de atravessar a parede
-    const a=cam3p.yaw,pt=cam3p.pitch,hx=p.x-W/2,hz=p.y-H/2,dist=CAM.dist*(boss?1.2:1),alt=100+pt*60;
-    let d=dist;for(let k=14;k<=dist+14;k+=4)if(!livreCam(p.x-Math.cos(a)*k,p.y-Math.sin(a)*k)){d=clamp(k-14,40,dist);break}
-    const salto=!ultimoCam||Math.hypot(p.x-ultimoCam.x,p.y-ultimoCam.y)>150;ultimoCam={x:p.x,y:p.y}; // teleporte ou andar novo: ajusta na hora
-    camD+=(d-camD)*(salto||d<camD?1:Math.min(1,dt*4));camAlt+=(alt-camAlt)*(salto?1:Math.min(1,dt*8));
-    const tr=treme?rnd(-5,5):0;
-    // olha à frente do herói; o herói fica no terço de baixo da tela
-    const base=Math.atan2(camAlt-30,camD+300),heroi=Math.atan2(camAlt-40,camD),th=Math.max(base,heroi-.27);
-    const cx=hx-Math.cos(a)*camD+tr,cz=hz-Math.sin(a)*camD;
-    cam.position.set(cx,camAlt+tr,cz);
-    cam.lookAt(cx+Math.cos(a)*Math.cos(th)*100,camAlt-Math.sin(th)*100,cz+Math.sin(a)*Math.cos(th)*100);cam.updateMatrixWorld();
+  const MENOS_MOV=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- braços e arma na tela (cena própria, desenhada por cima: não atravessa parede) ----------
+  let cenaVM=null,camVM=null,vm=null;
+  function maos(dt,t){
+    if(!cenaVM){cenaVM=new T.Scene();camVM=new T.PerspectiveCamera(62,1,1,600);cenaVM.add(new T.AmbientLight('#ffffff',1.1));const l=new T.DirectionalLight('#ffe2b8',1.1);l.position.set(30,80,60);cenaVM.add(l)}
+    const cls=p.classe||'espadachim',eq=visuais(),raca=p.raca||arsenal.raca,vis=arsenal.visual,coroa=arsenal.conquistas.includes('coroa');
+    const chave=[cls,coroa,p.el||null,raca,vis.pele,...Object.values(eq).map(x=>x.id)].join(':');
+    if(!vm||vm.chave!==chave){
+      if(vm)cenaVM.remove(vm.raiz);
+      const raiz=heroi(cls,coroa,p.el||null,eq,raca),u=raiz.userData,corpo=u.corpo;
+      corpo.children.forEach(c=>c.visible=c===u.braco||c===u.outro);
+      corpo.parent.children.forEach(c=>{if(c!==corpo)c.visible=false});
+      raiz.traverse(o=>{o.castShadow=o.receiveShadow=false;if(o.material){o.material.side=T.DoubleSide;if(o.material.transparent||o.isSprite)o.visible=false}}); // brilhos transparentes tampariam a tela
+      raiz.scale.x=-1; // visto de dentro: a mão da arma fica à direita da tela
+      cenaVM.add(raiz);vm={chave,raiz,u};
+    }
+    const u=vm.u,bate=p.corte>0?p.corte/.16:0,arco=cls==='arqueiro'||NOVAS[cls]?.atk.k==='arco',duas=NOVAS[cls]?.duas||cls==='monge';
+    const anda=balanco*(MENOS_MOV?0:1),bob=Math.sin(passada*.09),resp=Math.sin(t*2.2)*.03;
+    // câmera nos olhos do boneco (o boneco olha para +z)
+    camVM.aspect=cam.aspect;camVM.updateProjectionMatrix();camVM.position.set(0,60,-34);camVM.lookAt(0,38,100);
+    if(arco){u.outro.rotation.set(-1.3+resp,.45,-1);u.braco.rotation.set(-1.1-bate*.3,-.2,.4*bate)}
+    else if(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma'){
+      u.braco.rotation.set(bate?-1.75:-1.05+resp+bob*.04*anda,bate?(bate-.5)*2.6:.12,bate?-.3:.05);
+      u.outro.rotation.set(duas?(bate?-1.6:-.9+resp):-.35,duas?-(bate-.5)*2:0,-.1);
+    }else{u.braco.rotation.set(-.22-bate*.9+resp+bob*.04*anda,-.1,.18);u.outro.rotation.set(-.45,0,-.1)} // cajado de pé, ergue no ataque
+    const conjura=!arco&&!(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma');
+    vm.raiz.position.set(0,bob*1.2*anda-(conjura?8:0),conjura?26:0); // cajados ficam mais longe: a ponta é grande
+    ren.autoClear=false;ren.clearDepth();ren.render(cenaVM,camVM);ren.autoClear=true;
   }
+
   // ponto do chão no centro da tela (a mira); sempre à frente do herói, entre 60 e 700
   function miraCentro(){
     const a=cam3p.yaw;v3.set(0,0,.5).unproject(cam).sub(cam.position).normalize();
@@ -536,7 +556,7 @@ const R3D=(()=>{
     // o centro das luzes e dos avisos no chão fica à frente do herói, onde a câmera olha
     let ax=0,az=0;if(vivo){ax=p.x-W/2+Math.cos(cam3p.yaw)*220;az=p.y-H/2+Math.sin(cam3p.yaw)*220}
     luzSol.position.set(ax-260,760,az+380);luzSol.target.position.set(ax,0,az);
-    if(vivo)cameraTerceira(dt,boss,treme);else posicionarMenu();
+    if(vivo)cameraPrimeira(dt,treme);else posicionarMenu();
     if(vivo)impactos(dt);else{detritos=[];antigos=[];dano=0}
     decor.vivos.forEach((o,i)=>{o.position.y=54+Math.sin(t*2+i)*6;o.rotation.y=t*.8+i});
     const escuro=vivo&&((boss&&boss.id==='rainha'&&boss.fase===1)||(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas));
@@ -558,6 +578,7 @@ const R3D=(()=>{
     particulas(vivo);
     for(const k in pools)for(let i=usados[k]||0;i<pools[k].length;i++)pools[k][i].visible=false;
     ren.render(cena,cam);
+    if(vivo&&p.hp>0&&estado!=='fim')maos(dt,t);
   }
   function herois(t){
     const coroa=arsenal.conquistas.includes('coroa');
@@ -566,6 +587,7 @@ const R3D=(()=>{
       const eq=meu?visuais():pecasDe(h.eqv,cls);
       const raca=h.raca||arsenal.raca,vis=arsenal.visual;
       const o=pegar(['heroi',cls,coroa,el,raca,vis.pele,vis.cabelo,vis.penteado,...Object.values(eq).map(x=>x.id)].join(':'),()=>heroi(cls,coroa,el,eq,raca)),u=o.userData;
+      if(meu&&estado!=='menu'){o.visible=false;return} // primeira pessoa: sem o próprio boneco
       const ant=ultimo[i]||{x:h.x,y:h.y,t,anda:0};
       if(t!==ant.t){const v=Math.hypot(h.x-ant.x,h.y-ant.y)/Math.max(.001,t-ant.t);ant.anda=v>30?.15:Math.max(0,ant.anda-(t-ant.t));ant.x=h.x;ant.y=h.y;ant.t=t}
       ultimo[i]=ant;
@@ -785,5 +807,5 @@ const R3D=(()=>{
   const boneco=ang=>foto(arsenal.classe,200,250,ang,172);
   const previa=(cls,raca,ang,larg,alt)=>foto(cls,larg,alt,ang,178,raca);
 
-  return{iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{camD,camAlt,pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
+  return{iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
 })();

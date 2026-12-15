@@ -40,7 +40,7 @@ const HUD=(()=>{
     <div class="barra-hab">${vaga('arte','1')}${vaga('hab2','2')}${vaga('hab3','3')}${vaga('supr','R')}${vaga('hab','U')}${vaga('pocao','H','pocao')}<button class="vaga" data-h="mapa"><kbd>M</kbd><span class="ico">${ic('treasure-map')}</span><em>Mapa</em></button></div>
     <button class="golpe" data-e="golpe">${ic('broadsword')}<em>Atacar</em></button>
     <button class="esquiva" data-a="esquiva" data-e="esq">${ic('sprint')}<em>Esquiva</em><u data-e="c_esquiva"></u></button>
-    <div class="quadro legenda"><span>Mouse</span><i>Câmera</i><span>Clique</span><i>Atacar</i><span>Botão direito</span><i data-e="leg"></i><span>Shift</span><i>Esquivar</i><span>WASD</span><i>Mover</i><span>Esc</span><i>Menu</i></div>
+    <div class="quadro legenda"><span>Mouse</span><i>Olhar</i><span>Clique</span><i>Atacar</i><span>Botão direito</span><i data-e="leg"></i><span>Shift</span><i>Esquivar</i><span>WASD</span><i>Mover</i><span>Esc</span><i>Menu</i></div>
     <div class="aviso-hud" data-e="aviso"></div>
     <div class="grande" data-e="grande"><canvas data-e="tudo" width="720" height="560"></canvas><p>${toque?'Toque':'Clique'} para fechar</p></div>`;
     const palco=$('palco');palco.insertBefore(raiz,tela);
