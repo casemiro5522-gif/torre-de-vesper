@@ -18,37 +18,48 @@ const Inventario=(()=>{
 
   const tem=id=>ITENS[id]&&id in arsenal.itens;
   const cabe=(it,vaga)=>!vaga||(vaga.startsWith('anel')?it.esp==='anel':it.esp===vaga);
+  let cat='tudo';
+  const naCategoria=it=>{const c=Telas.CATEGORIAS.find(x=>x[0]===cat);return !c||!c[2]||c[2].includes(it.esp)};
   const nomeDaClasse=k=>CLASSES[k].nome;
   function desenhar(){
     const q=arsenal.equip,usados=Object.values(q),h=atributos();
-    const meus=Object.keys(arsenal.itens).filter(tem).map(id=>ITENS[id]).filter(it=>cabe(it,filtro))
+    const meus=Object.keys(arsenal.itens).filter(tem).map(id=>ITENS[id]).filter(it=>cabe(it,filtro)&&(filtro||naCategoria(it)))
       .sort((a,b)=>serve(b)-serve(a)||b.rar-a.rar||a.nome.localeCompare(b.nome));
     if(sel&&!(tem(sel)&&cabe(ITENS[sel],filtro)))sel=null;
-    const vaga=k=>{const it=ITENS[q[k]],vale=it&&serve(it);return `<button class="vaga ${filtro===k?'sel':''}" data-vaga="${k}" ${it?`style="border-color:${COR_RAR[it.rar]}"`:''}>${NOME_ESPACO[k]}${it?Icones.html(it,32)+`<b>${it.nome}${vale?'':' (não vale)'}</b>`:'<small>vazio</small>'}</button>`};
-    const conj=Object.entries(contarConjuntos(q,arsenal.classe)).map(([k,n])=>{const c=CONJUNTOS[k];return `<small>Conjunto ${c.nome} ${n}/4<br><span class="${n>=2?'sobe':''}">2: ${c.b2[0]}</span><br><span class="${n>=4?'sobe':''}">4: ${c.b4[0]}</span></small>`}).join('');
+    const vaga=k=>{const it=ITENS[q[k]],vale=it&&serve(it);
+      return `<button class="vaga ${it?'':'vazia'} ${filtro===k?'sel':''}" data-vaga="${k}" title="${NOME_ESPACO[k]}" ${it?`style="border-color:${COR_RAR[it.rar]}"`:''}>${it?Icones.html(it,30)+`<b>${it.nome}${vale?'':' (não vale)'}</b>`:Telas.ic(Telas.ICONE_ESPACO[k])+`<small>${NOME_ESPACO[k]}</small>`}</button>`};
+    const conj=Object.entries(contarConjuntos(q,arsenal.classe)).map(([k,n])=>{const c=CONJUNTOS[k];return `<small>Conjunto ${c.nome} ${n}/4: <span class="${n>=2?'sobe':''}">2: ${c.b2[0]}</span> · <span class="${n>=4?'sobe':''}">4: ${c.b4[0]}</span></small>`}).join('<br>');
     const it=sel&&ITENS[sel];
-    let ficha='<div class="ficha">Escolha um item para ver os detalhes e comparar.</div>';
+    let ficha='<div class="ficha">Escolha um item para ver os detalhes e comparar com o que está equipado.</div>';
     if(it){
       const n=arsenal.itens[it.id],c=n<3&&custoForja(it.id),mats=arsenal.mats[it.boss]||0,uso=usados.includes(it.id);
-      const botoes=!serve(it)?`<small>Só para ${nomeDaClasse(it.cls)}</small>`:uso?`<button data-tirar="${it.id}">Tirar</button>`:it.esp==='anel'?'<button data-eq="anel1">Anel 1</button><button data-eq="anel2">Anel 2</button>':`<button class="principal" data-eq="">Equipar</button>`;
-      ficha=`<div class="ficha" style="border-color:${COR_RAR[it.rar]}"><b>${it.nome}${n?' +'+n:''}</b> <small style="color:${COR_RAR[it.rar]}">${RARIDADES[it.rar]} • ${ESPACOS[it.esp]}${it.cls?' • '+nomeDaClasse(it.cls):''}${it.conjunto?' • Conjunto '+CONJUNTOS[it.conjunto].nome:''}</small><br><small>${it.desc}</small>
-      ${serve(it)?`<small class="cmp">${uso?'Sem esta peça:':'Com esta peça:'}</small>${comparacao(it.id)}`:''}
-      <div class="linha" style="justify-content:flex-start;margin-top:6px">${botoes}${c?`<button data-forja="${it.id}" ${arsenal.ouro<c.ouro||mats<c.mat?'disabled':''}>Forjar: ${c.ouro} ouro, ${c.mat} ${MATS[it.boss]||'material'} (${mats})</button>`:''}</div></div>`;
+      const botoes=!serve(it)?`<small>Só para ${nomeDaClasse(it.cls)}</small>`:uso?`<button data-tirar="${it.id}">Tirar</button>`:it.esp==='anel'?'<button class="principal" data-eq="anel1">Anel 1</button><button data-eq="anel2">Anel 2</button>':`<button class="principal" data-eq="">Equipar</button>`;
+      ficha=`<div class="ficha" style="border-color:${COR_RAR[it.rar]}"><b style="color:${COR_RAR[it.rar]}">${it.nome}${n?' +'+n:''}</b> <small>${RARIDADES[it.rar]} • ${ESPACOS[it.esp]}${it.cls?' • '+nomeDaClasse(it.cls):''}${it.conjunto?' • Conjunto '+CONJUNTOS[it.conjunto].nome:''}</small><br><small>${it.desc}</small>
+      ${serve(it)?`<br><small class="cmp">${uso?'Sem esta peça:':'Com esta peça:'}</small>${comparacao(it.id)}`:''}
+      <div class="linha">${botoes}${c?`<button data-forja="${it.id}" ${arsenal.ouro<c.ouro||mats<c.mat?'disabled':''}>Forjar: ${c.ouro} ouro, ${c.mat} ${MATS[it.boss]||'material'} (${mats})</button>`:''}</div></div>`;
     }
+    const vazios=Math.max(0,(meus.length<24?24:Math.ceil(meus.length/8)*8)-meus.length);
+    const atr=ATRIB.map(([k,n,f])=>`<div><span>${n}</span><b>${f(h[k])}</b></div>`).join('');
     mostrar(`<h2>Inventário</h2>
-    <div class="inv">
-      <div><h3>Equipado</h3><div class="vagas">${[...ESPACOS_CORPO,'habilidade','companheiro'].map(vaga).join('')}</div></div>
-      <div class="meio">${em3d()?`<img class="boneco" alt="Seu personagem" src="${R3D.boneco(ang)}">`:RETRATOS[arsenal.classe]}
-        ${em3d()?'<div class="linha"><button id="esq" aria-label="Girar para a esquerda">◀</button><b>'+CLASSES[arsenal.classe].nome+'</b><button id="dir" aria-label="Girar para a direita">▶</button></div>':''}
-        <div class="atr">${ATRIB.map(([k,n,f])=>`<span>${n}</span><b>${f(h[k])}</b>`).join('')}</div>${conj}</div>
-      <div><h3>Mochila: ${filtro?NOME_ESPACO[filtro]:'tudo'} (${meus.length})</h3>
-        <div class="linha" style="justify-content:flex-start;margin-bottom:6px">${filtro?'<button id="tudo">Mostrar tudo</button>':''}</div>
-        <div class="mochila">${meus.map(x=>`<button class="peca ${usados.includes(x.id)?'uso':''} ${serve(x)?'':'outra'} ${sel===x.id?'sel':''}" data-item="${x.id}" title="${x.nome}" style="border-color:${COR_RAR[x.rar]}">${Icones.html(x,32)}${x.nome}</button>`).join('')||'<small>Nada aqui ainda. Abra baús na Expedição.</small>'}</div>
-        ${ficha}</div>
+    <div class="inv2">
+      <section class="painel heroi"><h3>${CLASSES[arsenal.classe].nome}</h3>
+        <div class="col">${['arma','secundaria','capacete','peitoral','calcas'].map(vaga).join('')}</div>
+        <div class="figura">${em3d()?`<img class="boneco" alt="Seu personagem" src="${R3D.boneco(ang)}"><div class="linha"><button id="esq" aria-label="Girar para a esquerda">◀</button><button id="dir" aria-label="Girar para a direita">▶</button></div>`:RETRATOS[arsenal.classe]}</div>
+        <div class="col">${['luvas','botas','anel1','anel2','amuleto'].map(vaga).join('')}</div>
+        <div class="extras">${['habilidade','companheiro'].map(vaga).join('')}</div>
+        <div class="atr">${atr}</div>${conj?`<div class="conj">${conj}</div>`:''}
+      </section>
+      <section class="bolsa">
+        <div class="filtros">${filtro?`<button class="on" id="tudo">${NOME_ESPACO[filtro]} ✕</button>`:Telas.CATEGORIAS.map(([k,n])=>`<button data-cat="${k}" class="${cat===k?'on':''}">${n}</button>`).join('')}<small>${meus.length} ${meus.length===1?'item':'itens'} · Ouro: ${arsenal.ouro}</small></div>
+        <div class="painel mochila">${meus.map(x=>`<button class="peca ${usados.includes(x.id)?'uso':''} ${serve(x)?'':'outra'} ${sel===x.id?'sel':''}" data-item="${x.id}" title="${x.nome}" style="border-color:${COR_RAR[x.rar]}">${Icones.html(x,34)}<span>${x.nome}</span></button>`).join('')}${'<i class="vaziob"></i>'.repeat(vazios)}</div>
+        ${meus.length?'':'<small>Nada aqui ainda. Abra baús na Expedição.</small>'}
+        ${ficha}
+      </section>
     </div>
-    <div class="linha"><button class="principal" id="v">Voltar</button><small>Ouro: ${arsenal.ouro}</small></div>`);
+    <div class="linha"><button class="principal" id="v">Voltar</button></div>`);
     const manter=f=>d=>{const y=tela.scrollTop,l=tela.querySelector('.mochila').scrollTop;f(d);desenhar();tela.scrollTop=y;tela.querySelector('.mochila').scrollTop=l};
     clicar('[data-vaga]',manter(d=>{filtro=d.vaga;sel=arsenal.equip[d.vaga]||null}));
+    clicar('[data-cat]',manter(d=>{cat=d.cat;sel=null}));
     clicar('[data-item]',manter(d=>sel=d.item));
     clicar('[data-eq]',manter(d=>EXP.mudarEquip(()=>equipar(sel,d.eq||(filtro?.startsWith('anel')?filtro:undefined)))));
     clicar('[data-tirar]',manter(d=>EXP.mudarEquip(()=>desequipar(d.tirar))));
@@ -56,7 +67,7 @@ const Inventario=(()=>{
     const on=(id,f)=>{if($(id))$(id).onclick=f};
     on('tudo',manter(()=>filtro=null));on('esq',manter(()=>ang-=.8));on('dir',manter(()=>ang+=.8));on('v',()=>volta());
   }
-  function abrir(voltar){volta=voltar;filtro=null;sel=null;ang=-.45;if(estado==='jogo'||estado==='bau')estado='pausa';desenhar()}
+  function abrir(voltar){volta=voltar;filtro=null;sel=null;cat='tudo';ang=-.45;if(estado==='jogo'||estado==='bau')estado='pausa';desenhar()}
   return{abrir,comparacao,atributos};
 })();
 const telaInventario=voltar=>Inventario.abrir(voltar);

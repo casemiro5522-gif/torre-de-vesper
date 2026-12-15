@@ -109,6 +109,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 </style>
 <link rel="stylesheet" href="tema.css">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="telas.css">
 </head>
 <body>
 <div id="palco">
@@ -146,6 +147,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <script src="inventario.js"></script>
 <script src="musica.js"></script>
 <script src="icones-ui.js"></script>
+<script src="telas.js"></script>
 <script src="audio.js"></script>
 <script src="sons.js"></script>
 <script src="menu.js"></script>
@@ -576,7 +578,7 @@ function desenharPainel(){
 }
 
 const $=id=>document.getElementById(id);
-function mostrar(html){tela.className=estado==='menu'?'fora':'';tela.innerHTML=html;tela.hidden=false;tela.scrollTop=0;const b=tela.querySelector('button');if(b)b.focus({preventScroll:true})}
+function mostrar(html){tela.className=estado==='menu'?'fora':'';tela.innerHTML=Telas.moldura(html);tela.hidden=false;tela.scrollTop=0;const b=tela.querySelector('button');if(b)b.focus({preventScroll:true})}
 // online: inventário, pausa e comerciante abrem por cima sem parar a partida
 let semPausa=false;
 const rodando=()=>estado==='jogo'||semPausa&&estado==='pausa';

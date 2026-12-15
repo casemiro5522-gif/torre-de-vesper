@@ -1,0 +1,100 @@
+/* ---------- molde comum das telas ---------- */
+#tela{justify-content:safe center}
+.moldura{position:relative;width:min(100%,1180px);display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 28px 20px;
+  background:linear-gradient(180deg,rgba(34,26,48,.96),rgba(14,10,22,.97));border:2px solid var(--bronze);border-radius:6px;
+  box-shadow:0 0 0 2px #0c0910,0 18px 50px rgba(0,0,0,.55),inset 0 0 40px rgba(0,0,0,.45)}
+.moldura>h2:first-of-type{margin:0 0 2px;padding:0 1.6em 10px;border-bottom:1px solid #5a4828;font-size:26px}
+.moldura .canto{position:absolute;width:14px;height:14px;background:#d8b25a;transform:rotate(45deg);box-shadow:0 0 0 2px #0c0910}
+.moldura .c1{left:-8px;top:-8px}.moldura .c2{right:-8px;top:-8px}.moldura .c3{left:-8px;bottom:-8px}.moldura .c4{right:-8px;bottom:-8px}
+.moldura>.linha:last-child{margin-top:4px}
+.moldura svg.ic{width:1em;height:1em;flex:none}
+/* menu e título continuam com o layout próprio */
+#tela.capa .moldura{display:contents}
+#tela.capa .moldura>.canto{display:none}
+/* telas curtas (pausa, morte, aviso) ficam estreitas */
+.moldura:not(:has(.inv2,.arvore,.cartas,.criar,.mochila)){width:min(100%,620px)}
+
+/* cartões (baú, loja, eventos, raças, classes) */
+.moldura .cartas{gap:10px}
+.moldura .cartas button,.moldura .it{background:linear-gradient(180deg,#2a2236,#15101e)}
+.moldura .cartas .it b{font-family:Cinzel,serif}
+.moldura .cartas.racas button.escolhido,.moldura .cartas.herois button.escolhido{border-color:var(--ambar);box-shadow:0 0 0 2px #0c0910,0 0 16px rgba(240,201,106,.35)}
+.moldura .passos button{min-width:0}
+
+/* ---------- inventário ---------- */
+.inv2{display:grid;grid-template-columns:minmax(380px,460px) 1fr;gap:16px;width:100%;text-align:left;align-items:start}
+.inv2 .painel{background:rgba(10,7,16,.55);border:1px solid #54452a;border-radius:6px;padding:12px}
+.inv2 .heroi{display:grid;grid-template-columns:92px 1fr 92px;gap:8px;align-items:start}
+.inv2 .heroi h3{grid-column:1/4;margin:0;text-align:center}
+.inv2 .col{display:flex;flex-direction:column;gap:6px}
+.inv2 .vaga{position:relative;height:74px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:400;line-height:1.1;text-align:center;background:#17121f}
+.inv2 .vaga .ic{width:30px;height:30px;color:#e9e1ff}
+.inv2 .vaga.vazia .ic{opacity:.28}
+.inv2 .vaga.vazia small{color:var(--suave)}
+.inv2 .vaga b{font-size:10.5px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.inv2 .vaga.sel,.inv2 .peca.sel{box-shadow:0 0 0 3px #ffdf8a}
+.inv2 .vaga .icone,.inv2 .peca .icone{margin:0;float:none}
+.inv2 .figura{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;background:radial-gradient(circle at 50% 55%,rgba(120,70,200,.35),transparent 65%)}
+.inv2 .figura img.boneco{width:100%;max-width:230px;height:auto;aspect-ratio:4/5;object-fit:contain;image-rendering:auto}
+.inv2 .figura .linha{gap:6px}
+.inv2 .extras{grid-column:1/4;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.inv2 .extras .vaga{height:56px;flex-direction:row;gap:8px}
+.inv2 .atr{grid-column:1/4;display:grid;grid-template-columns:repeat(3,1fr);gap:2px 14px;font-size:13px}
+.inv2 .atr div{display:flex;justify-content:space-between;border-bottom:1px solid #3a2f4a;padding:3px 0}
+.inv2 .atr b{color:var(--ambar)}
+.inv2 .conj{grid-column:1/4;font-size:12px}
+.inv2 .bolsa{display:flex;flex-direction:column;gap:10px;min-width:0}
+.inv2 .filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.inv2 .filtros button{padding:4px 12px;font-size:13px}
+.inv2 .filtros button.on{border-color:var(--ambar);color:var(--ambar)}
+.inv2 .filtros small{margin-left:auto;color:var(--suave)}
+.inv2 .mochila{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;max-height:330px;overflow-y:auto;padding:4px}
+.inv2 .peca{position:relative;aspect-ratio:1;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:400;line-height:1.1;background:#17121f}
+.inv2 .peca span{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv2 .peca.uso::after{content:'E';position:absolute;top:2px;right:4px;font-weight:700;color:#5fd0c0}
+.inv2 .peca.outra{opacity:.4}
+.inv2 .vaziob{aspect-ratio:1;border:2px solid #2e2638;border-radius:4px;background:#120e18}
+.inv2 .ficha{background:rgba(10,7,16,.55);border:2px solid var(--bronze);border-radius:6px;padding:12px;font-size:13px}
+.inv2 .ficha b{font-family:Cinzel,serif;font-size:16px}
+.inv2 .ficha .sobe{color:#7fd66b}.inv2 .ficha .desce{color:#ff8fa0}
+.inv2 .ficha .linha{justify-content:flex-start;margin-top:8px}
+
+/* ---------- árvore e criação ---------- */
+.moldura .arvore{background:rgba(10,7,16,.45);border:1px solid #54452a;border-radius:6px;padding:10px}
+.moldura .criar{background:rgba(10,7,16,.45);border:1px solid #54452a;border-radius:6px;padding:14px}
+
+/* ---------- partida em tela cheia: a moldura fica no meio, por cima do jogo ---------- */
+body.jogando #tela{background:rgba(8,5,16,.72)}
+
+/* ---------- celular ---------- */
+@media (max-width:760px){
+  .inv2{grid-template-columns:1fr}
+  .inv2 .heroi{grid-template-columns:76px 1fr 76px}
+  .inv2 .vaga{height:64px}
+  .inv2 .mochila{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));max-height:none}
+  .inv2 .atr{grid-template-columns:1fr 1fr}
+}
+@media (max-width:600px){
+  #tela{padding:8px}
+  .moldura{padding:14px 10px 12px;gap:10px;border-width:1px}
+  .moldura .canto{display:none}
+  .moldura>h2:first-of-type{font-size:21px;padding:0 .4em 8px}
+  /* rodapé com os botões sempre à mão */
+  .moldura>.linha:last-child{position:sticky;bottom:-8px;z-index:2;width:calc(100% + 20px);margin:4px -10px -12px;padding:10px;background:linear-gradient(180deg,rgba(14,10,22,.85),#0e0a16);border-top:1px solid #54452a}
+  /* raças e classes em grade de duas colunas, cartões curtos */
+  .moldura .cartas.racas,.moldura .cartas.herois{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .moldura .cartas.racas button,.moldura .cartas.herois button{width:auto!important;padding:6px;gap:2px}
+  .moldura .cartas.racas img{width:52px;height:62px}
+  .moldura .cartas.racas small:not(.sobe){display:none}
+  .moldura .cartas.racas small.sobe,.moldura .cartas.racas small.desce{font-size:11px;line-height:1.2}
+  .moldura .cartas.herois small{font-size:11px}
+  .moldura .cartas.herois .atr{font-size:10.5px}
+  .moldura .passos{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+  .moldura .passos button{padding:6px;font-size:13px}
+  .moldura .arvore{padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible}
+  .moldura .ramo{width:auto;flex:none;min-width:0}
+  .moldura .ramo button{min-width:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){.moldura{transition:none}}
+/* com uma tela aberta por cima da partida, os controles de toque e a barra somem */
+#palco:has(#tela:not([hidden])) #hud :is(.golpe,.esquiva,#stick,.barra-hab,.lados){visibility:hidden}
