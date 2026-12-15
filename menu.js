@@ -33,7 +33,7 @@ function menu(){
   </div>
   <aside class="dir">
     <section class="quadro"><header>${icUI('scroll-quill')}Novidades</header><img class="capa-foto" alt="" src="img/novidade.jpg">
-      <div class="corpo"><h3>Visual novo</h3><p>O menu e as telas ganharam a identidade de pedra, ouro e magia da torre.</p><button id="nov">Ver detalhes</button></div></section>
+      <div class="corpo"><h3>Masmorras maiores</h3><p>Andares com o dobro de salas, mais rotas e passagens secretas, e um ambiente para cada faixa da torre.</p><button id="nov">Ver detalhes</button></div></section>
     <section class="quadro"><header>${icUI('visored-helm')}Seu personagem</header>
       <div class="corpo"><div class="ficha-heroi"><div class="foto">${retratoUI()}</div>
         <div><h3>${cls.nome}</h3><p>${RACAS[arsenal.raca].nome}${nivel?` · Nível ${nivel}`:''}</p><p>Dificuldade: ${DIF[arsenal.dif]?.nome||'Normal'}</p><p>Ouro: ${arsenal.ouro}</p><p>Itens: ${Object.keys(arsenal.itens).length}</p></div></div>
@@ -90,7 +90,15 @@ function telaRecordes(){
 
 function telaNovidades(){
   estado='menu';
-  mostrar(`<h2>Novidades</h2><p>Menu principal novo, com o castelo da torre ao fundo e o seu personagem em destaque.</p><p>Todas as telas passaram a usar a mesma moldura escura com detalhes dourados.</p><p>Dificuldade, som, visual e tela cheia agora ficam em Configurações.</p><button class="principal" id="v">Voltar</button>`);
+  const item=(t,d)=>`<div class="it"><b>${t}</b><small>${d}</small></div>`;
+  mostrar(`<h2>Novidades</h2><div class="cartas novidades">
+  ${item('Masmorras maiores','Cada andar tem de 22 a 28 salas, salões grandes, corredores longos, cinco caminhos extras, duas passagens secretas e armadilhas nos corredores.')}
+  ${item('Um ambiente por faixa','Cripta nos andares 1 a 3, águas de 4 a 6, forja de lava em 7 e 9, gelo no 8 e o topo da torre no 10, cada um com a sua cor de luz.')}
+  ${item('Equipamento visível','Cada peça tem forma própria no personagem: placas, cota, manto, elmos, manoplas, botas, anéis e amuleto.')}
+  ${item('Inventário novo','Seu herói em 3D no centro, os 10 espaços em volta e a mochila em grade com filtros.')}
+  ${item('Expedição online','Até 3 jogadores: cada um abre baús e compra no comerciante com o próprio prêmio, e o grupo sobe junto.')}
+  ${item('Sons novos','Efeitos, música que muda com a situação e som ambiente por andar, com volumes separados nas Configurações.')}
+  </div><div class="linha"><button class="principal" id="v">Voltar</button></div>`);
   ligar('v',menu);
 }
 
