@@ -3,7 +3,9 @@
 // Modo à parte: a Subida, a Masmorra e os Ecos não passam por aqui.
 // Etapa 1: só o andar 1, jogador sozinho, sem salvar no meio.
 const EXP=(()=>{
-  const TS=48,COLS=4,LINHAS=4,CW=18,CH=14,NX=COLS*CW,NY=LINHAS*CH;
+  // gerador 1: 4×4 células (expedições salvas antes da etapa 4); gerador 2: 6×6 células, andar bem maior
+  const TS=48;let COLS=4,LINHAS=4,CW=18,CH=14,NX=COLS*CW,NY=LINHAS*CH,GV=1;
+  const medidas=v=>{GV=v===2?2:1;[COLS,LINHAS,CW,CH]=GV===2?[6,6,20,14]:[4,4,18,14];NX=COLS*CW;NY=LINHAS*CH};
   const NOME={entrada:'Entrada',salao:'Salão das colunas',biblioteca:'Biblioteca',prisao:'Prisão',cripta:'Cripta',caverna:'Caverna',templo:'Templo',tesouro:'Tesouro',descanso:'Descanso',mercador:'Comerciante',guardiao:'Sala do guardião',enigma:'Sala do enigma'};
   // chefe obrigatório de cada andar, e os chefes opcionais de dois deles
   const CHEFE_DE={2:'aranha',3:'sineiro',5:'cavaleiro',6:'ferreira',8:'mimico',9:'rei',10:'rainha'},DESAFIO_DE={4:'carrasco',7:'dragao'};
@@ -15,15 +17,17 @@ const EXP=(()=>{
   const centro=(i,j)=>({x:(i+.5)*TS,y:(j+.5)*TS});
 
   // ---------- geração ----------
-  function gerar(semente,nivel=1){
+  function gerar(semente,nivel=1,v=corrida.gerador||1){
+    medidas(v);
     for(let tentativa=0;;tentativa++){const m=tentar(semente+nivel*7919+tentativa*977,nivel);if(m)return m}
   }
   function tentar(semente,nivel){
-    const total=nivel<4?12:nivel<8?13:14;
+    const total=GV===2?(nivel<4?22:nivel<8?25:28):nivel<4?12:nivel<8?13:14;
     const r=acaso(semente),entre=(a,b)=>a+Math.floor(r()*(b-a+1)),sortear=l=>l[Math.floor(r()*l.length)];
     const grade=new Map(),salas=[],ligacoes=[];
     const criarSala=(cx,cy,pai)=>{
-      const w=entre(10,14),h=entre(8,10),s={id:salas.length,cx,cy,w,h,x:cx*CW+Math.floor((CW-w)/2),y:cy*CH+Math.floor((CH-h)/2),prof:pai?pai.prof+1:0,filhos:0,vizinhas:[],tipo:'',visitada:false,ativada:false};
+      // no gerador 2 as salas têm tamanhos bem diferentes: salões, salas médias e câmaras pequenas
+      const tam=GV===2?r():-1,w=tam<0?entre(10,14):tam<.25?entre(15,18):tam<.65?entre(12,14):entre(9,11),h=tam<0?entre(8,10):tam<.25?entre(11,12):tam<.65?entre(9,11):entre(7,9),s={id:salas.length,cx,cy,w,h,x:cx*CW+Math.floor((CW-w)/2),y:cy*CH+Math.floor((CH-h)/2),prof:pai?pai.prof+1:0,filhos:0,vizinhas:[],tipo:'',visitada:false,ativada:false};
       grade.set(cx+','+cy,s);salas.push(s);
       if(pai){ligacoes.push([pai,s]);pai.filhos++;pai.vizinhas.push(s);s.vizinhas.push(pai);s.pai=pai}
       return s;
@@ -39,11 +43,13 @@ const EXP=(()=>{
     const embaralhar=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
     embaralhar(livres);
     const tipos=['descanso','mercador','enigma','salao','biblioteca','prisao','cripta','caverna','templo','salao','cripta'];
-    livres.forEach((s,i)=>s.tipo=tipos[i%tipos.length]);
+    // no mapa maior só existe um descanso, um comerciante e um enigma; o resto repete as salas comuns
+    const comuns=['salao','biblioteca','prisao','cripta','caverna','templo'];
+    livres.forEach((s,i)=>s.tipo=GV===2?(i<3?tipos[i]:comuns[(i-3)%comuns.length]):tipos[i%tipos.length]);
     // um ou dois atalhos, nunca para as salas trancadas
     const trancadas=new Set([guardiao,tesouro]);let atalhos=0;
     for(const a of embaralhar(salas.slice()))for(const b of salas){
-      if(atalhos>=2||a.id>=b.id||trancadas.has(a)||trancadas.has(b)||a.vizinhas.includes(b)||Math.abs(a.cx-b.cx)+Math.abs(a.cy-b.cy)!==1)continue;
+      if(atalhos>=(GV===2?5:2)||a.id>=b.id||trancadas.has(a)||trancadas.has(b)||a.vizinhas.includes(b)||Math.abs(a.cx-b.cx)+Math.abs(a.cy-b.cy)!==1)continue;
       ligacoes.push([a,b]);a.vizinhas.push(b);b.vizinhas.push(a);atalhos++;
     }
 
@@ -96,7 +102,7 @@ const EXP=(()=>{
     bau('epico',tesouro,-60,0);bau('raro',tesouro,60,0);
     const maldita=extras.find(s=>s.tipo==='cripta'||s.tipo==='prisao');if(maldita&&r()<.6)bau('amaldicoado',maldita,0,70);
     const outras=extras.filter(s=>s!==maldita);
-    ['comum','incomum','raro'].forEach((tipo,i)=>bau(tipo,outras[i%outras.length]));
+    (GV===2?['comum','comum','incomum','incomum','raro','raro']:['comum','incomum','raro']).forEach((tipo,i)=>bau(tipo,outras[i%outras.length]));
     // enigma: o cofre só abre quando ele é resolvido
     const se=salaDe('enigma'),enigma={tipo:ENIGMAS[(nivel+Math.floor(r()*3))%3],feito:false,passo:0,mostra:0};
     if(se){
@@ -121,7 +127,7 @@ const EXP=(()=>{
     if(salaDe('mercador'))poe('mercador',salaDe('mercador'));
 
     // parede rachada com um baú secreto atrás, no lado de cima de uma sala
-    const fechado=(i,j)=>i>0&&j>0&&i<NX-1&&j<NY-1&&t[j*NX+i]===0;
+    const fechado=(i,j)=>i>0&&j>0&&i<NX-1&&j<NY-1&&t[j*NX+i]===0;let secretas=0;
     for(const s of embaralhar(salas.filter(s=>!['entrada','guardiao','enigma'].includes(s.tipo)))){
       const vagas=[];
       for(let i=s.x+2;i<=s.x+s.w-4;i++){
@@ -134,7 +140,8 @@ const EXP=(()=>{
       for(let j=s.y-3;j<=s.y-2;j++)for(let a=-1;a<=2;a++)cavarDepois.push([i+a,j]);
       portas.push({blocos:[[i,s.y-1],[i+1,s.y-1]],cavarDepois,deitado:false,chave:'rachada',aberta:false,x:(i+1)*TS,y:(s.y-.5)*TS});
       itens.push({k:'bau',tipo:'secreto',x:(i+1)*TS,y:(s.y-2)*TS,oculto:true});
-      break;
+      for(const [a,c] of cavarDepois)t[c*NX+a]=4; // reserva o espaço para a próxima não cair em cima
+      if(++secretas>=(GV===2?2:1))break;
     }
 
     // confere se dá para chegar em tudo (contando portas como passagem)
@@ -143,8 +150,9 @@ const EXP=(()=>{
     for(const q of itens){if(q.oculto)continue;const i=q.x/TS|0,j=q.y/TS|0;if(t[j*NX+i]===2){t[j*NX+i]=1;const n=obstaculos.findIndex(o=>o.i===i&&o.j===j);obstaculos.splice(n,1)}if(!visto[j*NX+i])return null}
     if(salas.some(s=>{const q=meio(s);return !visto[(q.y/TS|0)*NX+(q.x/TS|0)]&&t[(q.y/TS|0)*NX+(q.x/TS|0)]!==2}))return null;
 
+    for(let k=0;k<t.length;k++)if(t[k]===4)t[k]=0;
     for(const s of salas){delete s.pai;s.vizinhas=s.vizinhas.map(v=>v.id)}
-    return{nivel,enigma,nx:NX,ny:NY,ts:TS,t,salas,portas,obstaculos,itens,visto:new Array(NX*NY).fill(0),chaves:{ferro:0,guardiao:0},baus:0,pronto:false,versao:Math.random()};
+    return{gv:GV,nivel,enigma,nx:NX,ny:NY,ts:TS,t,salas,portas,obstaculos,itens,visto:new Array(NX*NY).fill(0),chaves:{ferro:0,guardiao:0},baus:0,pronto:false,versao:Math.random()};
   }
 
   const virar=(bs,i)=>{for(const k of [i,(i+1)%4,(i+3)%4])bs[k].aceso=!bs[k].aceso};
@@ -178,22 +186,22 @@ const EXP=(()=>{
   const CHAVE_SAVE='vesper-expedicao-v1';
   const ler=()=>{try{return JSON.parse(localStorage.getItem(CHAVE_SAVE))}catch(e){return null}};
   const apagar=()=>{if(corrida.grupo)return;try{localStorage.removeItem(CHAVE_SAVE)}catch(e){}};
-  const salvarAndar=()=>{if(corrida.grupo)return;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify({andar,p,equip:arsenal.equip,corrida:{semente:corrida.semente,tempo:corrida.tempo,baus:corrida.baus,usouPocao:corrida.usouPocao,dif:corrida.dif}}))}catch(e){}};
+  const salvarAndar=()=>{if(corrida.grupo)return;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify({andar,p,equip:arsenal.equip,corrida:{semente:corrida.semente,tempo:corrida.tempo,baus:corrida.baus,usouPocao:corrida.usouPocao,dif:corrida.dif,gerador:corrida.gerador||1}}))}catch(e){}};
   const chaveBau=q=>q.tipo+':'+Math.round(q.x)+','+Math.round(q.y);
   const anotar=()=>{if(corrida.grupo)return;const s=ler();if(!s)return;s.abertos=corrida.abertos;s.enigma=corrida.enigmaFeito;s.perda=corrida.perda;s.corrida.baus=corrida.baus;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify(s))}catch(e){}};
   function iniciar(semente=Math.floor(Math.random()*1e9),nivel=1){
     apagar();modo='torre';p=construir();
-    corrida={feitos:[],tempo:0,semente,luta:null,expedicao:true,baus:0,dif:arsenal.dif};andar=nivel;
+    corrida={feitos:[],tempo:0,semente,luta:null,expedicao:true,baus:0,dif:arsenal.dif,gerador:2};andar=nivel;
     entrarAndar();
   }
   // online: o anfitrião começa uma expedição nova com o grupo
   function iniciarGrupo(remotos){
     modo='torre';p=construir();p.rastro=[];coop.herois=[p,...remotos];
-    corrida={feitos:[],tempo:0,semente:Math.floor(Math.random()*1e9),luta:null,expedicao:true,grupo:true,baus:0,dif:arsenal.dif,abertos:[],enigmaFeito:false,perda:0};andar=1;
+    corrida={feitos:[],tempo:0,semente:Math.floor(Math.random()*1e9),luta:null,expedicao:true,grupo:true,baus:0,dif:arsenal.dif,abertos:[],enigmaFeito:false,perda:0,gerador:2};andar=1;
     entrarAndar();
   }
   // convidado: o mesmo andar sai da mesma semente
-  function mapaDoGrupo(semente,nivel){const m=gerar(semente,nivel);m.nBase=m.itens.length;m.semente=semente;return m}
+  function mapaDoGrupo(semente,nivel,v){const m=gerar(semente,nivel,v);m.nBase=m.itens.length;m.semente=semente;return m}
   function revelarConvidado(){revelar();const s=salaEm(p.x,p.y);if(s)s.visitada=true}
   function continuar(){
     const s=ler();if(!s)return menu();
@@ -229,6 +237,14 @@ const EXP=(()=>{
         if(tile(i,j)!==1)continue;const c=centro(i,j);
         if(m.itens.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<90))continue;
         perigos.push(postos?{k:'barril',x:c.x,y:c.y,r:16,pavio:0}:{k:'espinhos',x:c.x,y:c.y,r:36,t:r()*1.5,ciclo:0});postos++;
+      }
+    }
+    if(m.gv===2){
+      const corredor=[];for(let j=1;j<NY-1;j++)for(let i=1;i<NX-1;i++)if(tile(i,j)===1&&!salaEm((i+.5)*TS,(j+.5)*TS))corredor.push([i,j]);
+      for(let n=0,postos=0;n<60&&postos<(andar<5?4:6)&&corredor.length;n++){
+        const [i,j]=corredor[Math.floor(r()*corredor.length)],c=centro(i,j);
+        if(perigos.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<300)||m.portas.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<120))continue;
+        perigos.push({k:'espinhos',x:c.x,y:c.y,r:36,t:r()*1.5,ciclo:0});postos++;
       }
     }
   }
@@ -329,7 +345,7 @@ const EXP=(()=>{
       if(porta.chave==='rachada'){
         if(p.corte>0&&Math.hypot(p.x-porta.x,p.y-porta.y-TS/2)<85){
           porta.aberta=true;for(const [i,j] of [...porta.blocos,...porta.cavarDepois])m.t[j*NX+i]=1;m.versao=Math.random();
-          for(const q of m.itens)q.oculto=false;
+          for(const q of m.itens)if(q.oculto&&Math.hypot(q.x-porta.x,q.y-porta.y)<TS*4)q.oculto=false;
           faiscas(porta.x,porta.y+20,'#c9c0e8',30);texto(porta.x,porta.y,'Passagem secreta!','#5fd0c0');bip(160,.4,'sawtooth',.07);tremor=.3;
         }
         continue;

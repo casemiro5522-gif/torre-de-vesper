@@ -160,14 +160,14 @@ function foto(){
 const BRILHO=q=>q.brilho&&performance.now()-q.brilho<500;
 function fotoMapa(m){
   const bits=q=>String.fromCharCode(48+(q.fora?1:0)+(q.oculto?2:0)+(q.aceso?4:0)+(q.puxada?8:0)+(q.preso?16:0)+(BRILHO(q)?32:0)+(q.abriu?64:0));
-  return{s:m.semente??corrida.semente,it:m.itens.map(bits).join(''),ix:m.itens.slice(m.nBase).map(q=>[q.k,R(q.x),R(q.y),q.tipo||0]),
+  return{gv:m.gv||1,s:m.semente??corrida.semente,it:m.itens.map(bits).join(''),ix:m.itens.slice(m.nBase).map(q=>[q.k,R(q.x),R(q.y),q.tipo||0]),
     po:m.portas.map(q=>q.aberta?1:0).join(''),ch:[m.chaves.ferro,m.chaves.guardiao],pr:m.pronto?1:0,ef:m.enigma.feito?1:0,bs:m.baus||corrida.baus||0,
     sa:m.salas.map(s=>s.ativada?1:0).join('')};
 }
 let mapaConv=null;
 function aplicarMapa(x){
   if(!x){mapaConv=null;return null}
-  if(!mapaConv||mapaConv.semente!==x.s||mapaConv.nivel!==andar)mapaConv=EXP.mapaDoGrupo(x.s,andar);
+  if(!mapaConv||mapaConv.semente!==x.s||mapaConv.nivel!==andar||(mapaConv.gv||1)!==(x.gv||1))mapaConv=EXP.mapaDoGrupo(x.s,andar,x.gv||1);
   const m=mapaConv,TS=m.ts;
   // peças que apareceram depois (baú e escada do guardião)
   if(Array.isArray(x.ix)){m.itens.length=Math.min(m.itens.length,m.nBase+x.ix.length);for(let i=m.itens.length-m.nBase;i<x.ix.length;i++){const [k,px,py,tipo]=x.ix[i];m.itens.push({k:String(k),x:px,y:py,...(tipo?{tipo}:{})})}}
@@ -176,7 +176,7 @@ function aplicarMapa(x){
     if(b&32){if(!BRILHO(q))q.brilho=performance.now()}if(b&64){q.abriu=q.abriu||performance.now()}});
   String(x.po||'').split('').forEach((c,i)=>{const q=m.portas[i];if(!q||q.aberta||c!=='1')return;
     q.aberta=true;for(const [a,b] of [...q.blocos,...(q.chave==='rachada'?q.cavarDepois:[])])m.t[b*m.nx+a]=1;m.versao=Math.random();
-    if(q.chave==='rachada')for(const it of m.itens)if(it.oculto)it.oculto=false});
+    if(q.chave==='rachada')for(const it of m.itens)if(it.oculto&&Math.hypot(it.x-q.x,it.y-q.y)<TS*4)it.oculto=false});
   String(x.sa||'').split('').forEach((c,i)=>{if(m.salas[i])m.salas[i].ativada=c==='1'});
   m.chaves.ferro=x.ch?.[0]|0;m.chaves.guardiao=x.ch?.[1]|0;m.pronto=!!x.pr;m.enigma.feito=!!x.ef;m.baus=x.bs|0;
   return m;
