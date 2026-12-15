@@ -1,0 +1,1530 @@
+[
+{
+"id": "passo_pedra_1",
+"categoria": "passos",
+"descricao": "Passo em pedra, variação 1",
+"arquivo": "sons/passo_pedra_1.mp3",
+"duracao": 0.14,
+"loop": false
+},
+{
+"id": "passo_pedra_2",
+"categoria": "passos",
+"descricao": "Passo em pedra, variação 2",
+"arquivo": "sons/passo_pedra_2.mp3",
+"duracao": 0.14,
+"loop": false
+},
+{
+"id": "passo_pedra_3",
+"categoria": "passos",
+"descricao": "Passo em pedra, variação 3",
+"arquivo": "sons/passo_pedra_3.mp3",
+"duracao": 0.14,
+"loop": false
+},
+{
+"id": "passo_madeira_1",
+"categoria": "passos",
+"descricao": "Passo em madeira, variação 1",
+"arquivo": "sons/passo_madeira_1.mp3",
+"duracao": 0.1238,
+"loop": false
+},
+{
+"id": "passo_madeira_2",
+"categoria": "passos",
+"descricao": "Passo em madeira, variação 2",
+"arquivo": "sons/passo_madeira_2.mp3",
+"duracao": 0.1269,
+"loop": false
+},
+{
+"id": "passo_madeira_3",
+"categoria": "passos",
+"descricao": "Passo em madeira, variação 3",
+"arquivo": "sons/passo_madeira_3.mp3",
+"duracao": 0.1148,
+"loop": false
+},
+{
+"id": "passo_terra_1",
+"categoria": "passos",
+"descricao": "Passo em terra, variação 1",
+"arquivo": "sons/passo_terra_1.mp3",
+"duracao": 0.1373,
+"loop": false
+},
+{
+"id": "passo_terra_2",
+"categoria": "passos",
+"descricao": "Passo em terra, variação 2",
+"arquivo": "sons/passo_terra_2.mp3",
+"duracao": 0.18,
+"loop": false
+},
+{
+"id": "passo_terra_3",
+"categoria": "passos",
+"descricao": "Passo em terra, variação 3",
+"arquivo": "sons/passo_terra_3.mp3",
+"duracao": 0.179,
+"loop": false
+},
+{
+"id": "passo_agua_1",
+"categoria": "passos",
+"descricao": "Passo em água rasa, variação 1",
+"arquivo": "sons/passo_agua_1.mp3",
+"duracao": 0.28,
+"loop": false
+},
+{
+"id": "passo_agua_2",
+"categoria": "passos",
+"descricao": "Passo em água rasa, variação 2",
+"arquivo": "sons/passo_agua_2.mp3",
+"duracao": 0.2797,
+"loop": false
+},
+{
+"id": "passo_agua_3",
+"categoria": "passos",
+"descricao": "Passo em água rasa, variação 3",
+"arquivo": "sons/passo_agua_3.mp3",
+"duracao": 0.2799,
+"loop": false
+},
+{
+"id": "passo_metal_1",
+"categoria": "passos",
+"descricao": "Passo em grade de metal, variação 1",
+"arquivo": "sons/passo_metal_1.mp3",
+"duracao": 0.1762,
+"loop": false
+},
+{
+"id": "passo_metal_2",
+"categoria": "passos",
+"descricao": "Passo em grade de metal, variação 2",
+"arquivo": "sons/passo_metal_2.mp3",
+"duracao": 0.1811,
+"loop": false
+},
+{
+"id": "passo_metal_3",
+"categoria": "passos",
+"descricao": "Passo em grade de metal, variação 3",
+"arquivo": "sons/passo_metal_3.mp3",
+"duracao": 0.1788,
+"loop": false
+},
+{
+"id": "passo_ossos_1",
+"categoria": "passos",
+"descricao": "Passo em ossos, variação 1",
+"arquivo": "sons/passo_ossos_1.mp3",
+"duracao": 0.1245,
+"loop": false
+},
+{
+"id": "passo_ossos_2",
+"categoria": "passos",
+"descricao": "Passo em ossos, variação 2",
+"arquivo": "sons/passo_ossos_2.mp3",
+"duracao": 0.1248,
+"loop": false
+},
+{
+"id": "passo_ossos_3",
+"categoria": "passos",
+"descricao": "Passo em ossos, variação 3",
+"arquivo": "sons/passo_ossos_3.mp3",
+"duracao": 0.1233,
+"loop": false
+},
+{
+"id": "passo_neve_1",
+"categoria": "passos",
+"descricao": "Passo em neve, variação 1",
+"arquivo": "sons/passo_neve_1.mp3",
+"duracao": 0.2195,
+"loop": false
+},
+{
+"id": "passo_neve_2",
+"categoria": "passos",
+"descricao": "Passo em neve, variação 2",
+"arquivo": "sons/passo_neve_2.mp3",
+"duracao": 0.2198,
+"loop": false
+},
+{
+"id": "passo_neve_3",
+"categoria": "passos",
+"descricao": "Passo em neve, variação 3",
+"arquivo": "sons/passo_neve_3.mp3",
+"duracao": 0.2198,
+"loop": false
+},
+{
+"id": "golpe_espada_1",
+"categoria": "combate",
+"descricao": "Golpe no ar: espada, variação 1",
+"arquivo": "sons/golpe_espada_1.mp3",
+"duracao": 0.2732,
+"loop": false
+},
+{
+"id": "golpe_espada_2",
+"categoria": "combate",
+"descricao": "Golpe no ar: espada, variação 2",
+"arquivo": "sons/golpe_espada_2.mp3",
+"duracao": 0.273,
+"loop": false
+},
+{
+"id": "golpe_machado_1",
+"categoria": "combate",
+"descricao": "Golpe no ar: machado, variação 1",
+"arquivo": "sons/golpe_machado_1.mp3",
+"duracao": 0.4091,
+"loop": false
+},
+{
+"id": "golpe_machado_2",
+"categoria": "combate",
+"descricao": "Golpe no ar: machado, variação 2",
+"arquivo": "sons/golpe_machado_2.mp3",
+"duracao": 0.4082,
+"loop": false
+},
+{
+"id": "golpe_adaga_1",
+"categoria": "combate",
+"descricao": "Golpe no ar: adaga, variação 1",
+"arquivo": "sons/golpe_adaga_1.mp3",
+"duracao": 0.1755,
+"loop": false
+},
+{
+"id": "golpe_adaga_2",
+"categoria": "combate",
+"descricao": "Golpe no ar: adaga, variação 2",
+"arquivo": "sons/golpe_adaga_2.mp3",
+"duracao": 0.1749,
+"loop": false
+},
+{
+"id": "golpe_lanca_1",
+"categoria": "combate",
+"descricao": "Golpe no ar: lanca, variação 1",
+"arquivo": "sons/golpe_lanca_1.mp3",
+"duracao": 0.2924,
+"loop": false
+},
+{
+"id": "golpe_lanca_2",
+"categoria": "combate",
+"descricao": "Golpe no ar: lanca, variação 2",
+"arquivo": "sons/golpe_lanca_2.mp3",
+"duracao": 0.2926,
+"loop": false
+},
+{
+"id": "golpe_martelo_1",
+"categoria": "combate",
+"descricao": "Golpe no ar: martelo, variação 1",
+"arquivo": "sons/golpe_martelo_1.mp3",
+"duracao": 0.4898,
+"loop": false
+},
+{
+"id": "golpe_martelo_2",
+"categoria": "combate",
+"descricao": "Golpe no ar: martelo, variação 2",
+"arquivo": "sons/golpe_martelo_2.mp3",
+"duracao": 0.4843,
+"loop": false
+},
+{
+"id": "golpe_cajado_1",
+"categoria": "combate",
+"descricao": "Golpe no ar: cajado, variação 1",
+"arquivo": "sons/golpe_cajado_1.mp3",
+"duracao": 0.3432,
+"loop": false
+},
+{
+"id": "golpe_cajado_2",
+"categoria": "combate",
+"descricao": "Golpe no ar: cajado, variação 2",
+"arquivo": "sons/golpe_cajado_2.mp3",
+"duracao": 0.3414,
+"loop": false
+},
+{
+"id": "impacto_carne_1",
+"categoria": "combate",
+"descricao": "Impacto em carne, variação 1",
+"arquivo": "sons/impacto_carne_1.mp3",
+"duracao": 0.16,
+"loop": false
+},
+{
+"id": "impacto_carne_2",
+"categoria": "combate",
+"descricao": "Impacto em carne, variação 2",
+"arquivo": "sons/impacto_carne_2.mp3",
+"duracao": 0.158,
+"loop": false
+},
+{
+"id": "impacto_metal_1",
+"categoria": "combate",
+"descricao": "Impacto em metal, variação 1",
+"arquivo": "sons/impacto_metal_1.mp3",
+"duracao": 0.4363,
+"loop": false
+},
+{
+"id": "impacto_metal_2",
+"categoria": "combate",
+"descricao": "Impacto em metal, variação 2",
+"arquivo": "sons/impacto_metal_2.mp3",
+"duracao": 0.4525,
+"loop": false
+},
+{
+"id": "impacto_madeira_1",
+"categoria": "combate",
+"descricao": "Impacto em madeira, variação 1",
+"arquivo": "sons/impacto_madeira_1.mp3",
+"duracao": 0.1898,
+"loop": false
+},
+{
+"id": "impacto_madeira_2",
+"categoria": "combate",
+"descricao": "Impacto em madeira, variação 2",
+"arquivo": "sons/impacto_madeira_2.mp3",
+"duracao": 0.1857,
+"loop": false
+},
+{
+"id": "impacto_pedra_1",
+"categoria": "combate",
+"descricao": "Impacto em pedra, variação 1",
+"arquivo": "sons/impacto_pedra_1.mp3",
+"duracao": 0.1319,
+"loop": false
+},
+{
+"id": "impacto_pedra_2",
+"categoria": "combate",
+"descricao": "Impacto em pedra, variação 2",
+"arquivo": "sons/impacto_pedra_2.mp3",
+"duracao": 0.1283,
+"loop": false
+},
+{
+"id": "impacto_osso_1",
+"categoria": "combate",
+"descricao": "Impacto em osso, variação 1",
+"arquivo": "sons/impacto_osso_1.mp3",
+"duracao": 0.1399,
+"loop": false
+},
+{
+"id": "impacto_osso_2",
+"categoria": "combate",
+"descricao": "Impacto em osso, variação 2",
+"arquivo": "sons/impacto_osso_2.mp3",
+"duracao": 0.1578,
+"loop": false
+},
+{
+"id": "bloqueio_1",
+"categoria": "combate",
+"descricao": "Bloqueio com escudo 1",
+"arquivo": "sons/bloqueio_1.mp3",
+"duracao": 0.3489,
+"loop": false
+},
+{
+"id": "arco_tensao_1",
+"categoria": "combate",
+"descricao": "Arco sendo puxado 1",
+"arquivo": "sons/arco_tensao_1.mp3",
+"duracao": 0.5995,
+"loop": false
+},
+{
+"id": "arco_disparo_1",
+"categoria": "combate",
+"descricao": "Disparo de flecha 1",
+"arquivo": "sons/arco_disparo_1.mp3",
+"duracao": 0.257,
+"loop": false
+},
+{
+"id": "flecha_cravando_1",
+"categoria": "combate",
+"descricao": "Flecha cravando 1",
+"arquivo": "sons/flecha_cravando_1.mp3",
+"duracao": 0.1738,
+"loop": false
+},
+{
+"id": "bloqueio_2",
+"categoria": "combate",
+"descricao": "Bloqueio com escudo 2",
+"arquivo": "sons/bloqueio_2.mp3",
+"duracao": 0.4198,
+"loop": false
+},
+{
+"id": "arco_tensao_2",
+"categoria": "combate",
+"descricao": "Arco sendo puxado 2",
+"arquivo": "sons/arco_tensao_2.mp3",
+"duracao": 0.5999,
+"loop": false
+},
+{
+"id": "arco_disparo_2",
+"categoria": "combate",
+"descricao": "Disparo de flecha 2",
+"arquivo": "sons/arco_disparo_2.mp3",
+"duracao": 0.255,
+"loop": false
+},
+{
+"id": "flecha_cravando_2",
+"categoria": "combate",
+"descricao": "Flecha cravando 2",
+"arquivo": "sons/flecha_cravando_2.mp3",
+"duracao": 0.1785,
+"loop": false
+},
+{
+"id": "aparar_perfeito",
+"categoria": "combate",
+"descricao": "Aparo no tempo certo",
+"arquivo": "sons/aparar_perfeito.mp3",
+"duracao": 0.9293,
+"loop": false
+},
+{
+"id": "esquiva",
+"categoria": "combate",
+"descricao": "Esquiva rápida",
+"arquivo": "sons/esquiva.mp3",
+"duracao": 0.2467,
+"loop": false
+},
+{
+"id": "critico",
+"categoria": "combate",
+"descricao": "Acerto crítico",
+"arquivo": "sons/critico.mp3",
+"duracao": 0.4291,
+"loop": false
+},
+{
+"id": "magia_fogo_conjurar",
+"categoria": "magias",
+"descricao": "Magia de fogo: conjurar",
+"arquivo": "sons/magia_fogo_conjurar.mp3",
+"duracao": 1.4501,
+"loop": false
+},
+{
+"id": "magia_fogo_disparo",
+"categoria": "magias",
+"descricao": "Magia de fogo: disparo",
+"arquivo": "sons/magia_fogo_disparo.mp3",
+"duracao": 0.9093,
+"loop": false
+},
+{
+"id": "magia_fogo_impacto",
+"categoria": "magias",
+"descricao": "Magia de fogo: impacto",
+"arquivo": "sons/magia_fogo_impacto.mp3",
+"duracao": 0.75,
+"loop": false
+},
+{
+"id": "magia_gelo_conjurar",
+"categoria": "magias",
+"descricao": "Magia de gelo: conjurar",
+"arquivo": "sons/magia_gelo_conjurar.mp3",
+"duracao": 1.319,
+"loop": false
+},
+{
+"id": "magia_gelo_disparo",
+"categoria": "magias",
+"descricao": "Magia de gelo: disparo",
+"arquivo": "sons/magia_gelo_disparo.mp3",
+"duracao": 0.8162,
+"loop": false
+},
+{
+"id": "magia_gelo_impacto",
+"categoria": "magias",
+"descricao": "Magia de gelo: impacto",
+"arquivo": "sons/magia_gelo_impacto.mp3",
+"duracao": 0.7678,
+"loop": false
+},
+{
+"id": "magia_raio_conjurar",
+"categoria": "magias",
+"descricao": "Magia de raio: conjurar",
+"arquivo": "sons/magia_raio_conjurar.mp3",
+"duracao": 1.3639,
+"loop": false
+},
+{
+"id": "magia_raio_disparo",
+"categoria": "magias",
+"descricao": "Magia de raio: disparo",
+"arquivo": "sons/magia_raio_disparo.mp3",
+"duracao": 0.8373,
+"loop": false
+},
+{
+"id": "magia_raio_impacto",
+"categoria": "magias",
+"descricao": "Magia de raio: impacto",
+"arquivo": "sons/magia_raio_impacto.mp3",
+"duracao": 0.7871,
+"loop": false
+},
+{
+"id": "magia_sombra_conjurar",
+"categoria": "magias",
+"descricao": "Magia de sombra: conjurar",
+"arquivo": "sons/magia_sombra_conjurar.mp3",
+"duracao": 1.4909,
+"loop": false
+},
+{
+"id": "magia_sombra_disparo",
+"categoria": "magias",
+"descricao": "Magia de sombra: disparo",
+"arquivo": "sons/magia_sombra_disparo.mp3",
+"duracao": 0.9311,
+"loop": false
+},
+{
+"id": "magia_sombra_impacto",
+"categoria": "magias",
+"descricao": "Magia de sombra: impacto",
+"arquivo": "sons/magia_sombra_impacto.mp3",
+"duracao": 0.7805,
+"loop": false
+},
+{
+"id": "magia_luz_conjurar",
+"categoria": "magias",
+"descricao": "Magia de luz: conjurar",
+"arquivo": "sons/magia_luz_conjurar.mp3",
+"duracao": 1.4431,
+"loop": false
+},
+{
+"id": "magia_luz_disparo",
+"categoria": "magias",
+"descricao": "Magia de luz: disparo",
+"arquivo": "sons/magia_luz_disparo.mp3",
+"duracao": 0.8957,
+"loop": false
+},
+{
+"id": "magia_luz_impacto",
+"categoria": "magias",
+"descricao": "Magia de luz: impacto",
+"arquivo": "sons/magia_luz_impacto.mp3",
+"duracao": 0.7948,
+"loop": false
+},
+{
+"id": "magia_veneno_conjurar",
+"categoria": "magias",
+"descricao": "Magia de veneno: conjurar",
+"arquivo": "sons/magia_veneno_conjurar.mp3",
+"duracao": 1.4805,
+"loop": false
+},
+{
+"id": "magia_veneno_disparo",
+"categoria": "magias",
+"descricao": "Magia de veneno: disparo",
+"arquivo": "sons/magia_veneno_disparo.mp3",
+"duracao": 0.9201,
+"loop": false
+},
+{
+"id": "magia_veneno_impacto",
+"categoria": "magias",
+"descricao": "Magia de veneno: impacto",
+"arquivo": "sons/magia_veneno_impacto.mp3",
+"duracao": 0.8395,
+"loop": false
+},
+{
+"id": "cura",
+"categoria": "magias",
+"descricao": "Cura",
+"arquivo": "sons/cura.mp3",
+"duracao": 1.4495,
+"loop": false
+},
+{
+"id": "escudo_magico",
+"categoria": "magias",
+"descricao": "Escudo mágico",
+"arquivo": "sons/escudo_magico.mp3",
+"duracao": 1.5751,
+"loop": false
+},
+{
+"id": "invocacao",
+"categoria": "magias",
+"descricao": "Invocação",
+"arquivo": "sons/invocacao.mp3",
+"duracao": 2.043,
+"loop": false
+},
+{
+"id": "teleporte",
+"categoria": "magias",
+"descricao": "Teleporte",
+"arquivo": "sons/teleporte.mp3",
+"duracao": 1.2056,
+"loop": false
+},
+{
+"id": "goblin_alerta",
+"categoria": "monstros",
+"descricao": "Goblin: alerta",
+"arquivo": "sons/goblin_alerta.mp3",
+"duracao": 0.9702,
+"loop": false
+},
+{
+"id": "goblin_ataque",
+"categoria": "monstros",
+"descricao": "Goblin: ataque",
+"arquivo": "sons/goblin_ataque.mp3",
+"duracao": 0.7202,
+"loop": false
+},
+{
+"id": "goblin_dano",
+"categoria": "monstros",
+"descricao": "Goblin: dano",
+"arquivo": "sons/goblin_dano.mp3",
+"duracao": 0.5926,
+"loop": false
+},
+{
+"id": "goblin_morte",
+"categoria": "monstros",
+"descricao": "Goblin: morte",
+"arquivo": "sons/goblin_morte.mp3",
+"duracao": 1.4937,
+"loop": false
+},
+{
+"id": "esqueleto_alerta",
+"categoria": "monstros",
+"descricao": "Esqueleto: alerta",
+"arquivo": "sons/esqueleto_alerta.mp3",
+"duracao": 0.8443,
+"loop": false
+},
+{
+"id": "esqueleto_ataque",
+"categoria": "monstros",
+"descricao": "Esqueleto: ataque",
+"arquivo": "sons/esqueleto_ataque.mp3",
+"duracao": 0.6888,
+"loop": false
+},
+{
+"id": "esqueleto_dano",
+"categoria": "monstros",
+"descricao": "Esqueleto: dano",
+"arquivo": "sons/esqueleto_dano.mp3",
+"duracao": 0.5624,
+"loop": false
+},
+{
+"id": "esqueleto_morte",
+"categoria": "monstros",
+"descricao": "Esqueleto: morte",
+"arquivo": "sons/esqueleto_morte.mp3",
+"duracao": 1.3291,
+"loop": false
+},
+{
+"id": "gosma_alerta",
+"categoria": "monstros",
+"descricao": "Gosma: alerta",
+"arquivo": "sons/gosma_alerta.mp3",
+"duracao": 0.9844,
+"loop": false
+},
+{
+"id": "gosma_ataque",
+"categoria": "monstros",
+"descricao": "Gosma: ataque",
+"arquivo": "sons/gosma_ataque.mp3",
+"duracao": 0.7314,
+"loop": false
+},
+{
+"id": "gosma_dano",
+"categoria": "monstros",
+"descricao": "Gosma: dano",
+"arquivo": "sons/gosma_dano.mp3",
+"duracao": 0.6558,
+"loop": false
+},
+{
+"id": "gosma_morte",
+"categoria": "monstros",
+"descricao": "Gosma: morte",
+"arquivo": "sons/gosma_morte.mp3",
+"duracao": 1.6134,
+"loop": false
+},
+{
+"id": "fera_alerta",
+"categoria": "monstros",
+"descricao": "Fera: alerta",
+"arquivo": "sons/fera_alerta.mp3",
+"duracao": 0.9633,
+"loop": false
+},
+{
+"id": "fera_ataque",
+"categoria": "monstros",
+"descricao": "Fera: ataque",
+"arquivo": "sons/fera_ataque.mp3",
+"duracao": 0.6898,
+"loop": false
+},
+{
+"id": "fera_dano",
+"categoria": "monstros",
+"descricao": "Fera: dano",
+"arquivo": "sons/fera_dano.mp3",
+"duracao": 0.5607,
+"loop": false
+},
+{
+"id": "fera_morte",
+"categoria": "monstros",
+"descricao": "Fera: morte",
+"arquivo": "sons/fera_morte.mp3",
+"duracao": 1.4869,
+"loop": false
+},
+{
+"id": "morto_vivo_alerta",
+"categoria": "monstros",
+"descricao": "Morto vivo: alerta",
+"arquivo": "sons/morto_vivo_alerta.mp3",
+"duracao": 0.9929,
+"loop": false
+},
+{
+"id": "morto_vivo_ataque",
+"categoria": "monstros",
+"descricao": "Morto vivo: ataque",
+"arquivo": "sons/morto_vivo_ataque.mp3",
+"duracao": 0.6735,
+"loop": false
+},
+{
+"id": "morto_vivo_dano",
+"categoria": "monstros",
+"descricao": "Morto vivo: dano",
+"arquivo": "sons/morto_vivo_dano.mp3",
+"duracao": 0.6268,
+"loop": false
+},
+{
+"id": "morto_vivo_morte",
+"categoria": "monstros",
+"descricao": "Morto vivo: morte",
+"arquivo": "sons/morto_vivo_morte.mp3",
+"duracao": 1.4982,
+"loop": false
+},
+{
+"id": "demonio_alerta",
+"categoria": "monstros",
+"descricao": "Demonio: alerta",
+"arquivo": "sons/demonio_alerta.mp3",
+"duracao": 0.9408,
+"loop": false
+},
+{
+"id": "demonio_ataque",
+"categoria": "monstros",
+"descricao": "Demonio: ataque",
+"arquivo": "sons/demonio_ataque.mp3",
+"duracao": 0.6845,
+"loop": false
+},
+{
+"id": "demonio_dano",
+"categoria": "monstros",
+"descricao": "Demonio: dano",
+"arquivo": "sons/demonio_dano.mp3",
+"duracao": 0.5669,
+"loop": false
+},
+{
+"id": "demonio_morte",
+"categoria": "monstros",
+"descricao": "Demonio: morte",
+"arquivo": "sons/demonio_morte.mp3",
+"duracao": 1.5142,
+"loop": false
+},
+{
+"id": "aranha_alerta",
+"categoria": "monstros",
+"descricao": "Aranha: alerta",
+"arquivo": "sons/aranha_alerta.mp3",
+"duracao": 0.9531,
+"loop": false
+},
+{
+"id": "aranha_ataque",
+"categoria": "monstros",
+"descricao": "Aranha: ataque",
+"arquivo": "sons/aranha_ataque.mp3",
+"duracao": 0.6879,
+"loop": false
+},
+{
+"id": "aranha_dano",
+"categoria": "monstros",
+"descricao": "Aranha: dano",
+"arquivo": "sons/aranha_dano.mp3",
+"duracao": 0.6063,
+"loop": false
+},
+{
+"id": "aranha_morte",
+"categoria": "monstros",
+"descricao": "Aranha: morte",
+"arquivo": "sons/aranha_morte.mp3",
+"duracao": 1.4927,
+"loop": false
+},
+{
+"id": "dragao_alerta",
+"categoria": "monstros",
+"descricao": "Dragao: alerta",
+"arquivo": "sons/dragao_alerta.mp3",
+"duracao": 0.964,
+"loop": false
+},
+{
+"id": "dragao_ataque",
+"categoria": "monstros",
+"descricao": "Dragao: ataque",
+"arquivo": "sons/dragao_ataque.mp3",
+"duracao": 0.6631,
+"loop": false
+},
+{
+"id": "dragao_dano",
+"categoria": "monstros",
+"descricao": "Dragao: dano",
+"arquivo": "sons/dragao_dano.mp3",
+"duracao": 0.584,
+"loop": false
+},
+{
+"id": "dragao_morte",
+"categoria": "monstros",
+"descricao": "Dragao: morte",
+"arquivo": "sons/dragao_morte.mp3",
+"duracao": 1.4486,
+"loop": false
+},
+{
+"id": "fantasma_alerta",
+"categoria": "monstros",
+"descricao": "Fantasma: alerta",
+"arquivo": "sons/fantasma_alerta.mp3",
+"duracao": 1.871,
+"loop": false
+},
+{
+"id": "fantasma_ataque",
+"categoria": "monstros",
+"descricao": "Fantasma: ataque",
+"arquivo": "sons/fantasma_ataque.mp3",
+"duracao": 1.5734,
+"loop": false
+},
+{
+"id": "fantasma_dano",
+"categoria": "monstros",
+"descricao": "Fantasma: dano",
+"arquivo": "sons/fantasma_dano.mp3",
+"duracao": 1.5602,
+"loop": false
+},
+{
+"id": "fantasma_morte",
+"categoria": "monstros",
+"descricao": "Fantasma: morte",
+"arquivo": "sons/fantasma_morte.mp3",
+"duracao": 2.2826,
+"loop": false
+},
+{
+"id": "golem_alerta",
+"categoria": "monstros",
+"descricao": "Golem: alerta",
+"arquivo": "sons/golem_alerta.mp3",
+"duracao": 0.9334,
+"loop": false
+},
+{
+"id": "golem_ataque",
+"categoria": "monstros",
+"descricao": "Golem: ataque",
+"arquivo": "sons/golem_ataque.mp3",
+"duracao": 0.5863,
+"loop": false
+},
+{
+"id": "golem_dano",
+"categoria": "monstros",
+"descricao": "Golem: dano",
+"arquivo": "sons/golem_dano.mp3",
+"duracao": 0.5279,
+"loop": false
+},
+{
+"id": "golem_morte",
+"categoria": "monstros",
+"descricao": "Golem: morte",
+"arquivo": "sons/golem_morte.mp3",
+"duracao": 1.3931,
+"loop": false
+},
+{
+"id": "chefe_rugido",
+"categoria": "monstros",
+"descricao": "Rugido de chefe",
+"arquivo": "sons/chefe_rugido.mp3",
+"duracao": 3.2527,
+"loop": false
+},
+{
+"id": "chefe_furia",
+"categoria": "monstros",
+"descricao": "Chefe entrando em fúria",
+"arquivo": "sons/chefe_furia.mp3",
+"duracao": 2.9792,
+"loop": false
+},
+{
+"id": "moeda_1",
+"categoria": "itens",
+"descricao": "Uma moeda",
+"arquivo": "sons/moeda_1.mp3",
+"duracao": 0.1697,
+"loop": false
+},
+{
+"id": "moedas_punhado",
+"categoria": "itens",
+"descricao": "Punhado de moedas",
+"arquivo": "sons/moedas_punhado.mp3",
+"duracao": 0.3425,
+"loop": false
+},
+{
+"id": "moedas_tesouro",
+"categoria": "itens",
+"descricao": "Tesouro",
+"arquivo": "sons/moedas_tesouro.mp3",
+"duracao": 0.928,
+"loop": false
+},
+{
+"id": "drop_comum",
+"categoria": "itens",
+"descricao": "Item comum encontrado",
+"arquivo": "sons/drop_comum.mp3",
+"duracao": 0.6313,
+"loop": false
+},
+{
+"id": "drop_incomum",
+"categoria": "itens",
+"descricao": "Item incomum encontrado",
+"arquivo": "sons/drop_incomum.mp3",
+"duracao": 0.8968,
+"loop": false
+},
+{
+"id": "drop_raro",
+"categoria": "itens",
+"descricao": "Item raro encontrado",
+"arquivo": "sons/drop_raro.mp3",
+"duracao": 1.1302,
+"loop": false
+},
+{
+"id": "drop_epico",
+"categoria": "itens",
+"descricao": "Item epico encontrado",
+"arquivo": "sons/drop_epico.mp3",
+"duracao": 1.6201,
+"loop": false
+},
+{
+"id": "drop_lendario",
+"categoria": "itens",
+"descricao": "Item lendario encontrado",
+"arquivo": "sons/drop_lendario.mp3",
+"duracao": 1.8935,
+"loop": false
+},
+{
+"id": "drop_mitico",
+"categoria": "itens",
+"descricao": "Item mitico encontrado",
+"arquivo": "sons/drop_mitico.mp3",
+"duracao": 2.2419,
+"loop": false
+},
+{
+"id": "pegar_item",
+"categoria": "itens",
+"descricao": "Pegar item",
+"arquivo": "sons/pegar_item.mp3",
+"duracao": 0.12,
+"loop": false
+},
+{
+"id": "equipar_armadura",
+"categoria": "itens",
+"descricao": "Equipar armadura",
+"arquivo": "sons/equipar_armadura.mp3",
+"duracao": 0.6683,
+"loop": false
+},
+{
+"id": "equipar_arma",
+"categoria": "itens",
+"descricao": "Desembainhar arma",
+"arquivo": "sons/equipar_arma.mp3",
+"duracao": 0.4996,
+"loop": false
+},
+{
+"id": "pocao_beber",
+"categoria": "itens",
+"descricao": "Beber poção",
+"arquivo": "sons/pocao_beber.mp3",
+"duracao": 0.49,
+"loop": false
+},
+{
+"id": "pocao_quebrar",
+"categoria": "itens",
+"descricao": "Frasco quebrando",
+"arquivo": "sons/pocao_quebrar.mp3",
+"duracao": 0.2818,
+"loop": false
+},
+{
+"id": "pergaminho",
+"categoria": "itens",
+"descricao": "Abrir pergaminho",
+"arquivo": "sons/pergaminho.mp3",
+"duracao": 0.4462,
+"loop": false
+},
+{
+"id": "forja_martelada",
+"categoria": "itens",
+"descricao": "Martelada na forja",
+"arquivo": "sons/forja_martelada.mp3",
+"duracao": 0.6915,
+"loop": false
+},
+{
+"id": "encantar",
+"categoria": "itens",
+"descricao": "Encantamento",
+"arquivo": "sons/encantar.mp3",
+"duracao": 1.8435,
+"loop": false
+},
+{
+"id": "minerar",
+"categoria": "itens",
+"descricao": "Picareta na pedra",
+"arquivo": "sons/minerar.mp3",
+"duracao": 0.3812,
+"loop": false
+},
+{
+"id": "coletar_erva",
+"categoria": "itens",
+"descricao": "Colher planta",
+"arquivo": "sons/coletar_erva.mp3",
+"duracao": 0.2997,
+"loop": false
+},
+{
+"id": "porta_madeira_abrir",
+"categoria": "masmorra",
+"descricao": "Porta de madeira abrindo",
+"arquivo": "sons/porta_madeira_abrir.mp3",
+"duracao": 1.6002,
+"loop": false
+},
+{
+"id": "porta_madeira_fechar",
+"categoria": "masmorra",
+"descricao": "Porta de madeira fechando",
+"arquivo": "sons/porta_madeira_fechar.mp3",
+"duracao": 1.2902,
+"loop": false
+},
+{
+"id": "porta_pedra",
+"categoria": "masmorra",
+"descricao": "Porta de pedra deslizando",
+"arquivo": "sons/porta_pedra.mp3",
+"duracao": 2.6898,
+"loop": false
+},
+{
+"id": "portao_ferro",
+"categoria": "masmorra",
+"descricao": "Portão de ferro subindo",
+"arquivo": "sons/portao_ferro.mp3",
+"duracao": 2.0227,
+"loop": false
+},
+{
+"id": "bau_abrir",
+"categoria": "masmorra",
+"descricao": "Baú abrindo",
+"arquivo": "sons/bau_abrir.mp3",
+"duracao": 0.7197,
+"loop": false
+},
+{
+"id": "bau_trancado",
+"categoria": "masmorra",
+"descricao": "Baú trancado",
+"arquivo": "sons/bau_trancado.mp3",
+"duracao": 0.3627,
+"loop": false
+},
+{
+"id": "chave",
+"categoria": "masmorra",
+"descricao": "Chaveiro",
+"arquivo": "sons/chave.mp3",
+"duracao": 0.3654,
+"loop": false
+},
+{
+"id": "destrancar",
+"categoria": "masmorra",
+"descricao": "Fechadura destrancando",
+"arquivo": "sons/destrancar.mp3",
+"duracao": 0.3856,
+"loop": false
+},
+{
+"id": "alavanca",
+"categoria": "masmorra",
+"descricao": "Alavanca",
+"arquivo": "sons/alavanca.mp3",
+"duracao": 0.6787,
+"loop": false
+},
+{
+"id": "placa_pressao",
+"categoria": "masmorra",
+"descricao": "Placa de pressão",
+"arquivo": "sons/placa_pressao.mp3",
+"duracao": 0.1541,
+"loop": false
+},
+{
+"id": "armadilha_espinhos",
+"categoria": "masmorra",
+"descricao": "Espinhos subindo",
+"arquivo": "sons/armadilha_espinhos.mp3",
+"duracao": 0.5781,
+"loop": false
+},
+{
+"id": "armadilha_dardo",
+"categoria": "masmorra",
+"descricao": "Dardo disparado",
+"arquivo": "sons/armadilha_dardo.mp3",
+"duracao": 0.2384,
+"loop": false
+},
+{
+"id": "armadilha_lamina",
+"categoria": "masmorra",
+"descricao": "Lâmina em pêndulo",
+"arquivo": "sons/armadilha_lamina.mp3",
+"duracao": 0.7568,
+"loop": false
+},
+{
+"id": "explosao",
+"categoria": "masmorra",
+"descricao": "Explosão de barril",
+"arquivo": "sons/explosao.mp3",
+"duracao": 1.6673,
+"loop": false
+},
+{
+"id": "barril_quebrar",
+"categoria": "masmorra",
+"descricao": "Barril quebrando",
+"arquivo": "sons/barril_quebrar.mp3",
+"duracao": 0.4133,
+"loop": false
+},
+{
+"id": "desabamento",
+"categoria": "masmorra",
+"descricao": "Desabamento",
+"arquivo": "sons/desabamento.mp3",
+"duracao": 3.1849,
+"loop": false
+},
+{
+"id": "segredo_descoberto",
+"categoria": "masmorra",
+"descricao": "Segredo descoberto",
+"arquivo": "sons/segredo_descoberto.mp3",
+"duracao": 1.9565,
+"loop": false
+},
+{
+"id": "mecanismo_engrenagem",
+"categoria": "masmorra",
+"descricao": "Engrenagens",
+"arquivo": "sons/mecanismo_engrenagem.mp3",
+"duracao": 1.2537,
+"loop": false
+},
+{
+"id": "fogueira_acender",
+"categoria": "masmorra",
+"descricao": "Acender tocha ou fogueira",
+"arquivo": "sons/fogueira_acender.mp3",
+"duracao": 1.1403,
+"loop": false
+},
+{
+"id": "altar",
+"categoria": "masmorra",
+"descricao": "Altar ativado",
+"arquivo": "sons/altar.mp3",
+"duracao": 3.2006,
+"loop": false
+},
+{
+"id": "ui_passar",
+"categoria": "interface",
+"descricao": "Passar o mouse",
+"arquivo": "sons/ui_passar.mp3",
+"duracao": 0.0399,
+"loop": false
+},
+{
+"id": "ui_clicar",
+"categoria": "interface",
+"descricao": "Clique",
+"arquivo": "sons/ui_clicar.mp3",
+"duracao": 0.0442,
+"loop": false
+},
+{
+"id": "ui_voltar",
+"categoria": "interface",
+"descricao": "Voltar",
+"arquivo": "sons/ui_voltar.mp3",
+"duracao": 0.14,
+"loop": false
+},
+{
+"id": "ui_confirmar",
+"categoria": "interface",
+"descricao": "Confirmar",
+"arquivo": "sons/ui_confirmar.mp3",
+"duracao": 0.28,
+"loop": false
+},
+{
+"id": "ui_erro",
+"categoria": "interface",
+"descricao": "Ação inválida",
+"arquivo": "sons/ui_erro.mp3",
+"duracao": 0.23,
+"loop": false
+},
+{
+"id": "ui_inventario_abrir",
+"categoria": "interface",
+"descricao": "Abrir inventário",
+"arquivo": "sons/ui_inventario_abrir.mp3",
+"duracao": 0.2484,
+"loop": false
+},
+{
+"id": "ui_inventario_fechar",
+"categoria": "interface",
+"descricao": "Fechar inventário",
+"arquivo": "sons/ui_inventario_fechar.mp3",
+"duracao": 0.198,
+"loop": false
+},
+{
+"id": "ui_mapa",
+"categoria": "interface",
+"descricao": "Abrir mapa",
+"arquivo": "sons/ui_mapa.mp3",
+"duracao": 0.3496,
+"loop": false
+},
+{
+"id": "habilidade_aprendida",
+"categoria": "interface",
+"descricao": "Habilidade aprendida",
+"arquivo": "sons/habilidade_aprendida.mp3",
+"duracao": 1.0444,
+"loop": false
+},
+{
+"id": "subir_nivel",
+"categoria": "interface",
+"descricao": "Subiu de nível",
+"arquivo": "sons/subir_nivel.mp3",
+"duracao": 1.4144,
+"loop": false
+},
+{
+"id": "missao_concluida",
+"categoria": "interface",
+"descricao": "Objetivo concluído",
+"arquivo": "sons/missao_concluida.mp3",
+"duracao": 1.27,
+"loop": false
+},
+{
+"id": "vida_baixa",
+"categoria": "interface",
+"descricao": "Batimento com vida baixa",
+"arquivo": "sons/vida_baixa.mp3",
+"duracao": 0.45,
+"loop": false
+},
+{
+"id": "alerta_ataque",
+"categoria": "interface",
+"descricao": "Aviso de golpe",
+"arquivo": "sons/alerta_ataque.mp3",
+"duracao": 0.19,
+"loop": false
+},
+{
+"id": "morte_heroi",
+"categoria": "interface",
+"descricao": "Morte do herói",
+"arquivo": "sons/morte_heroi.mp3",
+"duracao": 3.1804,
+"loop": false
+},
+{
+"id": "vitoria_chefe",
+"categoria": "interface",
+"descricao": "Chefe derrotado",
+"arquivo": "sons/vitoria_chefe.mp3",
+"duracao": 2.2826,
+"loop": false
+},
+{
+"id": "aliado_caiu",
+"categoria": "interface",
+"descricao": "Aliado caiu",
+"arquivo": "sons/aliado_caiu.mp3",
+"duracao": 1.2333,
+"loop": false
+},
+{
+"id": "amb_cripta",
+"categoria": "ambiente",
+"descricao": "Cripta: ar parado e gotas",
+"arquivo": "sons/amb_cripta.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_caverna",
+"categoria": "ambiente",
+"descricao": "Caverna úmida",
+"arquivo": "sons/amb_caverna.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_floresta_noturna",
+"categoria": "ambiente",
+"descricao": "Entrada ao ar livre, noite",
+"arquivo": "sons/amb_floresta_noturna.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_esgoto",
+"categoria": "ambiente",
+"descricao": "Canais e água corrente",
+"arquivo": "sons/amb_esgoto.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_vento_torre",
+"categoria": "ambiente",
+"descricao": "Vento no alto da torre",
+"arquivo": "sons/amb_vento_torre.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_forja",
+"categoria": "ambiente",
+"descricao": "Forja em funcionamento",
+"arquivo": "sons/amb_forja.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_lava",
+"categoria": "ambiente",
+"descricao": "Fendas de lava",
+"arquivo": "sons/amb_lava.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "amb_gelo",
+"categoria": "ambiente",
+"descricao": "Salões congelados",
+"arquivo": "sons/amb_gelo.mp3",
+"duracao": 20.0,
+"loop": true
+},
+{
+"id": "mus_menu",
+"categoria": "musica",
+"descricao": "Tema do menu",
+"arquivo": "sons/mus_menu.mp3",
+"duracao": 26.6667,
+"loop": true
+},
+{
+"id": "mus_taverna",
+"categoria": "musica",
+"descricao": "Refúgio e mercador",
+"arquivo": "sons/mus_taverna.mp3",
+"duracao": 17.7778,
+"loop": true
+},
+{
+"id": "mus_exploracao",
+"categoria": "musica",
+"descricao": "Exploração da masmorra",
+"arquivo": "sons/mus_exploracao.mp3",
+"duracao": 29.0909,
+"loop": true
+},
+{
+"id": "mus_profundezas",
+"categoria": "musica",
+"descricao": "Andares profundos",
+"arquivo": "sons/mus_profundezas.mp3",
+"duracao": 19.2,
+"loop": true
+},
+{
+"id": "mus_tensao",
+"categoria": "musica",
+"descricao": "Inimigos por perto",
+"arquivo": "sons/mus_tensao.mp3",
+"duracao": 10.0,
+"loop": true
+},
+{
+"id": "mus_combate",
+"categoria": "musica",
+"descricao": "Combate",
+"arquivo": "sons/mus_combate.mp3",
+"duracao": 14.5454,
+"loop": true
+},
+{
+"id": "mus_chefe",
+"categoria": "musica",
+"descricao": "Luta contra chefe",
+"arquivo": "sons/mus_chefe.mp3",
+"duracao": 13.3333,
+"loop": true
+},
+{
+"id": "mus_chefe_final",
+"categoria": "musica",
+"descricao": "Chefe final",
+"arquivo": "sons/mus_chefe_final.mp3",
+"duracao": 6.3158,
+"loop": true
+},
+{
+"id": "mus_evento",
+"categoria": "musica",
+"descricao": "Evento misterioso",
+"arquivo": "sons/mus_evento.mp3",
+"duracao": 16.5517,
+"loop": true
+},
+{
+"id": "mus_game_over",
+"categoria": "musica",
+"descricao": "Depois da morte",
+"arquivo": "sons/mus_game_over.mp3",
+"duracao": 20.0,
+"loop": true
+}
+]

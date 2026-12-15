@@ -82,3 +82,7 @@ button.principal{background:linear-gradient(180deg,#5a3d16,#2a1b0a);border-color
 
 /* a tela escondida fica escondida, mesmo quando era a do menu */
 #tela[hidden]{display:none!important}
+/* volumes nas configurações */
+.volumes{display:flex;flex-wrap:wrap;gap:.6em 1.4em;justify-content:center}
+.volumes label{display:flex;align-items:center;gap:.5em;color:var(--texto)}
+.volumes input[type=range]{width:9em;padding:0;border:0;box-shadow:none;background:none;letter-spacing:0;accent-color:#f0c96a}

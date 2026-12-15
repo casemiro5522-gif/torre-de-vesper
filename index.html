@@ -146,6 +146,8 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <script src="inventario.js"></script>
 <script src="musica.js"></script>
 <script src="icones-ui.js"></script>
+<script src="audio.js"></script>
+<script src="sons.js"></script>
 <script src="menu.js"></script>
 <script src="hud.js"></script>
 <script>
@@ -162,7 +164,7 @@ let recorde=0;try{recorde=+localStorage.getItem('vesper-recorde')||0}catch(e){}
 som=!arsenal.mudo;
 
 function bip(f,d=.08,tipo='square',v=.04){
-  if(!som)return;
+  if(!som||typeof Sons!=='undefined'&&Sons.ativo)return; // com a biblioteca de sons ligada, os sons novos tocam no lugar
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),a=ac.createGain();o.type=tipo;o.frequency.value=f;a.gain.setValueAtTime(v,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}
 }
 function novoHeroi(){return{x:W/2,y:H-90,r:14,hp:100,max:100,dano:18,vel:220,dir:-Math.PI/2,nivel:1,xp:0,pocoes:2,cdCorte:0,cdArte:0,cdEsq:0,corte:0,esq:0,inv:0,arteCd:5,alcance:66,roubo:0,contra:{}}}
@@ -489,9 +491,9 @@ function desenharHeroi(){
   if(p.corte>0){g.strokeStyle='rgba(242,166,90,.8)';g.lineWidth=10;g.beginPath();g.arc(x,y,p.alcance-10,dir-1.2,dir+1.2);g.stroke()}
   g.globalAlpha=1;
 }
-const em3d=()=>R3D.pronto&&!arsenal.v2d;
+const em3d=()=>R3D.pronto;
 function ligarVisual(){
-  const sim=!arsenal.v2d&&(R3D.pronto||R3D.iniciar());
+  const sim=R3D.pronto||R3D.iniciar();
   document.getElementById('c3').hidden=!sim;document.getElementById('palco').classList.toggle('tresd',sim);
 }
 function desenhar(){
@@ -697,7 +699,7 @@ function loop(t){
   rede(dt);
   if(coop.papel==='convidado')tempo+=dt;
   else if(estado==='jogo'){reanimar(dt);atualizar(dt)}
-  desenhar();requestAnimationFrame(loop);
+  desenhar();Sons.quadro();requestAnimationFrame(loop);
 }
 ligarVisual();menu();ajustarTela();requestAnimationFrame(loop);
 </script>

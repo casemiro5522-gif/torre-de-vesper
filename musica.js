@@ -55,7 +55,7 @@ const Musica=(()=>{
   }
   function tocarMusica(){
     const t=ac.currentTime,f=faixa();
-    const volume=!som||document.hidden?0:estado==='pausa'?.25:1;
+    const volume=!som||document.hidden||Sons.ativo?0:estado==='pausa'?.25:1;
     saida.gain.setTargetAtTime(volume,t,.15);
     if(!volume)return;
     if(f.id!==faixaAtual){faixaAtual=f.id;passo=0;proximo=t+.05}
@@ -68,7 +68,7 @@ const Musica=(()=>{
   let antes=null;const ultimo={};
   function efeito(nome,min,fn){const t=ac.currentTime;if(t-(ultimo[nome]||0)<min)return;ultimo[nome]=t;fn(t)}
   function escutar(){
-    if(!som||!p||estado==='menu'){antes=null;return}
+    if(!som||!p||estado==='menu'||Sons.ativo){antes=null;return}
     const agora={vivos:inimigos.filter(e=>e.hp>0&&!e.obj).length,golpes:inimigos.filter(e=>e.flash>0).length,hp:p.hp,expl:explosoes.length,
       chefe:inimigos.some(e=>e.boss),portal:!!portal,bau:!!corrida.sala?.bau,sala:andar+':'+(corrida.sala?.tipo||'')};
     const a=antes;antes=agora;if(!a||a.sala!==agora.sala)return;

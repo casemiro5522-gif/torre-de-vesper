@@ -104,7 +104,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
     if(!par){texto(h.x,h.y-30,'saiu da partida','#a89fc4');coop.herois.splice(coop.herois.indexOf(h),1);continue}
     if(!d)continue;
     h.entrada={mx:num(d.mx,-1,1),my:num(d.my,-1,1)};
-    h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,W),y:num(d.m[1],0,H)}:null;
+    h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,MW),y:num(d.m[1],0,MH)}:null;
     const a=Array.isArray(d.a)?d.a:[];
     if(!h.cont){h.cont=ACOES.map((_,i)=>a[i]|0);continue}
     ACOES.forEach((n,i)=>{
@@ -139,17 +139,41 @@ function foto(){
     co:{masmorra:!!c.masmorra,asc:c.asc||0,passo:c.passo||0,salasFeitas:!!c.salasFeitas,n:c.mapa?.mapa.length||0,escuro:!!c.mapa?.escuro,racha:c.racha?[c.racha.x,c.racha.y,c.racha.aberta?1:0]:0,
       sala:s?{tipo:s.tipo,t:R(s.t),feita:!!s.feita,bau:s.bau?[R(s.bau.x),R(s.bau.y)]:0,ponto:s.ponto?s.ponto.tipo:0,portas:s.portas?s.portas.map(q=>[q.tipo,R(q.x),R(q.y)]):0}:0},
     po:portal?1:0,pt:portas.map(q=>[q.id,R(q.x),R(q.y)]),
-    hs:coop.herois.map(fotoHeroi),in:inimigos.slice(0,22).map(fotoInimigo),
+    hs:coop.herois.map(fotoHeroi),in:(c.exp?inimigos.slice().sort((a,b)=>Math.min(...coop.herois.map(h=>dist(h,a)))-Math.min(...coop.herois.map(h=>dist(h,b)))):inimigos).slice(0,22).map(fotoInimigo),
     ti:tiros.slice(-40).map(t=>[R(t.x),R(t.y),t.r,t.meu?1:0,t.cor||0]),zo:zonas.slice(-14).map(fotoZona),pg:perigos.map(q=>[q.k,R(q.x),R(q.y),q.r,+((q.t||0)%3.6).toFixed(2),+(q.pavio||0).toFixed(2)]),cp:campos.slice(-14).map(c=>[c.k,R(c.x),R(c.y),R(c.r),+c.av.toFixed(2),c.cor]),
     ma:magias.slice(-18).map(m=>[m.k,R(m.x),R(m.y),R(m.r),R(m.vx||0),R(m.vy||0),m.t?+m.t.toFixed(2):0]),
     ex:explosoes.slice(-6).map(q=>[R(q.feixe?q.feixe.x:q.x),R(q.feixe?q.feixe.y:q.y),R(q.r||0),+q.v.toFixed(2),q.max,q.cor||0,q.feixe?q.dono:0]),
     tx:textos.slice(-6).map(t=>[R(t.x),R(t.y),String(t.s).slice(0,40),t.cor]),
-    vb:coop.vitorias.slice(-4),op:coop.opcoes||0};
+    vb:coop.vitorias.slice(-4),op:coop.opcoes||0,xg:c.expedicao?1:0,xp:c.exp?fotoMapa(c.exp):0};
   // limite de segurança por mensagem: corta o que é só enfeite primeiro
   for(const k of ['tx','ex','ti','ma','zo','in']){
     while(JSON.stringify(f).length>14000&&f[k].length>(k==='in'?6:0))f[k].shift();
   }
   return f;
+}
+const BRILHO=q=>q.brilho&&performance.now()-q.brilho<500;
+function fotoMapa(m){
+  const bits=q=>String.fromCharCode(48+(q.fora?1:0)+(q.oculto?2:0)+(q.aceso?4:0)+(q.puxada?8:0)+(q.preso?16:0)+(BRILHO(q)?32:0)+(q.abriu?64:0));
+  return{s:m.semente??corrida.semente,it:m.itens.map(bits).join(''),ix:m.itens.slice(m.nBase).map(q=>[q.k,R(q.x),R(q.y),q.tipo||0]),
+    po:m.portas.map(q=>q.aberta?1:0).join(''),ch:[m.chaves.ferro,m.chaves.guardiao],pr:m.pronto?1:0,ef:m.enigma.feito?1:0,bs:m.baus||corrida.baus||0,
+    sa:m.salas.map(s=>s.ativada?1:0).join('')};
+}
+let mapaConv=null;
+function aplicarMapa(x){
+  if(!x){mapaConv=null;return null}
+  if(!mapaConv||mapaConv.semente!==x.s||mapaConv.nivel!==andar)mapaConv=EXP.mapaDoGrupo(x.s,andar);
+  const m=mapaConv,TS=m.ts;
+  // peças que apareceram depois (baú e escada do guardião)
+  if(Array.isArray(x.ix)){m.itens.length=Math.min(m.itens.length,m.nBase+x.ix.length);for(let i=m.itens.length-m.nBase;i<x.ix.length;i++){const [k,px,py,tipo]=x.ix[i];m.itens.push({k:String(k),x:px,y:py,...(tipo?{tipo}:{})})}}
+  String(x.it||'').split('').forEach((c,i)=>{const q=m.itens[i];if(!q)return;const b=c.charCodeAt(0)-48;
+    q.fora=!!(b&1);q.oculto=!!(b&2);q.aceso=!!(b&4);q.puxada=!!(b&8);q.preso=!!(b&16);
+    if(b&32){if(!BRILHO(q))q.brilho=performance.now()}if(b&64){q.abriu=q.abriu||performance.now()}});
+  String(x.po||'').split('').forEach((c,i)=>{const q=m.portas[i];if(!q||q.aberta||c!=='1')return;
+    q.aberta=true;for(const [a,b] of [...q.blocos,...(q.chave==='rachada'?q.cavarDepois:[])])m.t[b*m.nx+a]=1;m.versao=Math.random();
+    if(q.chave==='rachada')for(const it of m.itens)if(it.oculto)it.oculto=false});
+  String(x.sa||'').split('').forEach((c,i)=>{if(m.salas[i])m.salas[i].ativada=c==='1'});
+  m.chaves.ferro=x.ch?.[0]|0;m.chaves.guardiao=x.ch?.[1]|0;m.pronto=!!x.pr;m.enigma.feito=!!x.ef;m.baus=x.bs|0;
+  return m;
 }
 function transmitir(){
   if(coop.papel!=='anfitriao')return;
@@ -166,11 +190,14 @@ function aplicarFoto(f){
   corrida={feitos:[],masmorra:!!c.masmorra,asc:c.asc|0,passo:c.passo|0,salasFeitas:!!c.salasFeitas,mapa:{mapa:Array(clamp(c.n|0,0,8)),escuro:c.escuro,secreta:-1},
     racha:c.racha?{x:c.racha[0],y:c.racha[1],aberta:!!c.racha[2]}:null,
     sala:s?{tipo:s.tipo,t:s.t,feita:s.feita,bau:s.bau?{x:s.bau[0],y:s.bau[1]}:null,ponto:s.ponto&&SALAS[s.ponto]?{tipo:s.ponto,x:W/2,y:H/2}:null,portas:s.portas?s.portas.map(([tipo,x,y])=>({tipo,x,y})):null}:null};
+  corrida.expedicao=!!f.xg;corrida.grupo=true;corrida.exp=aplicarMapa(f.xp);if(f.xp)corrida.semente=f.xp.s; // o cenário 3D usa a semente
+  if(corrida.exp){MW=corrida.exp.nx*corrida.exp.ts;MH=corrida.exp.ny*corrida.exp.ts}else{MW=W;MH=H}
   portal=f.po?{x:W/2,y:110,r:28}:null;portas=(f.pt||[]).filter(q=>BOSSES[q[0]]).map(([id,x,y])=>({id,x,y,r:26}));
   coop.herois=(f.hs||[]).slice(0,MAX_J).map(o=>({...o,hab:o.temHab?{}:null,servos:(o.s||[]).map(([x,y,r,hp,max,ev,tp])=>({x,y,r,hp,max,evoluiu:!!ev,tipo:['guerreiro','arqueiro','rei'][tp]||'guerreiro'})),
     slots:[0,1,2].map(i=>HAB[o.slots?.[i]]?o.slots[i]:null),sup:HAB[o.sup]?o.sup:null,classe:CLASSES[o.classe]&&o.classe!=='espadachim'?o.classe:undefined}));
   p=coop.herois.find(h=>h.id===meuId())||coop.herois[0];
   if(!p)return;
+  if(corrida.exp)EXP.revelarConvidado();
   inimigos=(f.in||[]).map(o=>{
     const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;
     if(o.b&&BOSSES[o.b])Object.assign(e,{boss:true,id:o.b,def:BOSSES[o.b],fase:clamp(o.fa|0,0,BOSSES[o.b].fases.length-1),tempo:o.te,limite:o.li,canal:o.ca?{nome:String(o.ca)}:null,fila:o.fi?[1]:[],atord:o.at?1:0,voando:o.vo?1:0,dorme:o.do?1:0,eco:!!o.ec});
@@ -294,8 +321,11 @@ async function criarSala(){
   const lista=$('lista');listar();
 }
 function comecarGrupo(lista){
+  coop.vitorias=[];coop.opcoes=0;
+  // o grupo joga a Expedição; o modo antigo da torre só volta se SO_EXPEDICAO for desligado
+  if(SO_EXPEDICAO){EXP.iniciarGrupo(lista.map(q=>criarRemoto(q.peer,q.presence.d)));transmitir();return}
   modo='torre';p=prepararMasmorra(novoHeroi());vestirClasse(p);p.rastro=[];
-  coop.herois=[p,...lista.map(q=>criarRemoto(q.peer,q.presence.d))];coop.vitorias=[];coop.opcoes=0;
+  coop.herois=[p,...lista.map(q=>criarRemoto(q.peer,q.presence.d))];
   corrida={feitos:[],masmorra:true,asc:arsenal.ascEscolhida||0,semente:Math.floor(Math.random()*1e9),tempo:0,forte:0,diario:false,dif:arsenal.dif,grupo:true};
   andar=1;iniciarAndar();jogar();transmitir();
 }

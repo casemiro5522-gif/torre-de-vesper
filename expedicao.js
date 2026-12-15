@@ -177,15 +177,24 @@ const EXP=(()=>{
   }
   const CHAVE_SAVE='vesper-expedicao-v1';
   const ler=()=>{try{return JSON.parse(localStorage.getItem(CHAVE_SAVE))}catch(e){return null}};
-  const apagar=()=>{try{localStorage.removeItem(CHAVE_SAVE)}catch(e){}};
-  const salvarAndar=()=>{try{localStorage.setItem(CHAVE_SAVE,JSON.stringify({andar,p,equip:arsenal.equip,corrida:{semente:corrida.semente,tempo:corrida.tempo,baus:corrida.baus,usouPocao:corrida.usouPocao,dif:corrida.dif}}))}catch(e){}};
+  const apagar=()=>{if(corrida.grupo)return;try{localStorage.removeItem(CHAVE_SAVE)}catch(e){}};
+  const salvarAndar=()=>{if(corrida.grupo)return;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify({andar,p,equip:arsenal.equip,corrida:{semente:corrida.semente,tempo:corrida.tempo,baus:corrida.baus,usouPocao:corrida.usouPocao,dif:corrida.dif}}))}catch(e){}};
   const chaveBau=q=>q.tipo+':'+Math.round(q.x)+','+Math.round(q.y);
-  const anotar=()=>{const s=ler();if(!s)return;s.abertos=corrida.abertos;s.enigma=corrida.enigmaFeito;s.perda=corrida.perda;s.corrida.baus=corrida.baus;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify(s))}catch(e){}};
+  const anotar=()=>{if(corrida.grupo)return;const s=ler();if(!s)return;s.abertos=corrida.abertos;s.enigma=corrida.enigmaFeito;s.perda=corrida.perda;s.corrida.baus=corrida.baus;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify(s))}catch(e){}};
   function iniciar(semente=Math.floor(Math.random()*1e9),nivel=1){
     apagar();modo='torre';p=construir();
     corrida={feitos:[],tempo:0,semente,luta:null,expedicao:true,baus:0,dif:arsenal.dif};andar=nivel;
     entrarAndar();
   }
+  // online: o anfitrião começa uma expedição nova com o grupo
+  function iniciarGrupo(remotos){
+    modo='torre';p=construir();p.rastro=[];coop.herois=[p,...remotos];
+    corrida={feitos:[],tempo:0,semente:Math.floor(Math.random()*1e9),luta:null,expedicao:true,grupo:true,baus:0,dif:arsenal.dif};andar=1;
+    entrarAndar();
+  }
+  // convidado: o mesmo andar sai da mesma semente
+  function mapaDoGrupo(semente,nivel){const m=gerar(semente,nivel);m.nBase=m.itens.length;m.semente=semente;return m}
+  function revelarConvidado(){revelar();const s=salaEm(p.x,p.y);if(s)s.visitada=true}
   function continuar(){
     const s=ler();if(!s)return menu();
     modo='torre';p=s.p;andar=s.andar;corrida={feitos:[],luta:null,expedicao:true,...s.corrida};
@@ -196,13 +205,14 @@ const EXP=(()=>{
     gravar();entrarAndar(feito);
   }
   function entrarAndar(feito){
-    const m=gerar(corrida.semente,andar);corrida.exp=m;
+    const m=gerar(corrida.semente,andar);m.nBase=m.itens.length;corrida.exp=m;
     Object.assign(corrida,{abertos:[],enigmaFeito:false,perda:0},feito);
     MW=NX*TS;MH=NY*TS;
     limparArena();
     const s=m.salas[0],q=centro(s.x+(s.w>>1),s.y+(s.h>>1));
     p.x=p.ox=q.x;p.y=p.oy=q.y;p.dir=-Math.PI/2;
     (p.servos||[]).forEach((v,i)=>{v.x=v.ox=q.x+(i-1)*30;v.y=v.oy=q.y+30});
+    if(emGrupo())coop.herois.slice(1).forEach((h,i)=>{h.x=h.ox=q.x+(i?60:-60);h.y=h.oy=q.y+20;h.rastro=[];h.inv=1;if(h.hp<=0)h.hp=Math.round(h.max*.5)});
     povoar(m);
     for(const q of m.itens)if(q.k==='bau'&&corrida.abertos.includes(chaveBau(q)))q.fora=true;
     if(corrida.enigmaFeito){m.enigma.feito=true;for(const q of m.itens){if(q.preso)q.preso=false;if(q.k==='braseiro')q.aceso=true;if(q.k==='alavanca')q.puxada=true}}
@@ -311,8 +321,9 @@ const EXP=(()=>{
     revelar();
     // com o mouse parado, a mira acompanha a câmera
     if(mira&&mira.sx!==undefined){const c=foco(false),q=em3d()?R3D.noChao(mira.sx,mira.sy):{x:mira.sx+c.x-W/2,y:mira.sy+c.y-H/2};mira.x=q.x;mira.y=q.y}
-    const s=salaEm(p.x,p.y);
-    if(s){s.visitada=true;if(!s.ativada&&p.x>(s.x+.8)*TS&&p.x<(s.x+s.w-.8)*TS&&p.y>(s.y+.8)*TS&&p.y<(s.y+s.h-.8)*TS)ativar(s)}
+    for(const h of vivosH()){const s=salaEm(h.x,h.y);
+      if(s){if(h===p)s.visitada=true;if(!s.ativada&&h.x>(s.x+.8)*TS&&h.x<(s.x+s.w-.8)*TS&&h.y>(s.y+.8)*TS&&h.y<(s.y+s.h-.8)*TS)ativar(s)}}
+    const perto=q=>vivosH().reduce((m,h)=>Math.min(m,dist(h,q)),1e9);
     for(const porta of m.portas){
       if(porta.aberta)continue;
       if(porta.chave==='rachada'){
@@ -323,7 +334,7 @@ const EXP=(()=>{
         }
         continue;
       }
-      if(dist(p,porta)>p.r+62)continue;
+      if(perto(porta)>p.r+62)continue;
       if(m.chaves[porta.chave]>0){
         m.chaves[porta.chave]--;porta.aberta=true;for(const [i,j] of porta.blocos)m.t[j*NX+i]=1;m.versao=Math.random();
         faiscas(porta.x,porta.y,'#ffd166',26);texto(porta.x,porta.y-40,'Porta aberta','#ffd166');bip(300,.35,'triangle',.07);tremor=.2;
@@ -332,7 +343,7 @@ const EXP=(()=>{
     for(const q of m.itens){
       const d=dist(p,q);
       if(q.fora||q.oculto)continue;
-      if(q.k==='chave'&&d<p.r+24){q.fora=true;m.chaves[q.chave]++;texto(q.x,q.y-30,q.chave==='ferro'?'Chave de ferro':'Chave do guardião','#ffd166');bip(760,.25,'triangle',.07);faiscas(q.x,q.y,'#ffd166',14)}
+      if(q.k==='chave'&&perto(q)<p.r+24){q.fora=true;m.chaves[q.chave]++;texto(q.x,q.y-30,q.chave==='ferro'?'Chave de ferro':'Chave do guardião','#ffd166');bip(760,.25,'triangle',.07);faiscas(q.x,q.y,'#ffd166',14)}
       else if(q.k==='bau'){if(d<p.r+30&&!q.visto){q.visto=true;if(q.preso){texto(q.x,q.y-40,'Cofre selado: resolva o enigma','#c77dff')}else if(tocarBau(q))return}else if(d>p.r+70)q.visto=false}
       else if(['alavanca','placa','runa','braseiro'].includes(q.k)){
         const perto=d<p.r+(q.k==='placa'?20:24);
@@ -627,5 +638,5 @@ const EXP=(()=>{
       for(const s of m.salas)if(s.visitada){const a=ox+(s.x+s.w/2)*k,c=oy+(s.y+s.h/2)*k;x.strokeText(NOME[s.tipo],a,c);x.fillText(NOME[s.tipo],a,c)}}
   }
   const mapaAberto=()=>mapaGrande;
-  return{objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
+  return{iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
 })();
