@@ -266,9 +266,7 @@ function telaDoConvidado(f){
 }
 function mandarComandos(){
   if(coop.papel!=='convidado')return;
-  const t=teclas;
-  let mx=(t.KeyD||t.ArrowRight?1:0)-(t.KeyA||t.ArrowLeft?1:0)+joy.x,my=(t.KeyS||t.ArrowDown?1:0)-(t.KeyW||t.ArrowUp?1:0)+joy.y;
-  const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+  const [mx,my]=direcaoDe({}); // já vem girado pela câmera
   enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,cp:meu.cp,ar:meu.ar||[],br:meu.br||null,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
 }
 function acaoConvidado(n){const i=ACOES.indexOf(n);if(i<0)return;meu.a[i]++;mandarComandos()}

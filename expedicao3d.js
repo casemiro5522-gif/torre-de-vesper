@@ -84,8 +84,8 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         }
         continue;
       }
-      // parede de tijolos: baixa quando há chão logo acima, para não esconder o personagem
-      const frente=em(i,j-1)||em(i-1,j-1)||em(i+1,j-1),quase=em(i,j-2),alt=frente?20:quase?40:72,fiadas=frente?1:quase?2:4,hf=alt/fiadas;
+      // parede de tijolos mais alta que o herói; a câmera em 3ª pessoa enxerga por cima dela
+      const frente=em(i,j-1)||em(i-1,j-1)||em(i+1,j-1),quase=em(i,j-2),alt=84,fiadas=4,hf=alt/fiadas;
       for(let f=0;f<fiadas;f++){
         const par=f%2,pedacos=par?[[-.375,.25],[0,.5],[.375,.25]]:[[-.25,.5],[.25,.5]];
         for(const [dx,w] of pedacos)paredes.push([x+dx*TS,(f+.5)*hf,z,w*TS-2,hf-2,TS-1-rnd()*3,tom(um(PEDRA),(rnd()-.5)*.14)]);

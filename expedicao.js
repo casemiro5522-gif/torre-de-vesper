@@ -542,6 +542,7 @@ const EXP=(()=>{
   function enfrentarChefe(id,opcional){
     corrida.opcional=opcional;corrida.exp=null;MW=W;MH=H;mapaGrande=false;
     entrarBoss(id);for(const h of todos()){h.ox=h.oy=undefined;h.y=H-90;(h.servos||[]).forEach(v=>{v.ox=v.oy=undefined;v.x=h.x;v.y=h.y})}
+    cam3p.yaw=-Math.PI/2; // a câmera começa de frente para o chefe
     jogar();
   }
   function depoisDoChefe(b){

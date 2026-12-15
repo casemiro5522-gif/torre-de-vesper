@@ -370,9 +370,9 @@ const R3D=(()=>{
     cvs=document.getElementById('c3');
     try{ren=new T.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'})}catch(e){return false}
     ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;
-    cena=new T.Scene();cena.background=new T.Color('#0b0814');
-    cam=new T.PerspectiveCamera(30,BW/BH,10,6000);
-    posicionarCamera(0,0);
+    cena=new T.Scene();cena.background=new T.Color('#0b0814');cena.fog=new T.Fog('#0b0814',650,1800);
+    cam=new T.PerspectiveCamera(55,BW/BH,4,2600);
+    posicionarMenu();
     luzAmb=new T.HemisphereLight('#b4aed4','#3a2a24',1.5);cena.add(luzAmb);
     luzSol=new T.DirectionalLight('#ffe4cc',1.35);luzSol.shadow.bias=-.0008;luzSol.shadow.normalBias=1.5;
     Object.assign(luzSol.shadow.camera,{left:-1150,right:1150,top:1150,bottom:-1150,near:100,far:2600});cena.add(luzSol,luzSol.target);
@@ -410,17 +410,34 @@ const R3D=(()=>{
     if(leve||!cheia||(typeof arsenal!=='undefined'&&arsenal.grafico)||d>500)return;
     quadros++;if(d>36)lentos++;if(quadros>=150){if(lentos>100){leve=true;medida=''}quadros=lentos=0}
   }
-  function zoomIdeal(){
-    if(!cheia)return 1;
-    const a=cam.aspect,t=Math.tan(15*Math.PI/180)*2;
-    if(a<1.15)return clamp((cvs.clientWidth<600?600:820)/(t*a*DIST),.8,1.9); // em pé: mostra pelo menos essa largura
-    return cvs.clientHeight<500?.85:1.0;
+  // ---------- câmera em 3ª pessoa ----------
+  // fica atrás do herói, girada pelo mouse (cam3p.yaw) e inclinada (cam3p.pitch, 0 a 1);
+  // com parede atrás, sobe por cima do herói em vez de atravessar
+  const CAM={dist:270};let camD=270;
+  function posicionarMenu(){cam.position.set(0,140,420);cam.lookAt(0,40,60);cam.updateMatrixWorld()}
+  function livreCam(x,y){return corrida.exp?EXP.livre(x,y,8):(x>24&&x<W-24&&y>24&&y<H-24)}
+  let camAlt=194,ultimoCam=null;
+  function cameraTerceira(dt,boss,treme){
+    const a=cam3p.yaw,pt=cam3p.pitch,hx=p.x-W/2,hz=p.y-H/2,dist=CAM.dist*(boss?1.2:1),altBase=90+pt*260;
+    // parede atrás: a câmera passa por cima dela, subindo só o bastante para a linha até o herói livrar o topo (84)
+    let dw=1e9;for(let k=14;k<=dist+40;k+=6)if(!livreCam(p.x-Math.cos(a)*k,p.y-Math.sin(a)*k)){dw=k;break}
+    const precisa=d_=>40+52*d_/Math.max(dw-6,6);
+    let d=dist,alt=Math.max(altBase,precisa(d));
+    if(alt>300){d=Math.max(90,260*Math.max(dw-6,6)/52);alt=Math.min(300,Math.max(altBase,precisa(d)))}
+    const salto=!ultimoCam||Math.hypot(p.x-ultimoCam.x,p.y-ultimoCam.y)>150;ultimoCam={x:p.x,y:p.y}; // teleporte ou andar novo: ajusta na hora
+    const k_=salto?1:Math.min(1,dt*5);camD+=(d-camD)*(salto?1:d<camD?Math.min(1,dt*12):k_);camAlt+=(alt-camAlt)*(salto?1:alt>camAlt?Math.min(1,dt*12):k_);
+    const tr=treme?rnd(-5,5):0;
+    // olha à frente do herói; o herói fica sempre no terço de baixo da tela
+    const base=Math.atan2(camAlt-20,camD+420-pt*260),heroi=Math.atan2(camAlt-40,camD),th=Math.max(base,heroi-.23);
+    const cx=hx-Math.cos(a)*camD+tr,cz=hz-Math.sin(a)*camD;
+    cam.position.set(cx,camAlt+tr,cz);
+    cam.lookAt(cx+Math.cos(a)*Math.cos(th)*100,camAlt-Math.sin(th)*100,cz+Math.sin(a)*Math.cos(th)*100);cam.updateMatrixWorld();
   }
-  // a câmera olha de cima e de frente; a distância faz a arena caber inteira abaixo da barra
-  const ELEV=54*Math.PI/180,DIST=1262;
-  let zoom=1;
-  function posicionarCamera(dx,dz){
-    cam.position.set(dx,Math.sin(ELEV)*DIST*zoom,Math.cos(ELEV)*DIST*zoom+10+dz);cam.lookAt(dx,0,10+dz);cam.updateMatrixWorld();
+  // ponto do chão no centro da tela (a mira); sempre à frente do herói, entre 60 e 700
+  function miraCentro(){
+    const a=cam3p.yaw;v3.set(0,0,.5).unproject(cam).sub(cam.position).normalize();
+    let L=700;if(v3.y<-.01){const d=(16-cam.position.y)/v3.y,x=cam.position.x+v3.x*d+W/2,y=cam.position.z+v3.z*d+H/2;L=(x-p.x)*Math.cos(a)+(y-p.y)*Math.sin(a)}
+    L=clamp(L,60,700);return{x:p.x+Math.cos(a)*L,y:p.y+Math.sin(a)*L};
   }
 
   // ---------- Expedição: cenário próprio e câmera que acompanha ----------
@@ -498,17 +515,6 @@ const R3D=(()=>{
     brilhos.forEach((l,i)=>{const f=fontes[i];if(!f){l.intensity=0;return}l.position.set(f[0]-W/2,40,f[1]-H/2);l.color.set(f[2]);l.intensity=f[3];l.distance=f[4]});
   }
 
-  // ---------- câmera na chegada do chefe ----------
-  let chefeVisto='',intro=null;
-  function cameraChefe(boss){
-    const id=boss?boss.id+':'+andar:'';
-    if(id!==chefeVisto){chefeVisto=id;intro=boss?{t0:tempo}:null}
-    if(!intro||!boss)return{z:1,x:0,y:0};
-    const u=(tempo-intro.t0)/1.8;if(u>=1||u<0){intro=null;return{z:1,x:0,y:0}}
-    const f=Math.sin(u*Math.PI);
-    return{z:1-.13*f,x:(boss.x-W/2)*.35*f,y:(boss.y-H/2)*.25*f};
-  }
-
   // ---------- quadro ----------
   let tAnt=0;
   function quadro(){
@@ -519,16 +525,15 @@ const R3D=(()=>{
     if(andar!==andarPintado){pintarChao(andar);trocarTema(andar)}
     cenarioAberto(vivo);
     const boss=vivo&&inimigos.find(e=>e.boss);
-    const foco=cameraChefe(boss);zoom=foco.z;
     const treme=tremor>0&&estado==='jogo';
-    let ax=0,az=0;if(aberto){const f=EXP.foco();ax=f.x-W/2;az=f.y-H/2;zoom=zoomIdeal()}
-    else if(cheia){zoom*=cam.aspect<1.15?zoomIdeal():1.04;if(cam.aspect<1.45&&p){ax=p.x-W/2;az=cam.aspect<1.15?60:(p.y-H/2)*.3 /* em pé a arena cabe inteira na altura */}}
+    // o centro das luzes e dos avisos no chão fica à frente do herói, onde a câmera olha
+    let ax=0,az=0;if(vivo){ax=p.x-W/2+Math.cos(cam3p.yaw)*220;az=p.y-H/2+Math.sin(cam3p.yaw)*220}
     luzSol.position.set(ax-260,760,az+380);luzSol.target.position.set(ax,0,az);
-    posicionarCamera(ax+foco.x+(treme?rnd(-6,6):0),az+foco.y+(treme?rnd(-6,6):0));
+    if(vivo)cameraTerceira(dt,boss,treme);else posicionarMenu();
     if(vivo)impactos(dt);else{detritos=[];antigos=[];dano=0}
     decor.vivos.forEach((o,i)=>{o.position.y=54+Math.sin(t*2+i)*6;o.rotation.y=t*.8+i});
     const escuro=vivo&&((boss&&boss.id==='rainha'&&boss.fase===1)||(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas));
-    luzAmb.intensity=escuro?.3:1.5;luzSol.intensity=escuro?.15:1.35;
+    luzAmb.intensity=escuro?.3:.6;luzSol.intensity=escuro?.15:.4; // masmorra: a luz vem das tochas
     tochas.forEach((o,i)=>{const f=1+Math.sin(t*11+i*2)*.15+Math.sin(t*23+i)*.08;o.fogo.scale.set(f,f*1.1,f);o.luz.intensity=(escuro?.8:2.3)*f;o.halo.material.opacity=.5*f});
     if(!aberto)for(const l of extras)l.intensity=0;
     luzHeroi.visible=vivo;
@@ -702,7 +707,7 @@ const R3D=(()=>{
   }
 
   // ---------- ligação com a tela ----------
-  function projetar(x,y,alt=0){v3.set(x-W/2,alt,y-H/2).project(cam);return{x:(v3.x+1)/2*VW,y:(1-v3.y)/2*VH}}
+  function projetar(x,y,alt=0){v3.set(x-W/2,alt,y-H/2).project(cam);return{x:(v3.x+1)/2*VW,y:(1-v3.y)/2*VH,atras:v3.z>1}}
   function noChao(x,y,alt=16){ // ponto da tela (coordenadas 960x600) para o chão da arena
     v3.set(x/VW*2-1,1-y/VH*2,.5).unproject(cam).sub(cam.position).normalize();
     const d=(alt-cam.position.y)/v3.y;return{x:cam.position.x+v3.x*d+W/2,y:cam.position.z+v3.z*d+H/2};
@@ -710,8 +715,8 @@ const R3D=(()=>{
   function rotulos(){ // nomes, barras de vida e textos por cima do 3D
     if(!p||estado==='menu')return;
     const em=(x,y,alt)=>projetar(x,y,alt);
-    const vida=(x,y,alt,w,f,cor,h=4)=>{const s=em(x,y,alt);barra(s.x-w/2,s.y,w,h,f,cor)};
-    const diz=(s,x,y,alt,tam,cor)=>{const q=em(x,y,alt),m=g.measureText(s).width,cx=clamp(q.x,m/2+6,VW-m/2-6);g.lineWidth=3;g.strokeStyle='rgba(10,7,22,.85)';g.font=`600 ${tam}px system-ui,sans-serif`;g.textAlign='center';g.strokeText(s,cx,q.y);escrever(s,cx,q.y,tam,cor,'center')};
+    const vida=(x,y,alt,w,f,cor,h=4)=>{const s=em(x,y,alt);if(!s.atras)barra(s.x-w/2,s.y,w,h,f,cor)};
+    const diz=(s,x,y,alt,tam,cor)=>{const q=em(x,y,alt);if(q.atras)return;const m=g.measureText(s).width,cx=clamp(q.x,m/2+6,VW-m/2-6);g.lineWidth=3;g.strokeStyle='rgba(10,7,22,.85)';g.font=`600 ${tam}px system-ui,sans-serif`;g.textAlign='center';g.strokeText(s,cx,q.y);escrever(s,cx,q.y,tam,cor,'center')};
     if(corrida.exp)EXP.rotulos(diz);
     if(portal)diz('SUBIR',portal.x,portal.y+46,0,14,'#f4ecdc');
     for(const q of portas)diz(BOSSES[q.id].nome,q.x,q.y+46,0,13,'#f4ecdc');
@@ -766,5 +771,5 @@ const R3D=(()=>{
   const boneco=ang=>foto(arsenal.classe,200,250,ang,172);
   const previa=(cls,raca,ang,larg,alt)=>foto(cls,larg,alt,ang,178,raca);
 
-  return{iniciar,quadro,rotulos,projetar,noChao,retrato,boneco,previa,vista,get pronto(){return ok}};
+  return{iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{camD,camAlt,pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
 })();

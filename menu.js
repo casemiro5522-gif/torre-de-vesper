@@ -67,13 +67,17 @@ function telaConfig(){
   <div class="linha">Dificuldade: ${Object.entries(DIF).map(([k,d])=>`<button data-dif="${k}" class="${arsenal.dif===k?'principal':''}">${d.nome}</button>`).join('')}</div>
   <div class="linha"><button id="som">Som: ${som?'ligado':'desligado'}</button><button id="trilha">Sons: ${arsenal.somAntigo?'antigos':'novos'}</button>${PC?'<button id="cheia">Tela cheia (F)</button>':''}</div>
   ${arsenal.somAntigo?'':`<div class="volumes">${[['efeitos','Efeitos'],['musica','Música'],['ambiente','Ambiente']].map(([k,t])=>`<label>${t} <input type="range" min="0" max="100" step="5" data-vol="${k}" value="${Math.round(((arsenal.volumes||{})[k]??{efeitos:.9,musica:.5,ambiente:.6}[k])*100)}"></label>`).join('')}</div>`}
-  <p>Mover: WASD ou setas. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Inventário: I. Mapa: M. Pausa: P ou Esc.</p>
+  <div class="volumes"><label>Sensibilidade do mouse <input type="range" min="0.3" max="3" step="0.1" id="sens" value="${arsenal.sensMouse||1}"> <b id="sensV">${(arsenal.sensMouse||1).toFixed(1)}</b></label>
+  <label><input type="checkbox" id="invY" ${arsenal.inverterY?'checked':''}> Inverter o eixo vertical da câmera</label></div>
+  <p>Câmera: mouse (clique na tela para prender o cursor; Esc solta). Mover: WASD ou setas, relativo à câmera. ${controlesDe(arsenal.classe)} Esquiva: L ou Shift. Poção: H. Habilidade: U. Inventário: I. Mapa: M. Pausa: P ou Esc.</p>
   <button class="principal" id="v">Voltar</button>`);
   clicar('[data-dif]',d=>{arsenal.dif=d.dif;gravar();telaConfig()});
   ligar('som',()=>{som=!som;arsenal.mudo=!som;gravar();telaConfig()});
   ligar('trilha',()=>{arsenal.somAntigo=!arsenal.somAntigo;gravar();telaConfig()});
   tela.querySelectorAll('[data-vol]').forEach(r=>r.oninput=()=>{arsenal.volumes=arsenal.volumes||{efeitos:.9,musica:.5,ambiente:.6};arsenal.volumes[r.dataset.vol]=r.value/100;Sons.aplicarVolumes()});
   tela.querySelectorAll('[data-vol]').forEach(r=>r.onchange=gravar);
+  $('sens').oninput=e=>{arsenal.sensMouse=+e.target.value;$('sensV').textContent=arsenal.sensMouse.toFixed(1)};$('sens').onchange=gravar;
+  $('invY').onchange=e=>{arsenal.inverterY=e.target.checked;gravar()};
   ligar('cheia',telaCheia);ligar('v',menu);
 }
 

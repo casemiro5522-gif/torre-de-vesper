@@ -115,6 +115,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <div id="palco">
   <canvas id="c3" aria-hidden="true" hidden></canvas>
   <canvas id="c" width="960" height="600" aria-label="Arena do jogo"></canvas>
+  <div id="mira3p" aria-hidden="true"></div><div id="pedeMouse">Clique para controlar a câmera com o mouse</div>
   <div id="tela"></div>
 </div>
 <div id="toque">
@@ -341,10 +342,15 @@ addEventListener('keyup',e=>teclas[e.code]=false);
 addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false;mouseAtaca=false;if(estado==='jogo'&&!coop.papel)pausar()});
 const vistaAtual=()=>em3d()?R3D.vista:{w:W,h:H};
 function apontar(e){const r=cv.getBoundingClientRect(),v=vistaAtual(),x=(e.clientX-r.left)*v.w/r.width,y=(e.clientY-r.top)*v.h/r.height;const c=corrida.exp?EXP.foco(false):null;mira=em3d()?R3D.noChao(x,y):{x:x+(c?c.x-W/2:0),y:y+(c?c.y-H/2:0)};mira.sx=x;mira.sy=y}
-cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')apontar(e)});
+cv.addEventListener('pointermove',e=>{
+  if(travado()){const k=(arsenal.sensMouse||1)*.0024;cam3p.yaw+=e.movementX*k;cam3p.pitch=clamp(cam3p.pitch+e.movementY*k*.8*(arsenal.inverterY?-1:1),0,1);return}
+  if(e.pointerType==='mouse'&&!em3d())apontar(e)});
 cv.addEventListener('pointerdown',e=>{if(estado==='bau'){EXP.pular();return}if(estado!=='jogo')return;
+  if(em3d()&&e.pointerType==='mouse'&&!travado()){travar();return} // o primeiro clique só prende o mouse
   {const r=cv.getBoundingClientRect();if(!(em3d()&&R3D.vista.cheia)&&EXP.cliqueNoMapa((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height))return}if(e.pointerType==='mouse'){apontar(e);agir(e.button===2?'arte':'corte');if(e.button===0)mouseAtaca=true}else agir('corte')});
-addEventListener('pointerup',()=>mouseAtaca=false);addEventListener('pointercancel',()=>mouseAtaca=false);
+addEventListener('pointerup',()=>mouseAtaca=false);
+// Esc solta o mouse; sem o mouse preso, a partida abre o menu
+document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('travado',travado());if(!travado()&&estado==='jogo'&&tela.hidden&&em3d())pausar()});addEventListener('pointercancel',()=>mouseAtaca=false);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelectorAll('#botoes button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(estado==='jogo')agir(b.dataset.a)}));
 const stick=document.getElementById('stick'),pino=document.getElementById('pino');let idJoy=null;
@@ -356,10 +362,17 @@ stick.addEventListener('pointermove',mover);stick.addEventListener('pointerup',s
 function atirar(e,a,v,d){tiros.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v,r:6,dano:d,nome:'tiro de vespa'})}
 let tRastro=0;
 const heroisVisiveis=()=>coop.papel&&coop.herois.length?coop.herois:[p];
+// câmera em 3ª pessoa: o mouse gira (yaw) e inclina (pitch, 0 a 1)
+const cam3p={yaw:-Math.PI/2,pitch:.4};
+const travado=()=>document.pointerLockElement===cv;
+function travar(){if(!em3d()||travado()||estado!=='jogo'||!tela.hidden)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function direcaoDe(h){
   if(h.remoto)return[h.entrada?.mx||0,h.entrada?.my||0];
-  let mx=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+joy.x;
-  let my=(teclas.KeyS||teclas.ArrowDown?1:0)-(teclas.KeyW||teclas.ArrowUp?1:0)+joy.y;
+  const lado=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+joy.x;
+  const frente=(teclas.KeyW||teclas.ArrowUp?1:0)-(teclas.KeyS||teclas.ArrowDown?1:0)-joy.y;
+  // W anda para onde a câmera olha; A e D andam de lado
+  const a=em3d()?cam3p.yaw:-Math.PI/2,c=Math.cos(a),s_=Math.sin(a);
+  let mx=c*frente-s_*lado,my=s_*frente+c*lado;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
   return[mx,my];
 }
@@ -587,7 +600,7 @@ function mostrar(html){tela.className=estado==='menu'?'fora':'';tela.innerHTML=T
 let semPausa=false;
 const rodando=()=>estado==='jogo'||semPausa&&estado==='pausa';
 function pausaDeMenu(){estado='pausa';semPausa=emGrupo()&&coop.papel==='anfitriao';for(const k in teclas)teclas[k]=false}
-function jogar(){semPausa=false;mouseAtaca=false;dica=performance.now()+12000;ajustarControles();tela.hidden=true;estado='jogo';document.activeElement.blur();for(const k in teclas)teclas[k]=false}
+function jogar(){semPausa=false;mouseAtaca=false;dica=performance.now()+12000;ajustarControles();tela.hidden=true;estado='jogo';document.activeElement.blur();for(const k in teclas)teclas[k]=false;travar()}
 const clicar=(sel,fn)=>tela.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b.dataset));
 // Por enquanto só a Expedição aparece. Os outros modos continuam no código: troque para false para trazê-los de volta.
 let SO_EXPEDICAO=true;
@@ -704,6 +717,10 @@ function fim(venceu){
 let antes=0;
 function loop(t){
   const dt=Math.min(.033,(t-antes)/1000||0);antes=t;
+  // a mira é o centro da tela; com tela aberta o mouse fica solto
+  if(em3d()&&p&&(estado==='jogo'||rodando())&&corrida.expedicao){if(estado==='jogo'&&tela.hidden)mira=R3D.miraCentro()}
+  if(travado()&&(estado!=='jogo'||!tela.hidden))document.exitPointerLock();
+  document.body.classList.toggle('pedeMouse',em3d()&&estado==='jogo'&&tela.hidden&&!travado()&&!!corrida.expedicao);
   if(emGrupo())coop.herois[0].mira=mira;
   atacarSegurando(t);
   rede(dt);
