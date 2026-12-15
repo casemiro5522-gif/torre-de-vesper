@@ -10,12 +10,12 @@ function retratoUI(){
 }
 
 function menu(){
-  estado='menu';if(coop.papel)sairSala();EXP.sair();corrida={feitos:[]};
+  estado='menu';if(coop.papel)sairSala();EXP.sair();corrida={feitos:[]};fichaPartida=null;
   const outros=!SO_EXPEDICAO,s=EXP.ler(),sub=outros&&lerSubida(),cls=CLASSES[arsenal.classe];
   const nivel=arsenal.classes[arsenal.classe]?.nivel;
   const botao=(id,ic,texto,cl='')=>`<button id="${id}" class="${cl}">${icUI(ic)}<span>${texto}</span></button>`;
   const atalhos=[['con','trophy','Conquistas'],['rec','crown','Recordes'],['ars','knapsack','Inventário'],
-    ...(arsenal.classe!=='espadachim'?[['arv','skills',`Árvore (${pontosLivres(arsenal.classe)})`]]:[]),
+    ...(arsenal.classe!=='espadachim'?[['arv','skills','Árvore']]:[]),
     ['mem','spell-book',`Memórias (${arsenal.memorias})`],['fab','anvil','Fabricação']];
   mostrar(`<div class="esq">${logoUI()}
     <nav class="menu">

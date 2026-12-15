@@ -33,7 +33,7 @@ const HUD=(()=>{
     <div class="chefe" data-e="chefe"><div class="cn" data-e="chefeN"></div><div class="barra"><i data-e="chefeV"></i><span data-e="chefeF"></span></div><div class="fr" data-e="chefeW"></div></div>
     <div class="direita">
       <button class="quadro mapa" data-h="mapa"><span class="titulo-m">${ic('dungeon-gate')}<span data-e="local"></span></span><span class="andar" data-e="andar"></span><canvas data-e="mini" width="240" height="160"></canvas></button>
-      <div class="lados">${lado('inv','I','knapsack','Inventário')}${lado('equip','','breastplate','Equipamento')}${lado('habs','','skills','Habilidades')}${lado('pausa',toque?'':'P','pause-button','Pausa')}</div>
+      <div class="lados">${lado('inv','I','knapsack','Inventário')}${lado('equip','','breastplate','Equipamento')}${lado('habs','T','skills','Habilidades').replace('</button>','<i class="pontos" data-e="pontos"></i></button>')}${lado('pausa',toque?'':'P','pause-button','Pausa')}</div>
     </div>
     <div class="quadro objetivo">${ic('scroll-quill')}<div><b>Objetivo</b><div data-e="obj"></div><small data-e="achados"></small></div></div>
     <div class="dica" data-e="dica"></div><div class="sala" data-e="sala"></div>
@@ -52,7 +52,7 @@ const HUD=(()=>{
     const AB={
       inv:()=>{pausaDeMenu();telaInventario(jogar)},
       equip:()=>{pausaDeMenu();telaInventario(jogar)},
-      habs:telaHabilidades,pausa:pausar,mapa:()=>EXP.alternarMapa()
+      habs:()=>arvoreNaPartida(p)?telaArvorePartida():telaHabilidades(),pausa:pausar,mapa:()=>EXP.alternarMapa()
     };
     raiz.querySelectorAll('[data-h]').forEach(b=>aperta(b,()=>AB[b.dataset.h]()));
     aperta(el.grande,()=>EXP.alternarMapa());
@@ -94,6 +94,7 @@ const HUD=(()=>{
     if(c){const [f,cor]=RECURSO[p.classe]();largura('rec',f);texto('recT',`${Math.round(f*100)} / 100`);por('rec',guardado.get('rec'),()=>{});if(el.rec.dataset.cor!==cor){el.rec.dataset.cor=cor;el.rec.style.background=cor}}
     else{const f=1-(p.cdArte||0)/(p.arteCd||5);largura('rec',f);texto('recT',p.cdArte>0?`Arte em ${p.cdArte.toFixed(1)}s`:'Arte pronta')}
     largura('xp',p.xp/(p.nivel*40));
+    {const n=arvoreNaPartida(p)?Math.max(0,pontosPartida(p)):0;texto('pontos',n?'+'+n:'');el.pontos.classList.toggle('tem',n>0)}
     texto('estado',[p.escudo>0?`Escudo ${Math.ceil(p.escudo)}`:'',arsenal.titulo||'',corrida.asc?'Ascensão '+['','I','II','III','IV','V'][corrida.asc]:''].filter(Boolean).join(' · '));
 
     if(c){['arte','hab2','hab3','supr'].forEach((a,i)=>habilidade(a,i<3?p.slots?.[i]:p.sup,CD_SLOT[i]))}

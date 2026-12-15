@@ -190,13 +190,15 @@ const EXP=(()=>{
   const chaveBau=q=>q.tipo+':'+Math.round(q.x)+','+Math.round(q.y);
   const anotar=()=>{if(corrida.grupo)return;const s=ler();if(!s)return;s.abertos=corrida.abertos;s.enigma=corrida.enigmaFeito;s.perda=corrida.perda;s.corrida.baus=corrida.baus;try{localStorage.setItem(CHAVE_SAVE,JSON.stringify(s))}catch(e){}};
   function iniciar(semente=Math.floor(Math.random()*1e9),nivel=1){
-    apagar();modo='torre';p=construir();
+    apagar();modo='torre';novaFichaPartida(arsenal.classe);p=construir();p.arvRun=!!fichaPartida;
     corrida={feitos:[],tempo:0,semente,luta:null,expedicao:true,baus:0,dif:arsenal.dif,gerador:2};andar=nivel;
     entrarAndar();
   }
   // online: o anfitrião começa uma expedição nova com o grupo
   function iniciarGrupo(remotos){
-    modo='torre';p=construir();p.rastro=[];coop.herois=[p,...remotos];
+    modo='torre';novaFichaPartida(arsenal.classe);p=construir();p.arvRun=!!fichaPartida;p.rastro=[];
+    for(const h of remotos)h.arvRun=!!(h.classe&&ARVORES[h.classe]);
+    coop.herois=[p,...remotos];
     corrida={feitos:[],tempo:0,semente:Math.floor(Math.random()*1e9),luta:null,expedicao:true,grupo:true,baus:0,dif:arsenal.dif,abertos:[],enigmaFeito:false,perda:0,gerador:2};andar=1;
     entrarAndar();
   }
@@ -207,6 +209,8 @@ const EXP=(()=>{
     const s=ler();if(!s)return menu();
     modo='torre';p=s.p;andar=s.andar;corrida={feitos:[],luta:null,expedicao:true,...s.corrida};
     arsenal.classe=p.classe||'espadachim';if(RACAS[p.raca])arsenal.raca=p.raca;
+    // partida salva com a árvore da partida continua com ela; saves antigos seguem com a árvore permanente
+    fichaPartida=p.arvRun&&p.classe&&ARVORES[p.classe]?{cls:p.classe,arv:{...p.arv},barra:[0,1,2].map(i=>p.slots?.[i]||null),sup:p.sup||null,nivel:arsenal.classes[p.classe]?.nivel||1,resets:0}:null;
     const feito={abertos:s.abertos||[],enigmaFeito:s.enigma,perda:s.perda||0};
     // equipamento trocado no menu depois de salvar passa a valer
     const agora=arsenal.equip;arsenal.equip=s.equip;mudarEquip(()=>arsenal.equip=agora);

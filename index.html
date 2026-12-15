@@ -325,6 +325,10 @@ addEventListener('keydown',e=>{
     if(estado==='jogo'){pausaDeMenu();telaInventario(jogar)}else if(estado==='pausa')jogar();
     return;
   }
+  if(e.code==='KeyT'&&!e.repeat&&typeof arvoreNaPartida==='function'&&arvoreNaPartida(p)){
+    if(estado==='jogo'){telaArvorePartida();return}
+    if(estado==='pausa'&&tela.querySelector('.arvore [data-no]')){jogar();return}
+  }
   if(estado==='bau'&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();EXP.pular();return}
   if(estado!=='jogo')return;
   teclas[e.code]=true;

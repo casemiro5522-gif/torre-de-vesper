@@ -51,6 +51,10 @@ body.jogando #tela{position:fixed;inset:0;z-index:4;border-radius:0}
 #hud .lado .bola{width:3.6em;height:3.6em;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#3c3150,#15101f);border:2px solid var(--bronze);box-shadow:0 0 0 2px #0c0910}
 .lado .bola svg{font-size:2.2em;color:#f0dfae}
 .lado em{font-family:Cinzel,serif;font-size:.8em}
+#hud .lado .pontos{display:none;position:absolute;top:-.2em;right:.9em;min-width:1.7em;padding:.1em .35em;border-radius:1em;background:#ffd166;color:#1a1208;font:700 .8em/1.2 Cinzel,serif;font-style:normal;border:2px solid #0c0910}
+#hud .lado .pontos.tem{display:block}
+@media (prefers-reduced-motion:no-preference){#hud .lado .pontos.tem{animation:pontoPulsa 1.6s ease-in-out infinite}}
+@keyframes pontoPulsa{50%{transform:scale(1.12)}}
 #hud .lado:hover .bola{border-color:#ffdf8a;box-shadow:0 0 14px rgba(255,180,60,.5)}
 #hud kbd{position:absolute;left:-.35em;top:-.35em;min-width:1.5em;padding:0 .3em;font:700 .75em Alegreya,sans-serif;background:#17121e;border:1px solid var(--bronze);border-radius:3px;z-index:1}
 #hud .lado kbd{left:.9em}

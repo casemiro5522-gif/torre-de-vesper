@@ -65,7 +65,7 @@ function darXp(e){
   const lista=todos();
   for(const h of lista){
     usar(h);h.xp+=e.xp*(h.mXp||1);
-    while(h.xp>=h.nivel*40){h.xp-=h.nivel*40;h.nivel++;h.max+=8;if(h.hp>0)h.hp=Math.min(h.max,h.hp+30);h.dano+=2;texto(h.x,h.y-30,'NÍVEL '+h.nivel,'#f2a65a');bip(660,.25,'triangle')}
+    while(h.xp>=h.nivel*40){h.xp-=h.nivel*40;h.nivel++;h.max+=8;if(h.hp>0)h.hp=Math.min(h.max,h.hp+30);h.dano+=2;texto(h.x,h.y-30,'NÍVEL '+h.nivel,'#f2a65a');if(arvoreNaPartida(h))texto(h.x,h.y-50,'+1 PONTO DE HABILIDADE (T)','#ffd166');bip(660,.25,'triangle')}
     if(h.remoto)h.xpClasse=(h.xpClasse||0)+(e.xp||0);else ganharXpClasse(e.xp*(h.mXp||1));
     if(temClasse())aoDerrotar();
   }
@@ -83,7 +83,8 @@ const CAMPOS={max:[40,900],dano:[5,200],vel:[120,400],arteCd:[1,8],alcance:[40,1
 // só os ids do que está vestido, para os outros jogadores verem a sua roupa
 const pecasVisiveis=()=>{const o={};for(const k of ESPACOS_CORPO){const id=arsenal.equip[k];if(ITENS[id])o[k]=id}return o};
 function meuHeroi(){
-  const h=vestirClasse(prepararMasmorra(novoHeroi()));
+  const guardada=fichaPartida;novaFichaPartida(arsenal.classe);let h;
+  try{h=vestirClasse(prepararMasmorra(novoHeroi()))}finally{fichaPartida=guardada}
   const st={};for(const k in CAMPOS)st[k]=h[k]||0;
   return{arv:h.arv||null,barra:h.slots||null,sup:h.sup||null,perm:{dano:h.perm.dano,vida:h.perm.vida},cls:h.classe||'espadachim',nv:h.classe?arsenal.classes[h.classe].nivel:1,st,el:h.el||null,eqv:pecasVisiveis(),rc:arsenal.raca,hab:h.hab?{id:h.hab.id,cd:h.hab.cd}:null};
 }
@@ -111,6 +112,8 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
     h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,MW),y:num(d.m[1],0,MH)}:null;
     if(corrida.exp&&typeof d.x==='number'&&typeof d.y==='number'&&!(h.esq>0)&&h.hp>0&&Math.hypot(d.x-h.x,d.y-h.y)<260){h.x=num(d.x,0,MW);h.y=num(d.y,0,MH);if(!h.mira&&typeof d.dr==='number')h.dir=d.dr}
     if(Array.isArray(d.cp)){h.compra=h.compra||[d.cp[0]|0,d.cp[1]|0];const np=Math.max(0,(d.cp[0]|0)-h.compra[0]),na=Math.max(0,(d.cp[1]|0)-h.compra[1]);if(np+na<=5){h.pocoes+=np;h.dano+=na*4}h.compra=[d.cp[0]|0,d.cp[1]|0]}
+    if(Array.isArray(d.ar)){h.arFeito=Math.min(h.arFeito||0,d.ar.length);for(let i=h.arFeito;i<d.ar.length;i++)if(typeof d.ar[i]==='string')aprenderPartida(h,d.ar[i]);h.arFeito=d.ar.length}
+    if(Array.isArray(d.br)&&d.br[2]!==h.brVisto){h.brVisto=d.br[2];if(typeof d.br[0]==='string')trocarTeclaPartida(h,d.br[0],d.br[1]|0)}
     const a=Array.isArray(d.a)?d.a:[];
     if(!h.cont){h.cont=ACOES.map((_,i)=>a[i]|0);continue}
     ACOES.forEach((n,i)=>{
@@ -125,7 +128,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
 const R=Math.round;
 function fotoHeroi(h){
   const o={eqv:h.remoto?h.eqv||{}:pecasVisiveis(),raca:h.remoto?h.raca:arsenal.raca,v:R((h.vel||200)*(h.lento>0?.55:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
-    slots:h.slots||null,sup:h.sup||null,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
+    slots:h.slots||null,sup:h.sup||null,arv:h.arvRun?h.arv:null,arvRun:h.arvRun?1:0,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
     cdArte:+(h.cdArte||0).toFixed(1),cdEsp:+(h.cdEsp||0).toFixed(1),cdHab:R(h.cdHab||0),calor:R(h.calor||0),superq:h.superq>0?1:0,foco:R(h.foco||0),almas:R(h.almas||0),temHab:h.hab?1:0,nvc:h.remoto?h.nvClasse:h.classe?arsenal.classes[h.classe].nivel:1,
     s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1)};
   return o;
@@ -266,7 +269,7 @@ function mandarComandos(){
   const t=teclas;
   let mx=(t.KeyD||t.ArrowRight?1:0)-(t.KeyA||t.ArrowLeft?1:0)+joy.x,my=(t.KeyS||t.ArrowDown?1:0)-(t.KeyW||t.ArrowUp?1:0)+joy.y;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
-  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,cp:meu.cp,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
+  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,cp:meu.cp,ar:meu.ar||[],br:meu.br||null,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
 }
 function acaoConvidado(n){const i=ACOES.indexOf(n);if(i<0)return;meu.a[i]++;mandarComandos()}
 
@@ -352,7 +355,7 @@ async function criarSala(){
 function comecarGrupo(lista){
   coop.vitorias=[];coop.opcoes=0;coop.saques=[];coop.nSaque=0;
   // o grupo joga a Expedição; o modo antigo da torre só volta se SO_EXPEDICAO for desligado
-  if(SO_EXPEDICAO){EXP.iniciarGrupo(lista.map(q=>criarRemoto(q.peer,q.presence.d)));transmitir();return}
+  if(SO_EXPEDICAO){EXP.iniciarGrupo(lista.map(q=>{const h=criarRemoto(q.peer,q.presence.d);h.arFeito=(q.presence?.c?.ar||[]).length;h.brVisto=q.presence?.c?.br?.[2];return h}));transmitir();return}
   modo='torre';p=prepararMasmorra(novoHeroi());vestirClasse(p);p.rastro=[];
   coop.herois=[p,...lista.map(q=>criarRemoto(q.peer,q.presence.d))];
   corrida={feitos:[],masmorra:true,asc:arsenal.ascEscolhida||0,semente:Math.floor(Math.random()*1e9),tempo:0,forte:0,diario:false,dif:arsenal.dif,grupo:true};

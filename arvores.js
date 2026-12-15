@@ -32,7 +32,14 @@ for(const [cls,ramos] of Object.entries(ARVORES))Object.entries(ramos).forEach((
 
 const n=id=>p?.arv?.[id]||0;
 const custoGrau=id=>id===PRIMEIRA[NOS[id].cls]?0:CUSTO[NOS[id].tipo];
+// árvore da partida: cada expedição nova começa só com a primeira habilidade
+let fichaPartida=null;
+function novaFichaPartida(cls){
+  fichaPartida=ARVORES[cls]&&PRIMEIRA[cls]?{cls,arv:{[PRIMEIRA[cls]]:1},barra:[PRIMEIRA[cls],null,null],sup:null,nivel:arsenal.classes[cls]?.nivel||1,resets:0}:null;
+  return fichaPartida;
+}
 function fichaArvore(cls){
+  if(fichaPartida&&fichaPartida.cls===cls)return fichaPartida;
   const f=arsenal.classes[cls];
   if(!f.arv){
     f.arv={};f.barra=[PRIMEIRA[cls],null,null];f.sup=null;f.resets=0;
@@ -329,20 +336,98 @@ function telaArvore(cls=arsenal.classe,voltar=menu){
   if(!noEscolhido||NOS[noEscolhido].cls!==cls)noEscolhido=PRIMEIRA[cls];
   const no=NOS[noEscolhido],g_=f.arv[no.id]||0,motivo=motivoBloqueio(cls,no.id),custo=custoGrau(no.id),TIPO={A:'Ativa',P:'Passiva',M:'Melhoria',E:'Especialização',S:'Suprema'};
   const tecla=id=>f.sup===id?'R':f.barra.indexOf(id)>=0?f.barra.indexOf(id)+1:'';
+  const linhaMax=NIVEIS_LINHA.filter(q=>f.nivel>=q).length;
   mostrar(`<h2>Árvore do ${c.nome}</h2>
-  <p>Nível ${f.nivel} • <b style="color:${c.cor}">${livres} ponto${livres===1?'':'s'}</b> livre${livres===1?'':'s'}</p>
+  <p>As habilidades agora são aprendidas durante a expedição: cada nível da partida dá 1 ponto (tecla T).<br>Nível ${f.nivel} da classe: libera as linhas 1 a ${linhaMax} da árvore. A próxima linha abre no nível ${NIVEIS_LINHA[linhaMax]||'—'} da classe.</p>
   <div class="arvore">${Object.entries(ARVORES[cls]).map(([ramo,l])=>`<div class="ramo"><h3>${ramo}</h3>${l.map(([id,tipo,max,nome],i)=>{
     const g=f.arv[id]||0,m=motivoBloqueio(cls,id),est=g?'tem':m&&m!=='Faltam pontos'?'preso':'livre';
-    return `<button class="no ${est} t${tipo} ${id===no.id?'sel':''}" data-no="${id}"><b>${nome}</b><small>Nv ${NIVEIS_LINHA[i]} • ${max>1?`${g}/${max}`:g?'✓':TIPO[tipo]}${tecla(id)?` • tecla ${tecla(id)}`:''}</small></button>`}).join('')}</div>`).join('')}</div>
+    const aberta=f.nivel>=NIVEIS_LINHA[i];
+    return `<button class="no ${aberta?'livre':'preso'} t${tipo} ${id===no.id?'sel':''}" data-no="${id}"><b>${nome}</b><small>Classe Nv ${NIVEIS_LINHA[i]} • partida Nv ${NIVEIS_PARTIDA[i]} • ${max>1?`até ${max} graus`:TIPO[tipo]}</small></button>`}).join('')}</div>`).join('')}</div>
   <div class="detalhe"><b>${no.nome}</b> <small>${TIPO[no.tipo]}${custo?` • ${custo} ponto${custo===1?'':'s'}${no.max>1?' por grau':''}`:' • grátis'}</small><p>${no.desc}</p>
-  <div class="linha">${g_<no.max?`<button class="principal" id="comprar" ${motivo?'disabled':''}>${motivo||(g_?'Subir grau':'Aprender')}</button>`:''}
-  ${g_&&no.tipo==='A'?[0,1,2].map(i=>`<button data-tecla="${i}" class="${f.barra[i]===no.id?'principal':''}">Tecla ${i+1}</button>`).join(''):''}</div></div>
-  <div class="linha"><button id="v">Voltar</button><button id="red">Redefinir (${custoRedefinir(cls)?custoRedefinir(cls)+' de ouro':'grátis'})</button></div>`);
+  <p><small>${f.nivel>=NIVEIS_LINHA[no.linha]?'Liberada: pode ser aprendida na expedição a partir do nível '+NIVEIS_PARTIDA[no.linha]+' da partida.':'Exige nível '+NIVEIS_LINHA[no.linha]+' da classe.'}</small></p></div>
+  <div class="linha"><button class="principal" id="v">Voltar</button></div>`);
   const manter=fn=>d=>{const t=tela.scrollTop,x=tela.querySelector('.arvore').scrollLeft;fn(d);telaArvore(cls,voltar);tela.scrollTop=t;tela.querySelector('.arvore').scrollLeft=x};
   clicar('[data-no]',manter(d=>noEscolhido=d.no));
-  clicar('[data-tecla]',manter(d=>{const i=+d.tecla,j=f.barra.indexOf(no.id);if(j>=0)f.barra[j]=f.barra[i];f.barra[i]=no.id;gravar()}));
-  if($('comprar'))$('comprar').onclick=()=>manter(()=>comprarNo(cls,no.id))({});
-  $('red').onclick=()=>manter(()=>redefinirArvore(cls))({});
   $('v').onclick=voltar;
 }
 for(const k of ['mago','arqueiro','necromante'])fichaArvore(k);
+
+// ---------- árvore da partida: pontos pelo nível da partida ----------
+// Números iniciais (hipótese para ajustar jogando): 2 pontos no começo e 1 por nível.
+const NIVEIS_PARTIDA=[1,2,4,6,9,12,15],PONTOS_INICIO=2;
+const arvoreNaPartida=h=>!!(h&&h.classe&&ARVORES[h.classe]&&h.arvRun);
+const nvClasseDe=h=>h.remoto?(h.nvClasse||1):(h.nvc??arsenal.classes[h.classe]?.nivel??1);
+const pontosPartida=h=>PONTOS_INICIO+(h.nivel||1)-1-pontosUsados(h.arv||{});
+function bloqueioPartida(h,id){
+  const no=NOS[id];if(!no||no.cls!==h.classe)return 'Não é desta classe';
+  const arv=h.arv||{},g=arv[id]||0;
+  if(g>=no.max)return 'Completo';
+  if(nvClasseDe(h)<NIVEIS_LINHA[no.linha])return `Exige nível ${NIVEIS_LINHA[no.linha]} da classe`;
+  if((h.nivel||1)<NIVEIS_PARTIDA[no.linha])return `Exige nível ${NIVEIS_PARTIDA[no.linha]} na partida`;
+  if(no.linha>0&&!g){
+    const ramo=ARVORES[no.cls][no.ramo],anterior=ramo.slice(0,no.linha).some(([q])=>arv[q]);
+    const gastos=ramo.reduce((s,[q])=>s+(arv[q]||0)*custoGrau(q),0);
+    if(!anterior&&gastos<5)return 'Exige um nó anterior deste ramo';
+  }
+  if(no.tipo==='E'&&Object.keys(arv).some(q=>NOS[q]?.tipo==='E'&&q!==id))return 'Só uma especialização';
+  if(pontosPartida(h)<custoGrau(id))return 'Faltam pontos';
+  return '';
+}
+const modDaArvore=arv=>{const m={};for(const [nid,g] of Object.entries(arv||{}))for(const [k,v] of Object.entries(NOS[nid]?.ef||{}))m[k]=(m[k]||0)+v*g;return m};
+// aprende um nó no herói em jogo, aplicando só o que muda (mesma conta da montagem do herói)
+function aprenderPartida(h,id){
+  if(!arvoreNaPartida(h)||bloqueioPartida(h,id))return false;
+  const proprio=h===p&&!!fichaPartida&&!h.remoto,montado0=proprio?EXP.construir():null;
+  const no=NOS[id],a=h.novo?modDaArvore(h.arv):null,leves0=h.arv?.leves||0;
+  h.arv={...(h.arv||{}),[id]:(h.arv?.[id]||0)+1};
+  h.slots=[0,1,2].map(i=>h.slots?.[i]||null);
+  if(no.tipo==='A'&&!h.slots.includes(id)){const i=h.slots.indexOf(null);if(i>=0)h.slots[i]=id}
+  if(no.tipo==='S')h.sup=id;
+  if(h.novo){
+    const b=modDaArvore(h.arv),d=k=>(b[k]||0)-(a[k]||0);
+    h.mod=b;h.vel*=(1+(b.vel||0))/(1+(a.vel||0));
+    // a % de vida vale sobre a vida de base, não sobre a ganha nos níveis (como na montagem do herói)
+    const antes=h.max;
+    if(proprio){fichaPartida.arv=h.arv;h.max+=EXP.construir().max-montado0.max}
+    else{const base=(h.max-8*((h.nivel||1)-1))/(1+(a.vida||0));h.max=Math.round(h.max+base*((b.vida||0)-(a.vida||0)))}
+    if(h.hp>0)h.hp=Math.min(h.max,h.hp+Math.max(0,h.max-antes));
+    h.reducao=(h.reducao||0)+d('def');h.ritmo=(h.ritmo||0)+d('ritmo');h.crit=(h.crit||0)+d('crit');h.roubo=(h.roubo||0)+d('roubo');
+  }else{const l=h.arv.leves||0;if(l!==leves0)h.vel*=(1+.06*l)/(1+.06*leves0)}
+  if(h===p&&fichaPartida){fichaPartida.arv=h.arv;fichaPartida.barra=[...h.slots];fichaPartida.sup=h.sup}
+  return true;
+}
+function trocarTeclaPartida(h,id,i){
+  if(!arvoreNaPartida(h)||!h.arv?.[id]||NOS[id]?.tipo!=='A'||!(i>=0&&i<3))return;
+  h.slots=[0,1,2].map(k=>h.slots?.[k]||null);const j=h.slots.indexOf(id);if(j>=0)h.slots[j]=h.slots[i];h.slots[i]=id;
+  if(h===p&&fichaPartida)fichaPartida.barra=[...h.slots];
+}
+// convidado: o pedido vai para o anfitrião, que é quem manda no herói
+const convidadoArvore=()=>coop.papel==='convidado';
+function pedirAprender(id){if(convidadoArvore()){meu.ar=(meu.ar||[]).concat(id);return true}return aprenderPartida(p,id)}
+function pedirTecla(id,i){if(convidadoArvore()){meu.br=[id,i,(meu.br?.[2]||0)+1];return}trocarTeclaPartida(p,id,i)}
+
+let noPartida=null;
+function telaArvorePartida(){
+  if(!arvoreNaPartida(p))return;
+  if(estado==='jogo')pausaDeMenu();
+  const cls=p.classe,c=CLASSES[cls],livres=pontosPartida(p),TIPO={A:'Ativa',P:'Passiva',M:'Melhoria',E:'Especialização',S:'Suprema'};
+  if(!noPartida||NOS[noPartida]?.cls!==cls)noPartida=PRIMEIRA[cls];
+  const no=NOS[noPartida],g_=p.arv?.[no.id]||0,motivo=bloqueioPartida(p,no.id),custo=custoGrau(no.id);
+  const tecla=id=>p.sup===id?'R':(p.slots||[]).indexOf(id)>=0?(p.slots.indexOf(id)+1):'';
+  const prox=(p.nivel||1)*40-(p.xp||0);
+  mostrar(`<h2>Habilidades da partida</h2>
+  <p>${c.nome} • nível ${p.nivel} da partida • <b style="color:${c.cor}">${livres} ponto${livres===1?'':'s'}</b> para gastar • próximo nível em ${Math.max(0,Math.ceil(prox))} de experiência${emGrupo()?' • a partida continua para o grupo':''}</p>
+  <div class="arvore">${Object.entries(ARVORES[cls]).map(([ramo,l])=>`<div class="ramo"><h3>${ramo}</h3>${l.map(([id,tipo,max],i)=>{
+    const g=p.arv?.[id]||0,m=bloqueioPartida(p,id),est=g?'tem':m&&m!=='Faltam pontos'?'preso':'livre';
+    return `<button class="no ${est} t${tipo} ${id===no.id?'sel':''}" data-no="${id}"><b>${NOS[id].nome}</b><small>Nv ${NIVEIS_PARTIDA[i]} • ${max>1?`${g}/${max}`:g?'✓':TIPO[tipo]}${tecla(id)?` • tecla ${tecla(id)}`:''}</small></button>`}).join('')}</div>`).join('')}</div>
+  <div class="detalhe"><b>${no.nome}</b> <small>${TIPO[no.tipo]}${custo?` • ${custo} ponto${custo===1?'':'s'}${no.max>1?' por grau':''}`:' • grátis'}</small><p>${no.desc}</p>
+  <div class="linha">${g_<no.max?`<button class="principal" id="comprar" ${motivo?'disabled':''}>${motivo||(g_?'Subir grau':'Aprender')}</button>`:''}
+  ${g_&&no.tipo==='A'?[0,1,2].map(i=>`<button data-tecla="${i}" class="${(p.slots||[])[i]===no.id?'principal':''}">Tecla ${i+1}</button>`).join(''):''}</div></div>
+  <div class="linha"><button id="v">Voltar ao jogo (T)</button></div>`);
+  const manter=fn=>d=>{const t=tela.scrollTop,x=tela.querySelector('.arvore').scrollLeft;fn(d);telaArvorePartida();tela.scrollTop=t;tela.querySelector('.arvore').scrollLeft=x};
+  clicar('[data-no]',manter(d=>noPartida=d.no));
+  clicar('[data-tecla]',d=>{manter(q=>pedirTecla(no.id,+q.tecla))(d);depoisDoAnfitriao()});
+  const depoisDoAnfitriao=()=>{if(convidadoArvore())setTimeout(()=>{if(estado==='pausa'&&tela.querySelector('.arvore [data-no]'))manter(()=>{})({})},300)};
+  if($('comprar'))$('comprar').onclick=()=>{manter(()=>{if(pedirAprender(no.id))bip(780,.2,'triangle',.06)})({});depoisDoAnfitriao()};
+  $('v').onclick=jogar;
+}
