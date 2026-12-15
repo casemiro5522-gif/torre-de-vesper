@@ -148,3 +148,8 @@ body.toque #hud .dica{bottom:190px}
   body.toque #hud #stick{bottom:12px}
   body.toque #hud .dica{bottom:64px}
 }
+
+/* prêmio do baú em grupo: aparece sem pausar */
+#hud .aviso-hud{position:absolute;left:50%;top:22%;transform:translate(-50%,-8px);max-width:min(36em,90vw);padding:.6em 1em;text-align:center;font-weight:700;background:rgba(16,12,24,.92);border:2px solid var(--bronze);border-radius:4px;opacity:0;transition:opacity .3s,transform .3s}
+#hud .aviso-hud.ver{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){#hud .aviso-hud{transition:none}}

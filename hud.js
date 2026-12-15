@@ -41,6 +41,7 @@ const HUD=(()=>{
     <button class="golpe" data-e="golpe">${ic('broadsword')}<em>Atacar</em></button>
     <button class="esquiva" data-a="esquiva" data-e="esq">${ic('sprint')}<em>Esquiva</em><u data-e="c_esquiva"></u></button>
     <div class="quadro legenda"><span>Clique</span><i>Atacar</i><span>Botão direito</span><i data-e="leg"></i><span>Shift</span><i>Esquivar</i><span>WASD</span><i>Mover</i></div>
+    <div class="aviso-hud" data-e="aviso"></div>
     <div class="grande" data-e="grande"><canvas data-e="tudo" width="720" height="560"></canvas><p>${toque?'Toque':'Clique'} para fechar</p></div>`;
     const palco=$('palco');palco.insertBefore(raiz,tela);
     raiz.querySelectorAll('[data-e]').forEach(e=>el[e.dataset.e]=e);
@@ -140,5 +141,7 @@ const HUD=(()=>{
     if(!cheio||!p)return;
     dados();mapas();
   }
-  return{quadro};
+  let tAviso=0;
+  function aviso(txt,cor){if(!raiz)return;el.aviso.textContent=txt;el.aviso.style.borderColor=cor||'';el.aviso.classList.add('ver');clearTimeout(tAviso);tAviso=setTimeout(()=>el.aviso.classList.remove('ver'),4500)}
+  return{quadro,aviso};
 })();

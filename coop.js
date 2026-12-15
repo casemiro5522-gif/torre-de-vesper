@@ -16,7 +16,7 @@ const fatorDano=()=>dif().dano*(1+.06*(jogadores()-1));
 const maisMonstros=n=>Math.round(n*(1+.4*(jogadores()-1)));
 
 // ---------- heróis em campo ----------
-const coop={papel:null,sala:null,herois:[],sair:[],ultimo:0,vitorias:[],recibo:{}};
+const coop={papel:null,sala:null,herois:[],sair:[],ultimo:0,vitorias:[],recibo:{},saques:[],nSaque:0};
 const emGrupo=()=>coop.papel==='anfitriao'&&coop.herois.length>0;
 const todos=()=>emGrupo()?coop.herois:[p];
 const vivosH=()=>todos().filter(h=>h&&h.hp>0);
@@ -105,6 +105,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
     if(!d)continue;
     h.entrada={mx:num(d.mx,-1,1),my:num(d.my,-1,1)};
     h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,MW),y:num(d.m[1],0,MH)}:null;
+    if(corrida.exp&&typeof d.x==='number'&&typeof d.y==='number'&&!(h.esq>0)&&h.hp>0&&Math.hypot(d.x-h.x,d.y-h.y)<260){h.x=num(d.x,0,MW);h.y=num(d.y,0,MH);if(!h.mira&&typeof d.dr==='number')h.dir=d.dr}
     const a=Array.isArray(d.a)?d.a:[];
     if(!h.cont){h.cont=ACOES.map((_,i)=>a[i]|0);continue}
     ACOES.forEach((n,i)=>{
@@ -118,7 +119,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
 // ---------- fotografia da partida ----------
 const R=Math.round;
 function fotoHeroi(h){
-  const o={x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
+  const o={v:R((h.vel||200)*(h.lento>0?.55:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
     slots:h.slots||null,sup:h.sup||null,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
     cdArte:+(h.cdArte||0).toFixed(1),cdEsp:+(h.cdEsp||0).toFixed(1),cdHab:R(h.cdHab||0),calor:R(h.calor||0),superq:h.superq>0?1:0,foco:R(h.foco||0),almas:R(h.almas||0),temHab:h.hab?1:0,nvc:h.remoto?h.nvClasse:h.classe?arsenal.classes[h.classe].nivel:1,
     s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1)};
@@ -144,7 +145,7 @@ function foto(){
     ma:magias.slice(-18).map(m=>[m.k,R(m.x),R(m.y),R(m.r),R(m.vx||0),R(m.vy||0),m.t?+m.t.toFixed(2):0]),
     ex:explosoes.slice(-6).map(q=>[R(q.feixe?q.feixe.x:q.x),R(q.feixe?q.feixe.y:q.y),R(q.r||0),+q.v.toFixed(2),q.max,q.cor||0,q.feixe?q.dono:0]),
     tx:textos.slice(-6).map(t=>[R(t.x),R(t.y),String(t.s).slice(0,40),t.cor]),
-    vb:coop.vitorias.slice(-4),op:coop.opcoes||0,xg:c.expedicao?1:0,xp:c.exp?fotoMapa(c.exp):0};
+    vb:coop.vitorias.slice(-4),sq:coop.saques.slice(-6),op:coop.opcoes||0,xg:c.expedicao?1:0,xp:c.exp?fotoMapa(c.exp):0};
   // limite de segurança por mensagem: corta o que é só enfeite primeiro
   for(const k of ['tx','ex','ti','ma','zo','in']){
     while(JSON.stringify(f).length>14000&&f[k].length>(k==='in'?6:0))f[k].shift();
@@ -181,6 +182,23 @@ function transmitir(){
 }
 
 // ---------- convidado: redesenha a partida a partir da fotografia ----------
+let local=null,saquesVistos=null;
+// convidado: o próprio herói anda na hora, sem esperar a resposta do anfitrião
+function preverConvidado(dt){
+  if(!p||estado!=='jogo'||!corrida.exp||p.hp<=0){local=null;return}
+  if(!local)local={x:p.x,y:p.y};
+  const [mx,my]=direcaoDe({}),m=Math.hypot(mx,my);
+  local.ox=local.x;local.oy=local.y;local.x+=mx*(p.v||200)*dt;local.y+=my*(p.v||200)*dt;EXP.passo(local,14);
+  p.x=local.x;p.y=local.y;
+  if(mira)p.dir=Math.atan2(mira.y-p.y,mira.x-p.x);
+  else if(m>.15){p.dir=Math.atan2(my,mx);let alvo=null,md=(p.alcance||60)+45;for(const e of inimigos){const d=dist(p,e)-(e.r||14);if(d<md){md=d;alvo=e}}if(alvo)p.dir=Math.atan2(alvo.y-p.y,alvo.x-p.x)}
+  meu.dr=p.dir;
+}
+// convidado: cada baú aberto pelo grupo vira um sorteio próprio, para a classe dele
+function receberSaques(lista){
+  if(saquesVistos===null){saquesVistos=lista.length?lista[lista.length-1][0]:0;return}
+  for(const [n,tipo] of lista)if(n>saquesVistos&&EXP.BAUS[tipo]){saquesVistos=n;EXP.avisoPremio(tipo,EXP.premioDoBau(tipo))}
+}
 let meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null},fotoQ=0,xpRecebido=0,vitoriasVistas=null,telaConv='';
 const meuId=()=>meuPar()?.peer;
 function aplicarFoto(f){
@@ -197,7 +215,11 @@ function aplicarFoto(f){
     slots:[0,1,2].map(i=>HAB[o.slots?.[i]]?o.slots[i]:null),sup:HAB[o.sup]?o.sup:null,classe:CLASSES[o.classe]&&o.classe!=='espadachim'?o.classe:undefined}));
   p=coop.herois.find(h=>h.id===meuId())||coop.herois[0];
   if(!p)return;
-  if(corrida.exp)EXP.revelarConvidado();
+  if(corrida.exp){
+    if(local&&!p.e&&Math.hypot(p.x-local.x,p.y-local.y)<220){p.x=local.x;p.y=local.y;if(meu.dr!==undefined)p.dir=meu.dr}else local=null;
+    EXP.revelarConvidado();
+  }
+  receberSaques(f.sq||[]);
   inimigos=(f.in||[]).map(o=>{
     const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;
     if(o.b&&BOSSES[o.b])Object.assign(e,{boss:true,id:o.b,def:BOSSES[o.b],fase:clamp(o.fa|0,0,BOSSES[o.b].fases.length-1),tempo:o.te,limite:o.li,canal:o.ca?{nome:String(o.ca)}:null,fila:o.fi?[1]:[],atord:o.at?1:0,voando:o.vo?1:0,dorme:o.do?1:0,eco:!!o.ec});
@@ -238,7 +260,7 @@ function mandarComandos(){
   const t=teclas;
   let mx=(t.KeyD||t.ArrowRight?1:0)-(t.KeyA||t.ArrowLeft?1:0)+joy.x,my=(t.KeyS||t.ArrowDown?1:0)-(t.KeyW||t.ArrowUp?1:0)+joy.y;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
-  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch}});
+  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
 }
 function acaoConvidado(n){const i=ACOES.indexOf(n);if(i<0)return;meu.a[i]++;mandarComandos()}
 
@@ -256,6 +278,7 @@ function rede(dt){
     coop.visto=true;
     if(host.presence.h.on&&host.presence.f){if(host.presence.h.j.includes(meuId()))aplicarFoto(host.presence.f);else if(telaConv!=='fora'){telaConv='fora';estado='convidado';mostrar('<h2>Partida em andamento</h2><p>Ela começou sem você ou já tem 3 jogadores.</p><button id="sc">Sair</button>');$('sc').onclick=()=>{sairSala();menu()}}}
     else if(telaConv!=='sala'){telaConv='sala';estado='menu';telaEspera()}
+    preverConvidado(dt);
     if(hora)mandarComandos();
   }
 }
@@ -280,8 +303,8 @@ function atualizarEspera(){const e=$('falta');if(e)e.textContent=`Faltam ${coop.
 // ---------- salas e telas ----------
 function sairSala(){
   if(coop.papel)Rede.fechar();
-  Object.assign(coop,{papel:null,sala:null,herois:[],opcoes:0,vitorias:[],visto:false,recibo:{}});
-  meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null};fotoQ=0;xpRecebido=0;vitoriasVistas=null;telaConv='';p=null;
+  Object.assign(coop,{papel:null,sala:null,herois:[],opcoes:0,vitorias:[],visto:false,recibo:{},saques:[],nSaque:0});local=null;saquesVistos=null;
+  meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null};fotoQ=0;xpRecebido=0;vitoriasVistas=null;telaConv='';p=null;mapaConv=null;if(corrida.grupo)corrida.exp=null;
 }
 function mostrarAviso(t,msg){estado='menu';mostrar(`<h2>${t}</h2><p>${msg}</p><button class="principal" id="v">Menu</button>`);$('v').onclick=menu}
 const nomeClasse=c=>(CLASSES[c]||CLASSES.espadachim).nome;
@@ -321,7 +344,7 @@ async function criarSala(){
   const lista=$('lista');listar();
 }
 function comecarGrupo(lista){
-  coop.vitorias=[];coop.opcoes=0;
+  coop.vitorias=[];coop.opcoes=0;coop.saques=[];coop.nSaque=0;
   // o grupo joga a Expedição; o modo antigo da torre só volta se SO_EXPEDICAO for desligado
   if(SO_EXPEDICAO){EXP.iniciarGrupo(lista.map(q=>criarRemoto(q.peer,q.presence.d)));transmitir();return}
   modo='torre';p=prepararMasmorra(novoHeroi());vestirClasse(p);p.rastro=[];

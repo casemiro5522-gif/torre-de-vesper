@@ -189,7 +189,7 @@ const EXP=(()=>{
   // online: o anfitrião começa uma expedição nova com o grupo
   function iniciarGrupo(remotos){
     modo='torre';p=construir();p.rastro=[];coop.herois=[p,...remotos];
-    corrida={feitos:[],tempo:0,semente:Math.floor(Math.random()*1e9),luta:null,expedicao:true,grupo:true,baus:0,dif:arsenal.dif};andar=1;
+    corrida={feitos:[],tempo:0,semente:Math.floor(Math.random()*1e9),luta:null,expedicao:true,grupo:true,baus:0,dif:arsenal.dif,abertos:[],enigmaFeito:false,perda:0};andar=1;
     entrarAndar();
   }
   // convidado: o mesmo andar sai da mesma semente
@@ -212,7 +212,7 @@ const EXP=(()=>{
     const s=m.salas[0],q=centro(s.x+(s.w>>1),s.y+(s.h>>1));
     p.x=p.ox=q.x;p.y=p.oy=q.y;p.dir=-Math.PI/2;
     (p.servos||[]).forEach((v,i)=>{v.x=v.ox=q.x+(i-1)*30;v.y=v.oy=q.y+30});
-    if(emGrupo())coop.herois.slice(1).forEach((h,i)=>{h.x=h.ox=q.x+(i?60:-60);h.y=h.oy=q.y+20;h.rastro=[];h.inv=1;if(h.hp<=0)h.hp=Math.round(h.max*.5)});
+    if(emGrupo())coop.herois.slice(1).forEach((h,i)=>{h.x=q.x+(i?40:-40);h.y=q.y+20;h.ox=h.oy=undefined;h.rastro=[];h.inv=1;if(h.hp<=0)h.hp=Math.round(h.max*.5)});
     povoar(m);
     for(const q of m.itens)if(q.k==='bau'&&corrida.abertos.includes(chaveBau(q)))q.fora=true;
     if(corrida.enigmaFeito){m.enigma.feito=true;for(const q of m.itens){if(q.preso)q.preso=false;if(q.k==='braseiro')q.aceso=true;if(q.k==='alavanca')q.puxada=true}}
@@ -341,10 +341,10 @@ const EXP=(()=>{
       }else if(avisoPorta<=0){avisoPorta=1.6;texto(p.x,p.y-34,porta.chave==='ferro'?'Precisa da chave de ferro':'Precisa da chave do guardião','#f4ecdc');bip(120,.12)}
     }
     for(const q of m.itens){
-      const d=dist(p,q);
       if(q.fora||q.oculto)continue;
+      const grupo=emGrupo()&&q.k!=='mercador',d=grupo?perto(q):dist(p,q);
       if(q.k==='chave'&&perto(q)<p.r+24){q.fora=true;m.chaves[q.chave]++;texto(q.x,q.y-30,q.chave==='ferro'?'Chave de ferro':'Chave do guardião','#ffd166');bip(760,.25,'triangle',.07);faiscas(q.x,q.y,'#ffd166',14)}
-      else if(q.k==='bau'){if(d<p.r+30&&!q.visto){q.visto=true;if(q.preso){texto(q.x,q.y-40,'Cofre selado: resolva o enigma','#c77dff')}else if(tocarBau(q))return}else if(d>p.r+70)q.visto=false}
+      else if(q.k==='bau'){if(d<p.r+30&&!q.visto){q.visto=true;if(q.preso){texto(q.x,q.y-40,'Cofre selado: resolva o enigma','#c77dff')}else if(grupo)bauDoGrupo(q);else if(tocarBau(q))return}else if(d>p.r+70)q.visto=false}
       else if(['alavanca','placa','runa','braseiro'].includes(q.k)){
         const perto=d<p.r+(q.k==='placa'?20:24);
         if(perto&&!q.pisado){q.pisado=true;tocarEnigma(q)}else if(d>p.r+40)q.pisado=false;
@@ -391,7 +391,7 @@ const EXP=(()=>{
     const b=BAUS[tipo],itens=[],linhas=[];
     const ouro=Math.round(b.ouro*(1+(p.ouroExtra||0)+(p.saque?.25:0)));arsenal.ouro+=ouro;linhas.push(`+${ouro} ouro`);
     const mat=['fibra','fibra','minerio','eter'][Math.floor(Math.random()*4)];arsenal.mats[mat]=(arsenal.mats[mat]||0)+b.mats;linhas.push(`+${b.mats} ${MATS[mat]}`);
-    if(tipo==='comum'&&Math.random()<.5){p.pocoes++;linhas.push('+1 poção')}
+    if(tipo==='comum'&&Math.random()<.5&&coop.papel!=='convidado'){p.pocoes++;linhas.push('+1 poção')}
     if(Math.random()<b.peca+(p.saque?.15:0)){const it=sortearPeca(b.chances);if(it)itens.push(guardar(it))}
     if(tipo==='lendario'){
       const set=Object.values(ITENS).filter(i=>i.conjunto&&serve(i)&&!(i.id in arsenal.itens));
@@ -414,6 +414,18 @@ const EXP=(()=>{
       return true;
     }
     abrir(q);return true;
+  }
+  // em grupo o baú abre sem parar a partida, e cada jogador sorteia o próprio prêmio para a sua classe
+  function bauDoGrupo(q){
+    if(q.tipo==='raro'){const s=salaEm(q.x,q.y);if(s&&s.tipo!=='tesouro'&&(!s.ativada||inimigos.some(e=>Math.hypot(e.x-q.x,e.y-q.y)<430))){texto(q.x,q.y-40,'Protegido: derrote os monstros da sala','#8fd3ff');q.visto=false;return}}
+    q.fora=true;q.abriu=performance.now();corrida.baus++;corrida.abertos.push(chaveBau(q));
+    faiscas(q.x,q.y,BAUS[q.tipo].cor,30);texto(q.x,q.y-50,BAUS[q.tipo].nome+': um prêmio para cada um','#ffd166');
+    coop.saques.push([++coop.nSaque,q.tipo]);
+    avisoPremio(q.tipo,premioDoBau(q.tipo));
+  }
+  function avisoPremio(tipo,r){
+    const l=r.itens.map(({it,repetido})=>repetido?`${it.nome} (repetido)`:it.nome);
+    HUD.aviso(`${BAUS[tipo].nome}: ${[...l,...r.linhas].join(' • ')}`,r.itens.length?COR_RAR[Math.max(...r.itens.map(x=>x.it.rar))]:BAUS[tipo].cor);
   }
   let pendente=null;
   function abrir(q){
@@ -638,5 +650,7 @@ const EXP=(()=>{
       for(const s of m.salas)if(s.visitada){const a=ox+(s.x+s.w/2)*k,c=oy+(s.y+s.h/2)*k;x.strokeText(NOME[s.tipo],a,c);x.fillText(NOME[s.tipo],a,c)}}
   }
   const mapaAberto=()=>mapaGrande;
-  return{iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
+  // convidado: anda no mapa dele mesmo, com as mesmas paredes
+  const passo=(o,r)=>mover(o,r);
+  return{passo,avisoPremio,iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
 })();
