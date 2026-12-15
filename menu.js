@@ -24,8 +24,10 @@ function menu(){
       ${botao('exp','star-formation',s?'Novo jogo':'Começar a expedição',s?'':'principal')}
       ${botao('per','visored-helm','Personalização')}
       ${botao('cfg','cog','Configurações')}
+      ${botao('como','scroll-quill','Como jogar')}
       ${botao('cre','open-book','Créditos')}
     </nav>
+    <p class="versao">versão 1.0</p>
     ${outros?'':'<div class="outros"><button id="onl">Expedição online (até 3)</button></div>'}
     ${outros?'<div class="outros"><button id="mas">Nova subida</button><button id="ini">Subida clássica</button><button id="dia">Semente do dia</button><button id="for">Andares Fortalecidos</button><button id="onl">Jogar online</button><button id="ecos">Salão dos Ecos</button></div>':''}
     ${outros&&arsenal.ascMax?`<div class="outros">Ascensão: ${[0,1,2,3,4,5].slice(0,arsenal.ascMax+1).map(i=>`<button data-asc="${i}" class="${(arsenal.ascEscolhida||0)===i?'principal':''}">${i}</button>`).join('')}</div>`:''}
@@ -33,7 +35,7 @@ function menu(){
   </div>
   <aside class="dir">
     <section class="quadro"><header>${icUI('scroll-quill')}Novidades</header><img class="capa-foto" alt="" src="img/novidade.jpg">
-      <div class="corpo"><h3>Masmorras maiores</h3><p>Andares com o dobro de salas, mais rotas e passagens secretas, e um ambiente para cada faixa da torre.</p><button id="nov">Ver detalhes</button></div></section>
+      <div class="corpo"><h3>Agora em primeira pessoa</h3><p>Olhe com o mouse, veja a arma na mão e sinta cada golpe. Os monstros avisam antes de bater.</p><button id="nov">Ver detalhes</button></div></section>
     <section class="quadro"><header>${icUI('visored-helm')}Seu personagem</header>
       <div class="corpo"><div class="ficha-heroi"><div class="foto">${retratoUI()}</div>
         <div><h3>${cls.nome}</h3><p>${RACAS[arsenal.raca].nome}${nivel?` · Nível ${nivel}`:''}</p><p>Dificuldade: ${DIF[arsenal.dif]?.nome||'Normal'}</p><p>Ouro: ${arsenal.ouro}</p><p>Itens: ${Object.keys(arsenal.itens).length}</p></div></div>
@@ -50,7 +52,7 @@ function menu(){
   ligar('mas',()=>iniciarSubida());ligar('dia',()=>iniciarSubida({diario:true}));ligar('for',telaFortes);ligar('onl',()=>telaOnline());ligar('ecos',telaEcos);
   clicar('[data-asc]',d=>{arsenal.ascEscolhida=+d.asc;gravar();menu()});
   ligar('per',()=>telaPersonagem(0));ligar('det',()=>telaPersonagem(0));
-  ligar('cfg',telaConfig);ligar('cre',telaCreditos);ligar('nov',telaNovidades);ligar('rec',telaRecordes);
+  ligar('cfg',telaConfig);ligar('cre',telaCreditos);ligar('como',telaComoJogar);ligar('nov',telaNovidades);ligar('rec',telaRecordes);
   ligar('con',telaConquistas);ligar('ars',telaArsenal);ligar('arv',()=>telaArvore());ligar('mem',telaMemorias);ligar('fab',telaFabrica);
   ligar('sai',telaTitulo);
 }
@@ -96,7 +98,10 @@ function telaNovidades(){
   estado='menu';
   const item=(t,d)=>`<div class="it"><b>${t}</b><small>${d}</small></div>`;
   mostrar(`<h2>Novidades</h2><div class="cartas novidades">
-  ${item('Masmorras maiores','Cada andar tem de 22 a 28 salas, salões grandes, corredores longos, cinco caminhos extras, duas passagens secretas e armadilhas nos corredores.')}
+  ${item('Primeira pessoa','Você vê pelos olhos do herói, com a arma equipada na mão. Mouse para olhar, WASD para andar, Espaço para esquivar.')}
+  ${item('Combate com peso','Pausa no impacto, monstros empurrados e golpes inimigos com preparo visível: quando um monstro para e pisca em vermelho, recue ou esquive.')}
+  ${item('Habilidades na partida','Cada nível da partida dá 1 ponto. Aperte T e escolha o que aprender; cada expedição vira uma build diferente.')}
+  ${item('Andares mais cheios','De 15 a 19 salas por andar, com tamanhos variados, atalhos, passagens secretas e armadilhas, e menos caminhada entre as lutas.')}
   ${item('Um ambiente por faixa','Cripta nos andares 1 a 3, águas de 4 a 6, forja de lava em 7 e 9, gelo no 8 e o topo da torre no 10, cada um com a sua cor de luz.')}
   ${item('Equipamento visível','Cada peça tem forma própria no personagem: placas, cota, manto, elmos, manoplas, botas, anéis e amuleto.')}
   ${item('Inventário novo','Seu herói em 3D no centro, os 10 espaços em volta e a mochila em grade com filtros.')}
@@ -110,4 +115,20 @@ function telaCreditos(){
   estado='menu';
   mostrar(`<h2>Créditos</h2><p><b>Ícones:</b> game-icons.net, de Lorc, Delapouite e colaboradores, licença CC BY 3.0.</p><p><b>Fontes:</b> Cinzel e Alegreya Sans, licença SIL Open Font 1.1.</p><p><b>Bibliotecas:</b> three.js e PeerJS, licença MIT.</p><button class="principal" id="v">Voltar</button>`);
   ligar('v',menu);
+}
+
+// ---------- Como jogar ----------
+function telaComoJogar(){
+  mostrar(`<h2>Como jogar</h2>
+  <p>Suba os dez andares da Torre de Vésper. Em cada andar, ache a chave do guardião, abra a porta da sala dele e vença. Se cair, a expedição acaba, mas o nível da sua classe continua subindo de uma partida para a outra.</p>
+  <div class="volumes" style="text-align:left;max-width:560px">
+    <p><b>Mouse</b>: olhar (clique na tela para prender o cursor; Esc solta e abre o menu)</p>
+    <p><b>WASD</b>: andar para onde você olha</p>
+    <p><b>Clique</b>: atacar · <b>Botão direito</b>: arte da classe · <b>Espaço</b> ou <b>Shift</b>: esquivar</p>
+    <p><b>1, 2, 3</b>: habilidades · <b>R</b>: suprema · <b>H</b>: poção</p>
+    <p><b>T</b>: habilidades da partida (cada nível dá 1 ponto) · <b>I</b>: inventário · <b>M</b>: mapa · <b>F</b>: tela cheia</p>
+  </div>
+  <p>Dica: quando um monstro para e pisca em vermelho, ele vai bater. Recue ou esquive. A seta vermelha na borda da tela mostra quem está atrás de você.</p>
+  <div class="linha"><button class="principal" id="v">Voltar</button></div>`);
+  $('v').onclick=menu;
 }

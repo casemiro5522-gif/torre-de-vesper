@@ -94,6 +94,13 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       paredes.push([x,132+40,z,TS-1,80,TS-1,tom(um(PEDRA),-.6)]);
       const sul=em(i,j+1)===1&&salaDe[(j+1)*nx+i];
       const rachada=m.portas.some(q=>q.chave==='rachada'&&q.blocos.some(([a,c])=>a===i&&c===j));
+      // primeira pessoa: tochas também nas paredes sul, leste e oeste das salas, viradas para dentro
+      if(!rachada){
+        const norte=em(i,j-1)===1&&salaDe[(j-1)*nx+i],leste=em(i+1,j)===1&&salaDe[j*nx+i+1],oeste=em(i-1,j)===1&&salaDe[j*nx+i-1];
+        if(norte&&(i-norte.x)%5===3)tochas.push({x,z:z-TS/2-4,y:58,dz:-1});
+        if(leste&&(j-leste.y)%4===1)tochas.push({x:x+TS/2+4,z,y:58,dx:1,dz:0});
+        if(oeste&&(j-oeste.y)%4===1)tochas.push({x:x-TS/2-4,z,y:58,dx:-1,dz:0});
+      }
       if(frente||!sul||rachada)continue;
       const col=(i-sul.x)%5;
       // tochas e estandartes nas paredes do fundo
@@ -181,8 +188,8 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     const deParede=tochas.filter(q=>!q.braseiro);
     instancias(deParede.flatMap(q=>[[q.x,q.y-16,q.z,6,22,6,0x4a3020],[q.x,q.y-3,q.z,12,5,12,0x2c2830]]),false,false);
     instancias(deParede.flatMap(q=>[[q.x,q.y+4,q.z,10,11,10,amb.fogo[0]],[q.x+1,q.y+12,q.z,6,9,6,amb.fogo[1]],[q.x-1,q.y+19,q.z,3,6,3,amb.fogo[2]]]),true);
-    for(const q of deParede){const h=halo(amb.halo,130,.5);h.position.set(q.x,q.y+9,q.z+4);raiz.add(h);
-      const piso=halo('#ff9a40',190,.13);piso.position.set(q.x,6,q.z+40);raiz.add(piso)}
+    for(const q of deParede){const dx=q.dx||0,dz=q.dz??1,h=halo(amb.halo,130,.5);h.position.set(q.x+dx*4,q.y+9,q.z+dz*4);raiz.add(h);
+      const piso=halo('#ff9a40',190,.13);piso.position.set(q.x+dx*40,6,q.z+dz*40);raiz.add(piso)}
     for(const q of tochas)if(q.braseiro){const h=halo(amb.halo,150,.42);h.position.set(q.x,40,q.z+24);raiz.add(h)}
     for(const o of m.obstaculos){const g=grupo(),[x,z]=meio(o.i,o.j);g.position.set(x,0,z);PROP[o.k](g);raiz.add(g)}
     const portas=m.portas.map(q=>{

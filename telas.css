@@ -100,3 +100,5 @@ body.jogando #tela{background:rgba(8,5,16,.72)}
 #palco:has(#tela:not([hidden])) #hud :is(.golpe,.esquiva,#stick,.barra-hab,.lados){visibility:hidden}
 .moldura .cartas.novidades{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));width:100%;text-align:left}
 .moldura .cartas.novidades .it{padding:12px 14px;width:auto}
+
+.versao{font-size:12px;color:var(--suave,#a89fc4);opacity:.8;margin:.2em 0 0 .2em}

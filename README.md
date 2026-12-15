@@ -1,3 +1,27 @@
+# Torre de Vésper
+
+**RPG de masmorra em primeira pessoa, em voxel, direto no navegador do PC.**
+
+![Torre de Vésper](img/capa.jpg)
+
+**Jogar agora:** https://casemiro5522-gif.github.io/torre-de-vesper/
+
+Suba os dez andares da torre. Cada andar é gerado de novo a cada partida: ache a chave do guardião, abra a sala dele e vença. Escolha entre 12 classes e várias raças, aprenda habilidades a cada nível da partida, enfrente chefes com fases e jogue sozinho ou em grupo online com até 3 pessoas.
+
+## Controles
+| Tecla | Ação |
+| --- | --- |
+| Mouse | olhar (clique na tela para prender o cursor; Esc solta) |
+| WASD | andar |
+| Clique / botão direito | atacar / arte da classe |
+| Espaço ou Shift | esquivar |
+| 1, 2, 3 · R · H | habilidades · suprema · poção |
+| T · I · M · F | habilidades da partida · inventário · mapa · tela cheia |
+
+Feito com HTML5 e three.js, sem instalação. Melhor em navegador de PC com placa de vídeo.
+
+---
+
 # Stack de design para Claude Code
 
 Kit de instalação e uso de: **Astryx** (meta/astryx), **Hallmark** (nutlope/hallmark), **21st MCP** (21st-dev/magic-mcp),

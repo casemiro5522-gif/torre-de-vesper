@@ -451,7 +451,7 @@ const R3D=(()=>{
     const anda=balanco*(MENOS_MOV?0:1),bob=Math.sin(passada*.09),resp=Math.sin(t*2.2)*.03;
     // câmera nos olhos do boneco (o boneco olha para +z)
     camVM.aspect=cam.aspect;camVM.updateProjectionMatrix();camVM.position.set(0,60,-34);camVM.lookAt(0,38,100);
-    if(arco){u.outro.rotation.set(-1.3+resp,.45,-1);u.braco.rotation.set(-1.1-bate*.3,-.2,.4*bate)}
+    if(arco){const r_=[-1.5,0,1.57];u.outro.rotation.set(r_[0]+resp,r_[1],r_[2]);u.braco.rotation.set(-1.1-bate*.3,-.2,.4*bate)}
     else if(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma'){
       u.braco.rotation.set(bate?-1.75:-1.05+resp+bob*.04*anda,bate?(bate-.5)*2.6:.12,bate?-.3:.05);
       u.outro.rotation.set(duas?(bate?-1.6:-.9+resp):-.35,duas?-(bate-.5)*2:0,-.1);
@@ -482,8 +482,9 @@ const R3D=(()=>{
   // as 4 luzes de tocha passam a iluminar as tochas mais próximas
   function acenderPerto(cx,cz){
     const perto=aberto.tochas.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).sort((a,b)=>a[0]-b[0]);
-    tochas.forEach((o,i)=>{const q=perto[i]?.[1];if(q)o.luz.position.set(q.x,q.y||80,q.z+26);else o.luz.intensity=0});
-    extras.forEach((l,i)=>{const q=perto[tochas.length+i]?.[1];if(q){l.position.set(q.x,q.y||80,q.z+26);l.intensity=1.9}else l.intensity=0});
+    const em=q=>[q.x+(q.dx||0)*26,q.y||80,q.z+(q.dz??1)*26]; // a luz sai para o lado em que a tocha está virada
+    tochas.forEach((o,i)=>{const q=perto[i]?.[1];if(q)o.luz.position.set(...em(q));else o.luz.intensity=0});
+    extras.forEach((l,i)=>{const q=perto[tochas.length+i]?.[1];if(q){l.position.set(...em(q));l.intensity=1.9}else l.intensity=0});
   }
 
   // ---------- tema do andar ----------
