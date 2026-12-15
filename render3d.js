@@ -418,7 +418,7 @@ const R3D=(()=>{
   function livreCam(x,y){return corrida.exp?EXP.livre(x,y,8):(x>24&&x<W-24&&y>24&&y<H-24)}
   let camAlt=194,ultimoCam=null;
   function cameraTerceira(dt,boss,treme){
-    const a=cam3p.yaw,pt=cam3p.pitch,hx=p.x-W/2,hz=p.y-H/2,dist=CAM.dist*(boss?1.2:1),altBase=90+pt*260;
+    const a=cam3p.yaw,pt=cam3p.pitch,hx=p.x-W/2,hz=p.y-H/2,dist=CAM.dist*(boss?1.2:1),altBase=140+pt*120; // sempre acima do topo das paredes (~92)
     // parede atrás: a câmera passa por cima dela, subindo só o bastante para a linha até o herói livrar o topo (84)
     let dw=1e9;for(let k=14;k<=dist+40;k+=6)if(!livreCam(p.x-Math.cos(a)*k,p.y-Math.sin(a)*k)){dw=k;break}
     const precisa=d_=>40+52*d_/Math.max(dw-6,6);
@@ -428,7 +428,7 @@ const R3D=(()=>{
     const k_=salto?1:Math.min(1,dt*5);camD+=(d-camD)*(salto?1:d<camD?Math.min(1,dt*12):k_);camAlt+=(alt-camAlt)*(salto?1:alt>camAlt?Math.min(1,dt*12):k_);
     const tr=treme?rnd(-5,5):0;
     // olha à frente do herói; o herói fica sempre no terço de baixo da tela
-    const base=Math.atan2(camAlt-20,camD+420-pt*260),heroi=Math.atan2(camAlt-40,camD),th=Math.max(base,heroi-.23);
+    const base=Math.atan2(camAlt-20,camD+360-pt*160),heroi=Math.atan2(camAlt-40,camD),th=Math.max(base,heroi-.23);
     const cx=hx-Math.cos(a)*camD+tr,cz=hz-Math.sin(a)*camD;
     cam.position.set(cx,camAlt+tr,cz);
     cam.lookAt(cx+Math.cos(a)*Math.cos(th)*100,camAlt-Math.sin(th)*100,cz+Math.sin(a)*Math.cos(th)*100);cam.updateMatrixWorld();
@@ -533,7 +533,7 @@ const R3D=(()=>{
     if(vivo)impactos(dt);else{detritos=[];antigos=[];dano=0}
     decor.vivos.forEach((o,i)=>{o.position.y=54+Math.sin(t*2+i)*6;o.rotation.y=t*.8+i});
     const escuro=vivo&&((boss&&boss.id==='rainha'&&boss.fase===1)||(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas));
-    luzAmb.intensity=escuro?.3:.6;luzSol.intensity=escuro?.15:.4; // masmorra: a luz vem das tochas
+    luzAmb.intensity=escuro?.3:.95;luzSol.intensity=escuro?.15:.6; // masmorra: a luz vem das tochas
     tochas.forEach((o,i)=>{const f=1+Math.sin(t*11+i*2)*.15+Math.sin(t*23+i)*.08;o.fogo.scale.set(f,f*1.1,f);o.luz.intensity=(escuro?.8:2.3)*f;o.halo.material.opacity=.5*f});
     if(!aberto)for(const l of extras)l.intensity=0;
     luzHeroi.visible=vivo;
@@ -735,7 +735,16 @@ const R3D=(()=>{
         if(!e.inquebravel&&e.hp<e.max&&e.hp<1e8)vida(e.x,e.y,70,36,e.hp/e.max,'#e5586e');
         if(e.tipo==='ovo')vida(e.x,e.y+20,0,24,e.choca/5,'#c77dff',3);
         if(e.tipo==='braseiro'&&!e.aceso)diz('golpeie',e.x,e.y+38,0,12,'#c9c0e8');
-      }else if(e.hp<e.max&&!(e.nasce>0))vida(e.x,e.y,e.r*3.4+10,e.r*2,e.hp/e.max,'#e5586e');
+      }else if(!(e.nasce>0)&&(e.hp<e.max||dist(e,p)<700))vida(e.x,e.y,e.r*3.4+10,Math.max(26,e.r*2),e.hp/e.max,'#e5586e'); // monstros perto sempre com barra
+    }
+    // perigo fora da vista: seta vermelha na borda da tela para monstro perto que está atrás ou do lado
+    if(p&&corrida.expedicao)for(const e of inimigos){
+      if(e.obj||e.nasce>0||e.hp<=0)continue;const d=dist(e,p);if(d>260)continue;
+      const ang=Math.atan2(e.y-p.y,e.x-p.x)-cam3p.yaw,rel=Math.atan2(Math.sin(ang),Math.cos(ang));
+      if(Math.abs(rel)<1.2)continue;
+      const cx=VW/2,cy=VH*.62,R=Math.min(VW,VH)*.38,px_=cx+Math.sin(rel)*R,py_=cy-Math.cos(rel)*R,f=1-d/260;
+      g.save();g.translate(px_,py_);g.rotate(rel);g.globalAlpha=.35+.55*f;g.fillStyle='#e5586e';
+      g.beginPath();g.moveTo(0,-14);g.lineTo(11,6);g.lineTo(-11,6);g.closePath();g.fill();g.restore();
     }
     const eu=p,varios=coop.papel&&coop.herois.length>1;
     heroisVisiveis().forEach((h,i)=>{
