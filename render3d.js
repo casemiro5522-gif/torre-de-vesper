@@ -330,7 +330,7 @@ const R3D=(()=>{
     posicionarCamera(0,0);
     luzAmb=new T.HemisphereLight('#b4aed4','#3a2a24',1.5);cena.add(luzAmb);
     luzSol=new T.DirectionalLight('#ffe4cc',1.35);luzSol.shadow.bias=-.0008;luzSol.shadow.normalBias=1.5;
-    Object.assign(luzSol.shadow.camera,{left:-760,right:760,top:760,bottom:-760,near:100,far:2200});cena.add(luzSol,luzSol.target);
+    Object.assign(luzSol.shadow.camera,{left:-1150,right:1150,top:1150,bottom:-1150,near:100,far:2600});cena.add(luzSol,luzSol.target);
     luzHeroi=new T.PointLight('#b98cff',.9,230,0);cena.add(luzHeroi);
     chaoTex=textura(480,300);
     chao=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshLambertMaterial({map:chaoTex}));chao.rotation.x=-Math.PI/2;chao.receiveShadow=true;cena.add(chao);
@@ -368,8 +368,8 @@ const R3D=(()=>{
   function zoomIdeal(){
     if(!cheia)return 1;
     const a=cam.aspect,t=Math.tan(15*Math.PI/180)*2;
-    if(a<1.15)return clamp((cvs.clientWidth<600?430:640)/(t*a*DIST),.7,1.55); // em pé: mostra pelo menos essa largura
-    return cvs.clientHeight<500?.55:.6;
+    if(a<1.15)return clamp((cvs.clientWidth<600?600:820)/(t*a*DIST),.8,1.9); // em pé: mostra pelo menos essa largura
+    return cvs.clientHeight<500?.85:1.0;
   }
   // a câmera olha de cima e de frente; a distância faz a arena caber inteira abaixo da barra
   const ELEV=54*Math.PI/180,DIST=1262;
@@ -513,7 +513,7 @@ const R3D=(()=>{
       if(t!==ant.t){const v=Math.hypot(h.x-ant.x,h.y-ant.y)/Math.max(.001,t-ant.t);ant.anda=v>30?.15:Math.max(0,ant.anda-(t-ant.t));ant.x=h.x;ant.y=h.y;ant.t=t}
       ultimo[i]=ant;
       const passo=ant.anda>0?Math.sin(t*16):0;
-      no(o,h.x,h.y,h.montaria?14:0);virar(o,h.dir||0);o.scale.setScalar(cheia?1.25:1);
+      no(o,h.x,h.y,h.montaria?14:0);virar(o,h.dir||0);o.scale.setScalar(cheia?1.15:1);
       u.pernas[0].rotation.x=passo*.8;u.pernas[1].rotation.x=-passo*.8;
       u.corpo.position.y=Math.abs(passo)*3;u.capa.rotation.x=ant.anda>0?.5+passo*.1:.08+Math.sin(t*2)*.04;
       const bate=h.corte>0?h.corte/.16:0,resp=Math.sin(t*2.6+i)*.6;
@@ -557,7 +557,7 @@ const R3D=(()=>{
       }
       const o=pegar('mon:'+e.tipo,()=>monstro(e.tipo)),u=o.userData;
       const alto=e.pulo>0?Math.sin((1-e.pulo/.8)*Math.PI)*70:e.tipo==='vespa'||e.tipo==='livro'?10+Math.sin(t*5+e.x)*4:0;
-      no(o,e.x,e.y);o.scale.setScalar((cheia?1.2:1)*nasce*e.r/(MONSTROS[e.tipo]?.r||e.r||14));
+      no(o,e.x,e.y);o.scale.setScalar((cheia?1.12:1)*nasce*e.r/(MONSTROS[e.tipo]?.r||e.r||14));
       const f=Math.max(0,e.flash||0)/.12;if(f){o.scale.x*=1+f*.28;o.scale.z*=1+f*.28;o.scale.y*=1-f*.3}
       u.corpo.rotation.y=Math.PI/2-(e.ang!==undefined&&e.mirando?e.ang:olhar(e));u.corpo.position.y=alto+Math.abs(Math.sin(t*8+e.x*.1))*2;
       if(u.asas)u.asas.forEach((a,i)=>a.rotation.z=(i?1:-1)*Math.sin(t*(e.tipo==='vespa'?40:14))*.5);
