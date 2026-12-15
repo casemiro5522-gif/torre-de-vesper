@@ -182,7 +182,8 @@ som=!arsenal.mudo;
 
 function bip(f,d=.08,tipo='square',v=.04){
   if(!som||typeof Sons!=='undefined'&&Sons.ativo)return; // com a biblioteca de sons ligada, os sons novos tocam no lugar
-  try{ac=ac||new AudioContext();const o=ac.createOscillator(),a=ac.createGain();o.type=tipo;o.frequency.value=f;a.gain.setValueAtTime(v,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}
+  try{ac=ac||new AudioContext();if(ac.state!=='running'){ac.resume().catch(()=>{});return} // suspenso (antes de um clique): não acumula sons parados
+    const o=ac.createOscillator(),a=ac.createGain();o.type=tipo;o.frequency.value=f;a.gain.setValueAtTime(v,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}
 }
 function novoHeroi(){return{x:W/2,y:H-90,r:14,hp:100,max:100,dano:18,vel:220,dir:-Math.PI/2,nivel:1,xp:0,pocoes:2,cdCorte:0,cdArte:0,cdEsq:0,corte:0,esq:0,inv:0,arteCd:5,alcance:66,roubo:0,contra:{}}}
 
