@@ -48,27 +48,72 @@ const R3D=(()=>{
   // ---------- aparência do equipamento ----------
   const formaArma=it=>!it?'':it.forma||(/Martelo/.test(it.nome)?'martelo':/Foice|Ponteiro/.test(it.nome)?'foice':/Cetro/.test(it.nome)?'cetro':/Adaga|Canivete/.test(it.nome)?'adaga':'espada');
   const tintas=it=>{const c=it.conjunto&&CONJUNTOS[it.conjunto];return c?[c.cor,c.detalhe]:[it.ferro?'#8d8598':it.rar<2?'#8a5a34':'#6b7086',COR_RAR[it.rar]]};
+  // Cada família de peça tem forma própria; a raridade acrescenta detalhes (ombreiras, penacho, dourado, brilho).
   function vestir(eq,{corpo,pe,pd,be,bd,capa}){
-    if(eq.peitoral){
-      const [c,d]=tintas(eq.peitoral);
-      b(corpo,0,23,6.5,18,13,2.5,c);b(corpo,0,23,-6.5,18,13,2.5,c);b(corpo,0,23,8.5,5,5,1,d,{luz:true});b(corpo,0,29,7,19,2,2.5,d);
-      b(corpo,-12,30,0,9,6,14,c);b(corpo,12,30,0,9,6,14,c);b(corpo,-12,33.5,0,10,1.5,15,d);b(corpo,12,33.5,0,10,1.5,15,d);
-      if(/Manto|Capa|Véu/.test(eq.peitoral.nome)){b(capa,0,-11,-2,21,25,2,d);b(capa,0,-24,-2,23,3,3,c)}
+    const ouroDe=it=>it.rar>=3?'#d9a830':tintas(it)[1];
+    const P=eq.peitoral;
+    if(P){
+      const [c,d]=tintas(P),n=P.nome,o=ouroDe(P);
+      const peito=()=>{b(corpo,0,23,6.5,18,13,2.5,c);b(corpo,0,23,-6.5,18,13,2.5,c)};
+      if(/Manto|Capa|Véu/.test(n)){ // manto: gola alta e capa até os pés
+        peito();b(corpo,0,30,0,20,3,15,d);b(corpo,0,26,7.9,4,4,1,o,{luz:P.rar>=3});
+        b(capa,0,-14,-2,22,32,2,c);b(capa,0,-30,-2,23,3,3,d);
+      }else if(/Gibão|Avental/.test(n)){ // pano e couro: cinto largo, sem ombreiras
+        peito();b(corpo,0,17,0,20.5,3.5,14,'#4a3020');b(corpo,0,17,7.4,4,3,1,o);
+        if(/Avental/.test(n))b(corpo,0,14,7.6,14,11,1.2,c);
+      }else if(/Cota/.test(n)){ // malha: fileiras de anéis e ombros pequenos
+        peito();for(const y of [19,23,27])b(corpo,0,y,7.9,17,1,.6,d);
+        for(const x of [-11,11])b(corpo,x,30,0,6,5,12,c);
+      }else{ // placas: peito em duas peças e ombreiras que crescem com a raridade
+        const k=P.rar>=2?1.18:1;
+        b(corpo,0,25,6.9,18,9,2.8,c);b(corpo,0,17.5,6.6,16,5,2.5,c);b(corpo,0,23,-6.5,18,13,2.5,c);b(corpo,0,22,8.5,3,10,1,o,{luz:P.rar>=4});
+        for(const x of [-1,1]){b(corpo,x*12,28,0,8*k,5*k,13*k,c);b(corpo,x*12,28+2.5*k+.5,0,8*k,1,13*k,o);b(corpo,x*12,26,6.6*k,8*k,1,1,o)}
+      }
     }
-    if(eq.capacete){
-      const [c,d]=tintas(eq.capacete),n=eq.capacete.nome;
+    const C=eq.capacete;
+    if(C){
+      const [c,d]=tintas(C),n=C.nome;
       if(/Coroa/.test(n)){b(corpo,0,44,0,17,3,17,'#ffd166');for(const x of [-6,0,6])b(corpo,x,48,6,3,5,3,d,{luz:true})}
-      else if(/Capuz|Máscara|Gorro/.test(n)){b(corpo,0,44.5,-1,18,6,18,c);b(corpo,-8.5,36,-1,3,14,17,c);b(corpo,8.5,36,-1,3,14,17,c);b(corpo,0,36,-8.5,18,15,3,c);b(corpo,0,45,8.5,17,2,1.5,d);if(/Máscara/.test(n))b(corpo,0,33,7.6,13,6,1,'#e8e2d0')}
-      else{b(corpo,0,45,0,18,7,18,c);b(corpo,-8.5,37,0,2.5,11,17,c);b(corpo,8.5,37,0,2.5,11,17,c);b(corpo,0,37,-8,17,11,3,c);b(corpo,0,42,8.5,18,3,2,d);b(corpo,0,51,-1,3,6,12,d)}
+      else if(/Capuz|Máscara/.test(n)){b(corpo,0,44.5,-1,18,6,18,c);b(corpo,-8.5,36,-1,3,14,17,c);b(corpo,8.5,36,-1,3,14,17,c);b(corpo,0,36,-8.5,18,15,3,c);b(corpo,0,45,8.5,17,2,1.5,d);if(/Máscara/.test(n))b(corpo,0,33,7.6,13,6,1,'#e8e2d0')}
+      else if(/Gorro/.test(n)){b(corpo,0,44.5,0,16.5,4,16.5,c);b(corpo,0,47.5,0,12,3,12,c);b(corpo,0,42.6,0,17.5,1.6,17.5,d)}
+      else{ // elmo: fechado quando é de ferro ou de guarda, com penacho da cor da raridade
+        b(corpo,0,45,0,18,7,18,c);b(corpo,-8.5,37,0,2.5,11,17,c);b(corpo,8.5,37,0,2.5,11,17,c);b(corpo,0,37,-8,17,11,3,c);b(corpo,0,42,8.5,18,3,2,d);
+        if(/Ferro|Vigia/.test(n)){b(corpo,0,36.5,8.4,17,9,1.4,c);b(corpo,0,38.5,9.2,13,1.4,.6,'#120e18');b(corpo,0,34.5,9.2,1.4,5,.6,'#120e18')}
+        if(C.rar>=2){b(corpo,0,51,-1,3,6,12,COR_RAR[C.rar]);b(corpo,0,53,-6,3,4,6,COR_RAR[C.rar])}
+        if(/Caçada/.test(n))for(const x of [-1,1])b(corpo,x*10,49,0,3,7,3,'#e8dcc0');
+      }
     }
-    if(eq.calcas){const [c,d]=tintas(eq.calcas);for(const q of [pe,pd]){b(q,0,-3.5,0,8.4,7,9.4,c);b(q,0,-1,5,6,2.5,1,d)}}
-    if(eq.botas){const [c,d]=tintas(eq.botas);for(const q of [pe,pd]){b(q,0,-9.5,1,9,6.5,12,c);b(q,0,-6,6.5,7,1.6,1.5,d)}}
-    if(eq.luvas){const [c,d]=tintas(eq.luvas);for(const q of [be,bd]){b(q,0,-15.5,0,7.6,7,8.6,c);b(q,0,-11.5,0,8.2,2,9.2,d)}}
-    if(eq.secundaria){
-      const [c,d]=tintas(eq.secundaria),n=eq.secundaria.nome;
+    const L=eq.calcas;
+    if(L){const [c,d]=tintas(L),n=L.nome;
+      if(/Saiote/.test(n)){b(corpo,0,10,0,21,7,15,c);b(corpo,0,7,0,21.5,1.5,15.5,d)}
+      for(const q of [pe,pd]){b(q,0,-3.5,0,8.4,7,9.4,c);b(q,0,-1,5,6,2.5,1,d);if(/Grevas|Vigia|Caçada/.test(n))b(q,0,-6.5,5,6,4,1.6,L.ferro?'#aab2c2':d)}}
+    const B=eq.botas;
+    if(B){const [c,d]=tintas(B),n=B.nome;
+      for(const q of [pe,pd]){b(q,0,-9.5,1,9,6.5,12,c);b(q,0,-6,6.5,7,1.6,1.5,d);
+        if(/Ferrad/.test(n))b(q,0,-11.5,7,8.5,3,1.6,'#aab2c2');
+        if(/Espora/.test(n))b(q,0,-10,-5.5,2,2,3,'#d9a830');
+        if(/Viagem/.test(n))b(q,0,-5,0,9.6,2,12.6,'#6b4326');
+        if(B.rar>=2)b(q,0,-5.5,0,9.8,1.6,12.8,d)}}
+    const G=eq.luvas;
+    if(G){const [c,d]=tintas(G),n=G.nome,manopla=/Manopla|Vigia/.test(n);
+      for(const q of [be,bd]){if(manopla){b(q,0,-15.5,0,9.2,8,10,c);b(q,0,-12,0,9.8,2.4,10.6,d);b(q,0,-18,4.8,7,2,1.4,'#c9cfdc')}else{b(q,0,-15.5,0,7.6,7,8.6,c);b(q,0,-11.5,0,8.2,2,9.2,d)}
+        if(/Brasa/.test(n))b(q,0,-15.5,4.5,3,3,1,'#ff8a2a',{luz:true})}}
+    // anéis e amuleto: pequenos, só um ponto de cor da raridade
+    if(eq.anel1)b(be,0,-17,4.6,3.4,1.6,1.2,COR_RAR[eq.anel1.rar],{luz:eq.anel1.rar>=2});
+    if(eq.anel2)b(bd,0,-17,4.6,3.4,1.6,1.2,COR_RAR[eq.anel2.rar],{luz:eq.anel2.rar>=2});
+    if(eq.amuleto){const a=eq.amuleto;b(corpo,-3.5,28,8.7,1,4,.8,'#b89a55');b(corpo,3.5,28,8.7,1,4,.8,'#b89a55');b(corpo,0,24.5,9,4,4.5,1.4,COR_RAR[a.rar],{luz:a.rar>=2})}
+    const S=eq.secundaria;
+    if(S){
+      const [c,d]=tintas(S),n=S.nome;
       if(/Escudo|Broquel|Égide/.test(n)){const alto=/Torre|Égide/.test(n)?28:17;b(be,-5,-11,3,3,alto,18,/Broquel/.test(n)?'#8a5a2b':'#aab2c2');b(be,-7,-11,3,1.5,alto-5,4,d);b(be,-7,-11,3,1.5,4,13,d);b(be,-7,-11,3,2.5,5,5,d,{luz:true})}
       else if(/Aljava/.test(n)){b(corpo,-6,24,-11,8,21,6,c==='#8a5a34'?'#6b4326':c);b(corpo,-6,33,-11,9,2,7,d);for(const x of [-9,-6,-3])b(corpo,x,37.5,-11,1.6,6,1.6,d,{luz:true})}
       else if(/Grimório|Tomo|Códice/.test(n)){b(be,-5,-17,4,6,12,10,d);b(be,-2,-17,4,1,10,9,'#f4ecdc');b(be,-8.5,-17,4,1,5,5,'#ffd166',{luz:true})}
+      else if(/Machadinha/.test(n)){b(be,0,-17,4,2.5,2.5,16,'#5a3a24');b(be,0,-13,11,2.5,8,6,'#c9cfdc');b(be,0,-13,13.5,2.6,8,1.2,d)}
+      else if(/Adaga/.test(n)){b(be,0,-17,3,2.5,2.5,5,'#2b2433');b(be,0,-17,6,6,1.6,1.6,d);b(be,0,-17,12,2,1.6,11,'#e8ecf4')}
+      else if(/Contas/.test(n)){for(const [y,z] of [[-12,4.6],[-12,-4.6],[-12,0],[-14,4.6],[-14,-4.6]])b(be,z>0?4.4:z<0?-4.4:0,y,z?0:4.6,2,2,2,d)}
+      else if(/Crânio/.test(n)){b(be,-2,-18,5,7,7,7,'#e8e2d0');b(be,-2,-18,8.6,5,2,.6,'#120e18')}
+      else if(/Lanterna/.test(n)){b(be,-2,-21,4,6,8,6,'#3a3238');b(be,-2,-21,4,4,6,6.4,'#ffc85a',{luz:true});b(be,-2,-16,4,2,3,2,'#3a3238')}
+      else if(/Diadema/.test(n)){b(corpo,0,43.4,0,16.6,1.6,16.6,S.rar>=2?'#d9e0f0':'#b89a55');b(corpo,0,43.6,8.4,3,3,1,d,{luz:true})}
       else{b(be,-8,-12,8,8,8,8,d,{luz:true});b(be,-8,-12,8,13,13,13,d,{luz:true,op:.25})}
     }
   }
@@ -506,7 +551,7 @@ const R3D=(()=>{
     const coroa=arsenal.conquistas.includes('coroa');
     heroisVisiveis().forEach((h,i)=>{
       const cls=h.classe||'espadachim',meu=h===p,el=h.el||null;
-      const eq=meu?visuais():{};
+      const eq=meu?visuais():pecasDe(h.eqv,cls);
       const raca=h.raca||arsenal.raca,vis=arsenal.visual;
       const o=pegar(['heroi',cls,coroa,el,raca,vis.pele,vis.cabelo,vis.penteado,...Object.values(eq).map(x=>x.id)].join(':'),()=>heroi(cls,coroa,el,eq,raca)),u=o.userData;
       const ant=ultimo[i]||{x:h.x,y:h.y,t,anda:0};
@@ -704,8 +749,10 @@ const R3D=(()=>{
   }
 
   // o que aparece no corpo: as peças equipadas que servem para a classe
+  // roupa de outro jogador do grupo, a partir dos ids que ele mandou
+  function pecasDe(ids,cls){const eq={};for(const k in ids||{}){const it=ITENS[ids[k]];if(it&&ESPACOS_CORPO.includes(k)&&serve(it,cls))eq[k]=it}return eq}
   function visuais(cls=arsenal.classe){
-    const eq={};for(const k of ['arma','secundaria','capacete','peitoral','calcas','luvas','botas']){const it=ITENS[arsenal.equip[k]];if(it&&serve(it,cls))eq[k]=it}return eq;
+    const eq={};for(const k of ['arma','secundaria','capacete','peitoral','calcas','luvas','botas','anel1','anel2','amuleto']){const it=ITENS[arsenal.equip[k]];if(it&&serve(it,cls))eq[k]=it}return eq;
   }
   // retratos 3D das telas de personagem e de inventário
   function foto(cls,larg,alt,ang,longe,raca=arsenal.raca){

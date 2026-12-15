@@ -80,15 +80,19 @@ const meuPar=()=>pares().find(q=>q.sameTab);
 
 // o que um herói precisa para ser recriado no computador do anfitrião
 const CAMPOS={max:[40,900],dano:[5,200],vel:[120,400],arteCd:[1,8],alcance:[40,160],roubo:[0,20],reducao:[0,.4],ritmo:[0,.5],esqMult:[.4,1],pocoes:[0,6],veneno:[0,3],semLento:[0,1],combo:[0,1]};
+// só os ids do que está vestido, para os outros jogadores verem a sua roupa
+const pecasVisiveis=()=>{const o={};for(const k of ESPACOS_CORPO){const id=arsenal.equip[k];if(ITENS[id])o[k]=id}return o};
 function meuHeroi(){
   const h=vestirClasse(prepararMasmorra(novoHeroi()));
   const st={};for(const k in CAMPOS)st[k]=h[k]||0;
-  return{arv:h.arv||null,barra:h.slots||null,sup:h.sup||null,perm:{dano:h.perm.dano,vida:h.perm.vida},cls:h.classe||'espadachim',nv:h.classe?arsenal.classes[h.classe].nivel:1,st,el:h.el||null,hab:h.hab?{id:h.hab.id,cd:h.hab.cd}:null};
+  return{arv:h.arv||null,barra:h.slots||null,sup:h.sup||null,perm:{dano:h.perm.dano,vida:h.perm.vida},cls:h.classe||'espadachim',nv:h.classe?arsenal.classes[h.classe].nivel:1,st,el:h.el||null,eqv:pecasVisiveis(),rc:arsenal.raca,hab:h.hab?{id:h.hab.id,cd:h.hab.cd}:null};
 }
 function criarRemoto(par,d){
   const cls=CLASSES[d.cls]?d.cls:'espadachim',h=vestirClasse(novoHeroi(),cls);
   for(const k in CAMPOS){const [a,b]=CAMPOS[k];h[k]=num(d.st?.[k],a,b,h[k]||0)}
   h.el=['fogo','geada','luz'].includes(d.el)?d.el:null;
+  h.eqv={};if(d.eqv&&typeof d.eqv==='object')for(const k of ESPACOS_CORPO)if(ITENS[d.eqv[k]])h.eqv[k]=d.eqv[k];
+  h.raca=RACAS[d.rc]?d.rc:'humano';
   if(h.classe){ // a árvore do convidado vem dele; só aceita nós que existem na classe
     const arv={[PRIMEIRA[cls]]:1};for(const [id,v] of Object.entries(d.arv||{}))if(NOS[id]?.cls===cls)arv[id]=num(v,0,NOS[id].max,0);
     const vel=h.vel;vestirArvore(h,cls,arv,Array.isArray(d.barra)?d.barra:[],d.sup);h.vel=vel; // a velocidade recebida já conta a árvore
@@ -120,7 +124,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
 // ---------- fotografia da partida ----------
 const R=Math.round;
 function fotoHeroi(h){
-  const o={v:R((h.vel||200)*(h.lento>0?.55:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
+  const o={eqv:h.remoto?h.eqv||{}:pecasVisiveis(),raca:h.remoto?h.raca:arsenal.raca,v:R((h.vel||200)*(h.lento>0?.55:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
     slots:h.slots||null,sup:h.sup||null,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
     cdArte:+(h.cdArte||0).toFixed(1),cdEsp:+(h.cdEsp||0).toFixed(1),cdHab:R(h.cdHab||0),calor:R(h.calor||0),superq:h.superq>0?1:0,foco:R(h.foco||0),almas:R(h.almas||0),temHab:h.hab?1:0,nvc:h.remoto?h.nvClasse:h.classe?arsenal.classes[h.classe].nivel:1,
     s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1)};
