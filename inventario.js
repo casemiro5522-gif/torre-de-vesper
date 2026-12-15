@@ -5,11 +5,20 @@ const Inventario=(()=>{
   const ATRIB=[['max','Vida',v=>Math.round(v)],['dano','Dano',v=>Math.round(v*10)/10],['reducao','Defesa',v=>Math.round(v*100)+'%'],['crit','Crítico',v=>Math.round(v*100)+'%'],
     ['ritmo','Vel. de ataque',v=>'+'+Math.round(v*100)+'%'],['vel','Movimento',v=>Math.round(v)],['arte','Recarga da Arte',v=>v.toFixed(1)+' s'],['roubo','Vida por golpe',v=>v],['alcance','Alcance',v=>Math.round(v)]];
   function atributos(){const h=EXP.construir();return{max:h.max,dano:h.dano,reducao:h.reducao,crit:h.crit,ritmo:h.ritmo,vel:h.vel,arte:h.arteCd,roubo:h.roubo,alcance:h.alcance,extra:[h.contraAtaque?'contra-ataque':'',h.incendeia?'ataque incendeia':''].filter(Boolean)}}
+  // no meio de uma partida, mostra o herói de verdade (níveis e melhorias da partida incluídos)
+  const naPartida=()=>(corrida.exp||corrida.expedicao)&&estado!=='menu'&&estado!=='fim'&&typeof p!=='undefined'&&p&&p.max>0;
+  function atual(){
+    if(!naPartida())return atributos();
+    const extra=[p.contraAtaque?'contra-ataque':'',p.incendeia?'ataque incendeia':''].filter(Boolean);
+    return{max:p.max,dano:p.dano,reducao:p.reducao||0,crit:p.crit||0,ritmo:p.ritmo||0,vel:p.vel,arte:p.arteCd||0,roubo:p.roubo||0,alcance:p.alcance,extra};
+  }
   // o que muda se esta peça entrar (ou sair, se já estiver em uso)
   function diferenca(id,onde){
-    const antes=atributos(),guardado=arsenal.equip,usando=Object.values(arsenal.equip).includes(id),g_=gravar;
+    const antes=atual(),a=atributos(),guardado=arsenal.equip,usando=Object.values(arsenal.equip).includes(id),g_=gravar;
     gravar=()=>{};arsenal.equip={...guardado}; // testa numa cópia
-    try{usando?desequipar(id):equipar(id,onde);const depois=atributos();
+    try{usando?desequipar(id):equipar(id,onde);const b=atributos(),depois={extra:b.extra};
+      // mesma conta de EXP.mudarEquip: soma a diferença, e movimento e recarga mudam em proporção
+      for(const [k] of ATRIB)depois[k]=(k==='vel'||k==='arte')?(a[k]?antes[k]*b[k]/a[k]:antes[k]):antes[k]+(b[k]||0)-(a[k]||0);
       return ATRIB.map(([k,n,f])=>{const d=depois[k]-antes[k];if(Math.abs(d)<.005)return'';const bom=k==='arte'?d<0:d>0;return `<span class="${bom?'sobe':'desce'}">${n}: ${f(antes[k])} → ${f(depois[k])}</span>`}).filter(Boolean)
         .concat(depois.extra.filter(x=>!antes.extra.includes(x)).map(x=>`<span class="sobe">Ganha: ${x}</span>`),antes.extra.filter(x=>!depois.extra.includes(x)).map(x=>`<span class="desce">Perde: ${x}</span>`));
     }finally{arsenal.equip=guardado;gravar=g_}
@@ -22,7 +31,7 @@ const Inventario=(()=>{
   const naCategoria=it=>{const c=Telas.CATEGORIAS.find(x=>x[0]===cat);return !c||!c[2]||c[2].includes(it.esp)};
   const nomeDaClasse=k=>CLASSES[k].nome;
   function desenhar(){
-    const q=arsenal.equip,usados=Object.values(q),h=atributos();
+    const q=arsenal.equip,usados=Object.values(q),h=atual();
     const meus=Object.keys(arsenal.itens).filter(tem).map(id=>ITENS[id]).filter(it=>cabe(it,filtro)&&(filtro||naCategoria(it)))
       .sort((a,b)=>serve(b)-serve(a)||b.rar-a.rar||a.nome.localeCompare(b.nome));
     if(sel&&!(tem(sel)&&cabe(ITENS[sel],filtro)))sel=null;
