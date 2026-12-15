@@ -50,8 +50,8 @@ const HUD=(()=>{
     const aperta=(b,fn)=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(estado==='jogo')fn(e)});
     raiz.querySelectorAll('[data-a]').forEach(b=>aperta(b,()=>agir(b.dataset.a)));
     const AB={
-      inv:()=>{estado='pausa';telaInventario(jogar)},
-      equip:()=>{estado='pausa';telaInventario(jogar)},
+      inv:()=>{pausaDeMenu();telaInventario(jogar)},
+      equip:()=>{pausaDeMenu();telaInventario(jogar)},
       habs:telaHabilidades,pausa:pausar,mapa:()=>EXP.alternarMapa()
     };
     raiz.querySelectorAll('[data-h]').forEach(b=>aperta(b,()=>AB[b.dataset.h]()));
@@ -65,7 +65,7 @@ const HUD=(()=>{
 
   // lista as habilidades equipadas; a árvore continua sendo mexida fora da partida
   function telaHabilidades(){
-    estado='pausa';
+    pausaDeMenu();
     const l=temClasse()?[...(p.slots||[]),p.sup].filter(Boolean):[];
     const linhas=l.map(id=>`<div class="it"><b>${NOS[id]?.nome||HAB[id].curto}</b><small>${NOS[id]?.desc||HAB[id].novo?.desc||''}</small></div>`).join('');
     mostrar(`<h2>Habilidades</h2><div class="cartas">${linhas||'<div class="it"><b>Arte</b><small>Golpe especial (K ou botão direito).</small></div>'}</div><p>Os pontos são gastos fora da expedição, na tela de personagem.</p><button class="principal" id="v">Continuar</button>`);

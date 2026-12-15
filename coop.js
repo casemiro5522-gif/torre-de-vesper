@@ -106,11 +106,12 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
     h.entrada={mx:num(d.mx,-1,1),my:num(d.my,-1,1)};
     h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,MW),y:num(d.m[1],0,MH)}:null;
     if(corrida.exp&&typeof d.x==='number'&&typeof d.y==='number'&&!(h.esq>0)&&h.hp>0&&Math.hypot(d.x-h.x,d.y-h.y)<260){h.x=num(d.x,0,MW);h.y=num(d.y,0,MH);if(!h.mira&&typeof d.dr==='number')h.dir=d.dr}
+    if(Array.isArray(d.cp)){h.compra=h.compra||[d.cp[0]|0,d.cp[1]|0];const np=Math.max(0,(d.cp[0]|0)-h.compra[0]),na=Math.max(0,(d.cp[1]|0)-h.compra[1]);if(np+na<=5){h.pocoes+=np;h.dano+=na*4}h.compra=[d.cp[0]|0,d.cp[1]|0]}
     const a=Array.isArray(d.a)?d.a:[];
     if(!h.cont){h.cont=ACOES.map((_,i)=>a[i]|0);continue}
     ACOES.forEach((n,i)=>{
       if((a[i]|0)===h.cont[i])return;h.cont[i]=a[i]|0;
-      if(estado==='jogo'&&h.hp>0){usar(h);acoes[n]()}
+      if(rodando()&&h.hp>0){usar(h);acoes[n]()}
     });
   }
   principal();
@@ -136,7 +137,7 @@ const fotoZona=z=>[z.k,R(z.x),R(z.y),R(z.r),+z.a.toFixed(2),z.ab,R(z.w),R(z.len)
 function foto(){
   principal();
   const c=corrida,s=c.sala;
-  const f={q:++coop.ultimo,es:estado,an:andar,av:+Math.max(0,aviso).toFixed(1),
+  const f={q:++coop.ultimo,es:semPausa&&estado==='pausa'?'jogo':estado,an:andar,av:+Math.max(0,aviso).toFixed(1),
     co:{masmorra:!!c.masmorra,asc:c.asc||0,passo:c.passo||0,salasFeitas:!!c.salasFeitas,n:c.mapa?.mapa.length||0,escuro:!!c.mapa?.escuro,racha:c.racha?[c.racha.x,c.racha.y,c.racha.aberta?1:0]:0,
       sala:s?{tipo:s.tipo,t:R(s.t),feita:!!s.feita,bau:s.bau?[R(s.bau.x),R(s.bau.y)]:0,ponto:s.ponto?s.ponto.tipo:0,portas:s.portas?s.portas.map(q=>[q.tipo,R(q.x),R(q.y)]):0}:0},
     po:portal?1:0,pt:portas.map(q=>[q.id,R(q.x),R(q.y)]),
@@ -193,13 +194,14 @@ function preverConvidado(dt){
   if(mira)p.dir=Math.atan2(mira.y-p.y,mira.x-p.x);
   else if(m>.15){p.dir=Math.atan2(my,mx);let alvo=null,md=(p.alcance||60)+45;for(const e of inimigos){const d=dist(p,e)-(e.r||14);if(d<md){md=d;alvo=e}}if(alvo)p.dir=Math.atan2(alvo.y-p.y,alvo.x-p.x)}
   meu.dr=p.dir;
+  for(const q of corrida.exp.itens)if(q.k==='mercador'){const d=dist(p,q);if(d<(p.r||14)+34&&!q.aberto){q.aberto=true;EXP.lojaExp(q);return}if(d>120)q.aberto=false}
 }
 // convidado: cada baú aberto pelo grupo vira um sorteio próprio, para a classe dele
 function receberSaques(lista){
   if(saquesVistos===null){saquesVistos=lista.length?lista[lista.length-1][0]:0;return}
   for(const [n,tipo] of lista)if(n>saquesVistos&&EXP.BAUS[tipo]){saquesVistos=n;EXP.avisoPremio(tipo,EXP.premioDoBau(tipo))}
 }
-let meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null},fotoQ=0,xpRecebido=0,vitoriasVistas=null,telaConv='';
+let meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null,cp:[0,0]},fotoQ=0,xpRecebido=0,vitoriasVistas=null,telaConv='';
 const meuId=()=>meuPar()?.peer;
 function aplicarFoto(f){
   if(!f||f.q===fotoQ)return;fotoQ=f.q;
@@ -260,7 +262,7 @@ function mandarComandos(){
   const t=teclas;
   let mx=(t.KeyD||t.ArrowRight?1:0)-(t.KeyA||t.ArrowLeft?1:0)+joy.x,my=(t.KeyS||t.ArrowDown?1:0)-(t.KeyW||t.ArrowUp?1:0)+joy.y;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
-  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
+  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,cp:meu.cp,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
 }
 function acaoConvidado(n){const i=ACOES.indexOf(n);if(i<0)return;meu.a[i]++;mandarComandos()}
 
@@ -296,7 +298,7 @@ function conferirEscolhas(){
     const ch=pares().find(q=>q.peer===h.remoto)?.presence?.c?.ch;
     if(!h.escolheu&&ch&&ch.n===coop.opcoes?.n&&coop.opcoes.de[h.remoto]?.includes(ch.i)){aplicarMelhoria(h,ch.i);h.escolheu=true;atualizarEspera()}
   }
-  if(coop.minhaFeita&&coop.herois.slice(1).every(h=>h.escolheu)){coop.minhaFeita=false;coop.opcoes=0;proximoAndar()}
+  if(coop.minhaFeita&&coop.herois.slice(1).every(h=>h.escolheu)){coop.minhaFeita=false;coop.opcoes=0;const f=coop.depois||proximoAndar;coop.depois=null;f()}
 }
 function atualizarEspera(){const e=$('falta');if(e)e.textContent=`Faltam ${coop.herois.slice(1).filter(h=>!h.escolheu).length} escolher.`}
 
@@ -304,7 +306,7 @@ function atualizarEspera(){const e=$('falta');if(e)e.textContent=`Faltam ${coop.
 function sairSala(){
   if(coop.papel)Rede.fechar();
   Object.assign(coop,{papel:null,sala:null,herois:[],opcoes:0,vitorias:[],visto:false,recibo:{},saques:[],nSaque:0});local=null;saquesVistos=null;
-  meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null};fotoQ=0;xpRecebido=0;vitoriasVistas=null;telaConv='';p=null;mapaConv=null;if(corrida.grupo)corrida.exp=null;
+  meu={mx:0,my:0,m:null,a:ACOES.map(()=>0),ch:null,cp:[0,0]};fotoQ=0;xpRecebido=0;vitoriasVistas=null;telaConv='';p=null;mapaConv=null;if(corrida.grupo)corrida.exp=null;
 }
 function mostrarAviso(t,msg){estado='menu';mostrar(`<h2>${t}</h2><p>${msg}</p><button class="principal" id="v">Menu</button>`);$('v').onclick=menu}
 const nomeClasse=c=>(CLASSES[c]||CLASSES.espadachim).nome;

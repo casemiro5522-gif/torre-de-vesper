@@ -238,7 +238,7 @@ function morrer(e){
   if(e.boss){for(const q of inimigos)q.hp=0;tiros=[];zonas=[];tremor=.6;corrida.venceuBoss=e}
 }
 function machucar(d,causa='golpe',deBoss){
-  if(p.inv>0||estado!=='jogo')return;
+  if(p.inv>0||!rodando())return;
   if(corrida.luta&&inimigos.some(e=>e.boss))deBoss=true;
   if(corrida.luta&&deBoss)d*=fatorDano();
   d*=fatorOrigem(causa);if(d<=0){p.inv=.5;return}
@@ -320,7 +320,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyP'||e.code==='Escape'){pausar();return}
   if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT'){telaCheia();return}
   if(e.code==='KeyI'&&(corrida.exp||corrida.expedicao)&&!e.repeat){
-    if(estado==='jogo'){estado='pausa';telaInventario(jogar)}else if(estado==='pausa')jogar();
+    if(estado==='jogo'){pausaDeMenu();telaInventario(jogar)}else if(estado==='pausa')jogar();
     return;
   }
   if(estado==='bau'&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();EXP.pular();return}
@@ -409,7 +409,7 @@ function atualizar(dt){
     if(e.hp>0&&!(e.voando>0))for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-3)machucar(e.dano*(e.maldito>0?.7:1),'contato com criatura')}
   }
   principal();
-  if(estado!=='jogo')return;
+  if(!rodando())return;
   atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);atualizarPerigos(dt);
   for(const a of inimigos)for(const b of inimigos){if(a===b||a.boss||a.obj||b.obj)continue;const d=dist(a,b),min=a.r+b.r;if(d>0&&d<min){a.x+=(a.x-b.x)/d*(min-d)*.5;a.y+=(a.y-b.y)/d*(min-d)*.5}}
   inimigos=inimigos.filter(e=>e.hp>0);
@@ -436,8 +436,8 @@ function atualizar(dt){
   tiros=tiros.filter(t=>!t.fora&&t.x>-60&&t.x<MW+60&&t.y>-60&&t.y<MH+60);
   for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.v-=dt}parts=parts.filter(q=>q.v>0);
   for(const q of textos){q.y-=35*dt;q.v-=dt}textos=textos.filter(q=>q.v>0);
-  if(estado!=='jogo')return;
-  if(corrida.exp){EXP.atualizar(dt);if(estado==='jogo')principal();return}
+  if(!rodando())return;
+  if(corrida.exp){EXP.atualizar(dt);if(rodando())principal();return}
   if(corrida.venceuBoss){const b=corrida.venceuBoss;corrida.venceuBoss=null;vitoriaBoss(b);return}
   if(emMapa()){
     corrida.tempo+=dt;
@@ -577,7 +577,11 @@ function desenharPainel(){
 
 const $=id=>document.getElementById(id);
 function mostrar(html){tela.className=estado==='menu'?'fora':'';tela.innerHTML=html;tela.hidden=false;tela.scrollTop=0;const b=tela.querySelector('button');if(b)b.focus({preventScroll:true})}
-function jogar(){mouseAtaca=false;dica=performance.now()+12000;ajustarControles();tela.hidden=true;estado='jogo';document.activeElement.blur();for(const k in teclas)teclas[k]=false}
+// online: inventário, pausa e comerciante abrem por cima sem parar a partida
+let semPausa=false;
+const rodando=()=>estado==='jogo'||semPausa&&estado==='pausa';
+function pausaDeMenu(){estado='pausa';semPausa=emGrupo()&&coop.papel==='anfitriao';for(const k in teclas)teclas[k]=false}
+function jogar(){semPausa=false;mouseAtaca=false;dica=performance.now()+12000;ajustarControles();tela.hidden=true;estado='jogo';document.activeElement.blur();for(const k in teclas)teclas[k]=false}
 const clicar=(sel,fn)=>tela.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b.dataset));
 // Por enquanto só a Expedição aparece. Os outros modos continuam no código: troque para false para trazê-los de volta.
 let SO_EXPEDICAO=true;
@@ -644,7 +648,7 @@ function pausar(){
     if(!tela.hidden){tela.hidden=true;return}
     mostrar('<h2>Menu</h2><p>A partida continua.</p><div class="linha"><button class="principal" id="v">Voltar</button><button id="m">Sair da partida</button></div>');$('v').onclick=()=>tela.hidden=true;$('m').onclick=()=>{sairSala();menu()};return;
   }
-  if(estado==='jogo'){estado='pausa';mostrar(`<h2>Pausado</h2><div class="linha"><button class="principal" id="v">Continuar</button>${corrida.expedicao?'<button id="inv">Inventário (I)</button>':''}<button id="m">${modo==='eco'?'Sair da luta':coop.papel?'Encerrar a partida':corrida.expedicao?'Salvar e sair':emMapa()&&!corrida.forte&&!corrida.diario?'Salvar e sair':'Abandonar a subida'}</button></div>${emMapa()&&!corrida.forte&&!corrida.diario&&!coop.papel?'<p>A subida volta do início deste andar.</p>':''}${corrida.expedicao?'<p>A expedição volta do início deste andar.</p>':''}`);$('v').onclick=jogar;$('m').onclick=menu;if($('inv'))$('inv').onclick=()=>telaInventario(jogar)}
+  if(estado==='jogo'){pausaDeMenu();mostrar(`<h2>${semPausa?'Menu':'Pausado'}</h2>${semPausa?'<p>A partida continua para o grupo.</p>':''}<div class="linha"><button class="principal" id="v">Continuar</button>${corrida.expedicao?'<button id="inv">Inventário (I)</button>':''}<button id="m">${modo==='eco'?'Sair da luta':coop.papel?'Encerrar a partida':corrida.expedicao?'Salvar e sair':emMapa()&&!corrida.forte&&!corrida.diario?'Salvar e sair':'Abandonar a subida'}</button></div>${emMapa()&&!corrida.forte&&!corrida.diario&&!coop.papel?'<p>A subida volta do início deste andar.</p>':''}${corrida.expedicao?'<p>A expedição volta do início deste andar.</p>':''}`);$('v').onclick=jogar;$('m').onclick=menu;if($('inv'))$('inv').onclick=()=>telaInventario(jogar)}
   else if(estado==='pausa')jogar();
 }
 const MELHORIAS=[
@@ -698,7 +702,7 @@ function loop(t){
   atacarSegurando(t);
   rede(dt);
   if(coop.papel==='convidado')tempo+=dt;
-  else if(estado==='jogo'){reanimar(dt);atualizar(dt)}
+  else if(rodando()){reanimar(dt);atualizar(dt)}
   desenhar();Sons.quadro();requestAnimationFrame(loop);
 }
 ligarVisual();menu();ajustarTela();requestAnimationFrame(loop);

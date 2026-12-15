@@ -350,7 +350,8 @@ const EXP=(()=>{
         if(perto&&!q.pisado){q.pisado=true;tocarEnigma(q)}else if(d>p.r+40)q.pisado=false;
       }
       else if(q.k==='fonte'&&d<p.r+30&&p.hp<p.max){q.fora=true;for(const h of vivosH()){usar(h);cura(.6)}principal();bip(520,.3,'sine',.06)}
-      else if(q.k==='mercador'){if(d<p.r+34&&!q.aberto){q.aberto=true;lojaExp(q);return}if(d>120)q.aberto=false}
+      else if(q.k==='mercador'){if(d<p.r+34&&!q.aberto){q.aberto=true;lojaExp(q);if(!semPausa)return}if(d>120)q.aberto=false}
+      else if((q.k==='saida'||q.k==='desafio')&&emGrupo())escadaDoGrupo(q,dt);
       else if(q.k==='saida'||q.k==='desafio'){if(d<p.r+28&&!q.visto){q.visto=true;confirmarSaida(q);return}if(d>p.r+80)q.visto=false}
     }
     const en=m.enigma;
@@ -482,7 +483,7 @@ const EXP=(()=>{
       const r=andar<4?1:andar<7?2:3;
       q.oferta=Object.values(ITENS).filter(i=>i.rar===r&&serve(i)&&!soConquista.includes(i.id)&&!(i.id in arsenal.itens)&&i.esp!=='habilidade'&&i.esp!=='companheiro').sort(()=>Math.random()-.5).slice(0,3).map(i=>i.id);
     }
-    estado='pausa';
+    if(coop.papel==='convidado')estado='pausa';else pausaDeMenu();
     const preco=it=>[40,90,180,320,500,800][it.rar];
     mostrar(`<h2>Comerciante</h2><p>Seu ouro: ${arsenal.ouro}</p>
     <div class="cartas">${q.oferta.map(id=>{const it=ITENS[id],tem=id in arsenal.itens;return `<div class="it" ${corRar(it)}><b>${it.nome}</b>${etiqueta(it)}<small>${it.desc}</small>${tem?'<small>Já é seu</small>':Inventario.comparacao(id)+`<div class="linha"><button data-compra="${id}" ${arsenal.ouro<preco(it)?'disabled':''}>Comprar: ${preco(it)} ouro</button></div>`}</div>`}).join('')}</div>
@@ -490,11 +491,23 @@ const EXP=(()=>{
     <button class="principal" id="v">Sair</button>`);
     const pagar=(v,f)=>{arsenal.ouro-=v;gravar();f();lojaExp(q)};
     clicar('[data-compra]',d=>pagar(preco(ITENS[d.compra]),()=>{arsenal.itens[d.compra]=0;gravar()}));
-    $('poc').onclick=()=>pagar(40,()=>p.pocoes++);$('afiar').onclick=()=>pagar(120,()=>p.dano+=4);
+    const conv=coop.papel==='convidado'; // o convidado avisa o anfitrião, que guarda o herói dele
+    $('poc').onclick=()=>pagar(40,()=>conv?meu.cp[0]++:p.pocoes++);$('afiar').onclick=()=>pagar(120,()=>conv?meu.cp[1]++:p.dano+=4);
     $('v').onclick=jogar;$('v').focus({preventScroll:true});
   }
 
   // ---------- saída, chefe e próximo andar ----------
+  // em grupo a escada e o chefe só avançam com todos vivos parados na frente dela por 3 segundos
+  function escadaDoGrupo(q,dt){
+    const vivos=vivosH(),aqui=vivos.filter(h=>dist(h,q)<110).length;
+    if(!aqui){q.espera=0;q.fala=0;return}
+    const id=q.k==='desafio'?DESAFIO_DE[andar]:CHEFE_DE[andar],def=id&&BOSSES[id];
+    q.fala=(q.fala||0)-dt;
+    if(aqui<vivos.length){q.espera=0;if(q.fala<=0){q.fala=1.2;texto(q.x,q.y-60,`Esperando todos aqui: ${aqui}/${vivos.length}`,'#f4ecdc')}return}
+    q.espera=(q.espera||0)+dt;
+    if(q.fala<=0){q.fala=1;texto(q.x,q.y-60,`${def?'Chefe: '+def.nome:'Subindo'} em ${Math.max(1,Math.ceil(3-q.espera))}…`,'#ffd166')}
+    if(q.espera>=3){q.espera=0;if(semPausa)jogar();def?enfrentarChefe(id,q.k==='desafio'):subir()}
+  }
   function confirmarSaida(q){
     const id=q.k==='desafio'?DESAFIO_DE[andar]:CHEFE_DE[andar],def=id&&BOSSES[id];
     const faltam=mapa().itens.filter(i=>i.k==='bau'&&!i.fora&&!i.oculto).length;
@@ -523,7 +536,7 @@ const EXP=(()=>{
     subir();
   }
   function subir(){
-    estado='escolha';
+    estado='escolha';if(emGrupo())abrirEscolhaGrupo();
     const op=MELHORIAS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);
     mostrar(`<h2>Andar ${andar} conquistado</h2><p>+1 Memória. Escolha uma melhoria para o resto da expedição.</p><div class="cartas">${op.map(i=>{const [n,d]=melhoriaTexto(i,MELHORIAS[i]);return `<button data-i="${i}">${n}<small>${d}</small></button>`}).join('')}</div>`);
     arsenal.memorias++;gravar();
@@ -531,8 +544,9 @@ const EXP=(()=>{
       const i=+d.i;MELHORIAS[i][2](p);if(i!==6)(p.melhorias=p.melhorias||[]).push(i);
       p.max+=corrida.perda||0; // a maldição acaba no fim do andar
       p.hp=Math.min(p.max,p.hp+curaDe(p.max*.4));
-      andar++;if(andar>=6&&!corrida.usouPocao)conquistar('firme');
-      entrarAndar();
+      const seguir=()=>{andar++;if(andar>=6&&!corrida.usouPocao)conquistar('firme');entrarAndar()};
+      if(emGrupo()){coop.depois=seguir;coop.minhaFeita=true;mostrar('<h2>Escolha feita</h2><p id="falta"></p>');atualizarEspera();return}
+      seguir();
     });
   }
   // continuar só existe para quem não morreu
@@ -652,5 +666,5 @@ const EXP=(()=>{
   const mapaAberto=()=>mapaGrande;
   // convidado: anda no mapa dele mesmo, com as mesmas paredes
   const passo=(o,r)=>mover(o,r);
-  return{passo,avisoPremio,iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
+  return{lojaExp,passo,avisoPremio,iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
 })();
