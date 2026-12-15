@@ -84,14 +84,14 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         }
         continue;
       }
-      // parede de tijolos mais alta que o herói; a câmera em 3ª pessoa enxerga por cima dela
-      const frente=em(i,j-1)||em(i-1,j-1)||em(i+1,j-1),quase=em(i,j-2),alt=84,fiadas=4,hf=alt/fiadas;
-      for(let f=0;f<fiadas;f++){
+      // parede alta até o teto: tijolos na altura do herói e pedra cada vez mais escura para cima
+      const frente=em(i,j-1)||em(i-1,j-1)||em(i+1,j-1),quase=em(i,j-2),hf=24;
+      for(let f=0;f<3;f++){
         const par=f%2,pedacos=par?[[-.375,.25],[0,.5],[.375,.25]]:[[-.25,.5],[.25,.5]];
         for(const [dx,w] of pedacos)paredes.push([x+dx*TS,(f+.5)*hf,z,w*TS-2,hf-2,TS-1-rnd()*3,tom(um(PEDRA),(rnd()-.5)*.14)]);
       }
-      paredes.push([x,alt+4,z,TS-1.5,9,TS+3,tom(um(['#938c9c','#857e90','#8d8595']),(rnd()-.5)*.1,.22)]);
-      if(rnd()<.12)paredes.push([x+(rnd()-.5)*20,alt+10,z+(rnd()-.5)*20,8+rnd()*18,4,8+rnd()*14,hex('#4d5a3c')]);
+      paredes.push([x,72+30,z,TS-1,60,TS-1-rnd()*2,tom(um(PEDRA),-.3+(rnd()-.5)*.08)]);
+      paredes.push([x,132+40,z,TS-1,80,TS-1,tom(um(PEDRA),-.6)]);
       const sul=em(i,j+1)===1&&salaDe[(j+1)*nx+i];
       const rachada=m.portas.some(q=>q.chave==='rachada'&&q.blocos.some(([a,c])=>a===i&&c===j));
       if(frente||!sul||rachada)continue;
@@ -132,6 +132,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       }
     };
     b(raiz_(raiz),nx*TS/2-OX,-60,ny*TS/2-OZ,nx*TS+1600,8,ny*TS+1400,'#0a0812');
+    {const teto=b(raiz_(raiz),nx*TS/2-OX,216,ny*TS/2-OZ,nx*TS+400,8,ny*TS+400,'#16111c');teto.castShadow=teto.receiveShadow=false} // teto: nada de céu
     instancias(chao);instancias(paredes);instancias(rocha,false,false);if(luzes.length)instancias(luzes,false,false);
     // enfeites baixos, sem colisão: cada tipo de sala ganha a sua cara
     const enfeites=[],brilhos=[];

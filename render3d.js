@@ -356,6 +356,10 @@ const R3D=(()=>{
     for(let i=0;i<16;i++){const x=-450+i*60;bloco(x,22,-290,58,44,34,i%2?.02:.06);bloco(x,56,-290,58,22,34,i%2?.07:.03);if(i%2)bloco(x,74,-290,28,14,34,.1)}
     for(const s of [-1,1])for(let i=0;i<9;i++){const z=-240+i*60;bloco(s*492,16,z,30,32,58,i%2?.02:.06);if(i%3===0)bloco(s*492,44,z,36,24,36,.1)}
     for(let i=0;i<16;i++)bloco(-450+i*60,4,312,58,8,18,i%2?0:.04);
+    // 3ª pessoa: paredes até o teto nos quatro lados e teto escuro
+    for(let i=0;i<16;i++){bloco(-450+i*60,140,-290,58,120,34,.12);bloco(-450+i*60,104,520,58,192,18,.12)}
+    for(const s of [-1,1])for(let i=0;i<15;i++)bloco(s*492,116,-300+i*60,30,168,62,.12);
+    {const t=b(paredes,0,214,110,1100,8,1000,'#16111c');t.castShadow=t.receiveShadow=false}
     b(paredes,0,-12,0,3200,20,2400,'#0c0918');
     for(const [x,z] of [[-330,-268],[330,-268],[-472,40],[472,40]]){
       const t=grupo();t.position.set(x,0,z);cena.add(t);b(t,0,36,0,7,22,7,'#6b4326');
@@ -413,22 +417,25 @@ const R3D=(()=>{
   // ---------- câmera em 3ª pessoa ----------
   // fica atrás do herói, girada pelo mouse (cam3p.yaw) e inclinada (cam3p.pitch, 0 a 1);
   // com parede atrás, sobe por cima do herói em vez de atravessar
-  const CAM={dist:270};let camD=270;
+  const CAM={dist:260};let camD=260;
   function posicionarMenu(){cam.position.set(0,140,420);cam.lookAt(0,40,60);cam.updateMatrixWorld()}
-  function livreCam(x,y){return corrida.exp?EXP.livre(x,y,8):(x>24&&x<W-24&&y>24&&y<H-24)}
-  let camAlt=194,ultimoCam=null;
+  // a câmera só bate em parede de verdade (enfeites e grades são baixos e ficam por baixo dela)
+  function livreCam(x,y){
+    const m=corrida.exp;if(!m)return x>-10&&x<W+10&&y>-20&&y<H+190; // arena: até as paredes desenhadas
+    const ok=(a,b)=>{const i=Math.floor(a/m.ts),j=Math.floor(b/m.ts);return i>=0&&j>=0&&i<m.nx&&j<m.ny&&m.t[j*m.nx+i]!==0}; // 0 = parede; 2 = enfeite baixo
+    return ok(x-10,y-10)&&ok(x+10,y-10)&&ok(x-10,y+10)&&ok(x+10,y+10);
+  }
+  let camAlt=130,ultimoCam=null;
   function cameraTerceira(dt,boss,treme){
-    const a=cam3p.yaw,pt=cam3p.pitch,hx=p.x-W/2,hz=p.y-H/2,dist=CAM.dist*(boss?1.2:1),altBase=140+pt*120; // sempre acima do topo das paredes (~92)
-    // parede atrás: a câmera passa por cima dela, subindo só o bastante para a linha até o herói livrar o topo (84)
-    let dw=1e9;for(let k=14;k<=dist+40;k+=6)if(!livreCam(p.x-Math.cos(a)*k,p.y-Math.sin(a)*k)){dw=k;break}
-    const precisa=d_=>40+52*d_/Math.max(dw-6,6);
-    let d=dist,alt=Math.max(altBase,precisa(d));
-    if(alt>300){d=Math.max(90,260*Math.max(dw-6,6)/52);alt=Math.min(300,Math.max(altBase,precisa(d)))}
+    // atrás do herói, na altura do ombro, abaixo do teto (216) e das paredes (204);
+    // com parede atrás, a câmera chega mais perto do herói em vez de atravessar a parede
+    const a=cam3p.yaw,pt=cam3p.pitch,hx=p.x-W/2,hz=p.y-H/2,dist=CAM.dist*(boss?1.2:1),alt=100+pt*60;
+    let d=dist;for(let k=14;k<=dist+14;k+=4)if(!livreCam(p.x-Math.cos(a)*k,p.y-Math.sin(a)*k)){d=clamp(k-14,40,dist);break}
     const salto=!ultimoCam||Math.hypot(p.x-ultimoCam.x,p.y-ultimoCam.y)>150;ultimoCam={x:p.x,y:p.y}; // teleporte ou andar novo: ajusta na hora
-    const k_=salto?1:Math.min(1,dt*5);camD+=(d-camD)*(salto?1:d<camD?Math.min(1,dt*12):k_);camAlt+=(alt-camAlt)*(salto?1:alt>camAlt?Math.min(1,dt*12):k_);
+    camD+=(d-camD)*(salto||d<camD?1:Math.min(1,dt*4));camAlt+=(alt-camAlt)*(salto?1:Math.min(1,dt*8));
     const tr=treme?rnd(-5,5):0;
-    // olha à frente do herói; o herói fica sempre no terço de baixo da tela
-    const base=Math.atan2(camAlt-20,camD+360-pt*160),heroi=Math.atan2(camAlt-40,camD),th=Math.max(base,heroi-.23);
+    // olha à frente do herói; o herói fica no terço de baixo da tela
+    const base=Math.atan2(camAlt-30,camD+300),heroi=Math.atan2(camAlt-40,camD),th=Math.max(base,heroi-.27);
     const cx=hx-Math.cos(a)*camD+tr,cz=hz-Math.sin(a)*camD;
     cam.position.set(cx,camAlt+tr,cz);
     cam.lookAt(cx+Math.cos(a)*Math.cos(th)*100,camAlt-Math.sin(th)*100,cz+Math.sin(a)*Math.cos(th)*100);cam.updateMatrixWorld();
@@ -701,8 +708,6 @@ const R3D=(()=>{
     let n=0;
     if(vivo)for(const q of parts){if(n>=600)break;M.position.set(q.x-W/2,10+Math.min(q.v,.6)*40,q.y-H/2);M.scale.setScalar(5);M.updateMatrix();pedacos.setMatrixAt(n,M.matrix);pedacos.setColorAt(n,C.set(q.cor));n++}
     const t=tempo;
-    for(const q of poeira){if(n>=900)break;const ex=corrida.exp?EXP.foco():null;M.position.set((ex?ex.x-W/2:0)+q.x+Math.sin(t*.4+q.f)*18,(q.y+t*7)%130+6,(ex?ex.y-H/2:0)+q.z+Math.cos(t*.3+q.f)*12);M.scale.setScalar(2.2);M.updateMatrix();pedacos.setMatrixAt(n,M.matrix);pedacos.setColorAt(n,C.set(decor.tema.po));n++}
-    if(!aberto)tochas.forEach((o,j)=>{for(let i=0;i<6&&n<900;i++){const u=(t*.9+i/6+j*.37)%1;M.position.set(o.fogo.parent.position.x+Math.sin(i*5+t*3)*7*u,60+u*55,o.fogo.parent.position.z);M.scale.setScalar(4*(1-u));M.updateMatrix();pedacos.setMatrixAt(n,M.matrix);pedacos.setColorAt(n,C.set(u<.35?'#ffd166':decor.tema.fogo));n++}});
     pedacos.count=n;pedacos.instanceMatrix.needsUpdate=true;if(pedacos.instanceColor)pedacos.instanceColor.needsUpdate=true;
   }
 
