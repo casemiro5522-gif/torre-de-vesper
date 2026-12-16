@@ -40,7 +40,7 @@ const HUD=(()=>{
     <div class="barra-hab">${vaga('arte','1')}${vaga('hab2','2')}${vaga('hab3','3')}${vaga('supr','R')}${vaga('hab','U')}${vaga('pocao','H','pocao')}<button class="vaga" data-h="mapa"><kbd data-k="mapa">M</kbd><span class="ico">${ic('treasure-map')}</span><em>Mapa</em></button></div>
     <button class="golpe" data-e="golpe">${ic('broadsword')}<em>Atacar</em></button>
     <button class="esquiva" data-a="esquiva" data-e="esq">${ic('sprint')}<em>Esquiva</em><u data-e="c_esquiva"></u></button>
-    <div class="quadro legenda"><span>Mouse</span><i>Olhar</i><span>Clique</span><i>Atacar</i><span>Botão direito</span><i data-e="leg"></i><span data-k="esquiva">Espaço</span><i>Esquivar</i><span data-k="mover">WASD</span><i>Mover</i><span>Esc</span><i>Menu</i></div>
+    <div class="quadro legenda"><span>Mouse</span><i>Olhar</i><span>Clique</span><i>Atacar (segure: carregar)</i><span>Botão direito</span><i data-e="leg"></i><span data-k="esquiva">Espaço</span><i>Esquivar</i><span data-k="mover">WASD</span><i>Mover</i><span>Esc</span><i>Menu</i></div>
     <div class="aviso-hud" data-e="aviso"></div>
     <div class="grande" data-e="grande"><canvas data-e="tudo" width="720" height="560"></canvas><p>${toque?'Toque':'Clique'} para fechar</p></div>`;
     const palco=$('palco');palco.insertBefore(raiz,tela);
@@ -102,7 +102,7 @@ const HUD=(()=>{
     habilidade('hab',null,'cdHab',p.habCd||20,p.hab?'Item':'');
     habilidade('pocao',null,'cdPocao',1,'Poção');por('i_pocao','health-potion',(e,x)=>e.innerHTML=ic(x));texto('t_pocao',String(p.pocoes));
     por('c_esquiva',Math.round(clamp((p.cdEsq||0)/.9,0,1)*20)*5,(e,x)=>e.style.height=x+'%');
-    texto('leg',c?(HAB[p.slots?.[0]]?.curto||'Habilidade'):'Arte');
+    texto('leg',opc('botaoDireito')!=='arte'?'Defender':c?(HAB[p.slots?.[0]]?.curto||'Habilidade'):'Arte');
 
     const chefe=inimigos.find(e=>e.boss),o=corrida.exp?EXP.objetivo():null;
     mostra('bussola',!chefe);mostra('chefe',chefe);raiz.classList.toggle('com-chefe',!!chefe);

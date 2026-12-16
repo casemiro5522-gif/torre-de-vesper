@@ -168,6 +168,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <script src="menu.js"></script>
 <script src="config.js"></script>
 <script src="hud.js"></script>
+<script src="combate.js"></script>
 <script>
 "use strict";
 const cv=document.getElementById('c');let g=cv.getContext('2d');
@@ -242,9 +243,9 @@ function ferir(e,d,fonte='corte'){
     e.hp-=d;e.flash=.12;if(e.hp<=0){faiscas(e.x,e.y,'#f4ecdc',10);if(e.tipo==='cristal'){const b=inimigos.find(q=>q.boss);if(b){b.hp-=b.max*.07;texto(b.x,b.y-60,'enfraquecido','#ff8fa0')}}}return;
   }
   if(e.tipo==='cristal'&&fonte==='pet'){atirar(e,Math.atan2(p.y-e.y,p.x-e.x),200,e.dano);return}
-  d=Math.max(1,Math.round(d*rnd(.9,1.1)*multiplicador(e,fonte)*(protegido(e)?.4:1)*modDano(e,fonte)*escudoBloqueia(e,fonte)));
+  d=Math.max(1,Math.round(d*rnd(.9,1.1)*multiplicador(e,fonte)*(protegido(e)?.4:1)*modDano(e,fonte)*escudoBloqueia(e,fonte)*multPostura(e)));
   if(p.novo)aoAcertar(e,fonte);
-  if(p.arv&&n('cataclista')&&p.cdSup>0)p.cdSup=Math.max(0,p.cdSup-d/(p.dano*5));e.hp-=d;e.flash=.12;texto(e.x,e.y-e.r,d,'#f4ecdc');faiscas(e.x,e.y,p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f2a65a',5);
+  if(p.arv&&n('cataclista')&&p.cdSup>0)p.cdSup=Math.max(0,p.cdSup-d/(p.dano*5));e.hp-=d;ganharPostura(e,d,fonte);e.flash=.12;texto(e.x,e.y-e.r,d,'#f4ecdc');faiscas(e.x,e.y,p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f2a65a',5);
   if(p.veneno&&fonte==='corte')e.veneno=3;
   if(p.roubo&&fonte!=='pet')p.hp=Math.min(p.max,p.hp+p.roubo*(p.mCura||1));
   if(!e.boss){const a=Math.atan2(e.y-p.y,e.x-p.x),k=fonte==='corte'||fonte==='arte'?26:12;
@@ -264,6 +265,7 @@ function morrer(e){
 }
 function machucar(d,causa='golpe',deBoss){
   if(p.inv>0||!rodando())return;
+  d=defender(d,causa,deBoss);if(d<=0){p.inv=Math.max(p.inv,.25);return}
   if(corrida.luta&&inimigos.some(e=>e.boss))deBoss=true;
   if(corrida.luta&&deBoss)d*=fatorDano();
   d*=fatorOrigem(causa);if(d<=0){p.inv=.5;return}
@@ -279,6 +281,7 @@ function machucar(d,causa='golpe',deBoss){
 
 const acoes={
   corte(){
+    if(p.defende||p.recup>0)return;
     if(temClasse())return ACOES_CLASSE[p.classe].corte();
     if(p.cdCorte>0)return;p.cdCorte=.32*(1-(p.ritmo||0));p.corte=.16;p.ultima='corte';bip(420,.05);const forte=p.combo&&(p.n3=(p.n3||0)+1)%3===0?1.6:1;
     for(const e of inimigos){
@@ -299,7 +302,8 @@ const acoes={
   hab2(){if(temClasse())ACOES_HAB.hab2()},
   hab3(){if(temClasse())ACOES_HAB.hab3()},
   supr(){if(temClasse())ACOES_HAB.supr()},
-  esquiva(){if(p.cdEsq>0)return;p.cdEsq=.9*(p.esqMult||1)*(p.arv?.instinto?.65:1);p.esq=.18;p.inv=Math.max(p.inv,.35);p.ultima='esquiva';bip(260,.07,'sine')},
+  carregado(){golpeCarregado(p.cargaNv||nivelCarga||1)},
+  esquiva(){if(p.cdEsq>0)return;const pago=pagarFolego(COMBATE.custoEsquiva);p.recup=0;p.cdEsq=.9*(p.esqMult||1)*(p.arv?.instinto?.65:1);p.esq=.18;if(pago)p.inv=Math.max(p.inv,.35);p.ultima='esquiva';bip(260,.07,'sine')},
   pocao(){if(p.pocoes<1||p.hp>=p.max)return;p.pocoes--;p.ultima='pocao';corrida.usouPocao=true;if(corrida.luta)corrida.luta.pocao=true;const c=curaDe(p.max*dif().pocao*(corrida.asc>=2?.65:1));p.hp=Math.min(p.max,p.hp+c);texto(p.x,p.y-24,'+'+c,'#5fd0c0');bip(520,.2,'sine',.06)},
   hab(){
     if(!p.hab||p.cdHab>0)return;const h=p.hab.id;p.cdHab=p.hab.cd;p.ultima='hab';bip(820,.25,'triangle',.06);
@@ -328,6 +332,7 @@ const PC=matchMedia('(pointer:fine)').matches;
 let mouseAtaca=false,proxAtaque=0,dica=0;
 // no PC, segurar o clique, J ou espaço continua atacando
 function atacarSegurando(agora){
+  if(cargaSegurando(agora,mouseAtaca||apertado('corte')))return;
   if(estado!=='jogo'||agora<proxAtaque||!(mouseAtaca||apertado('corte')||teclas.__toque))return;
   proxAtaque=agora+90;agir('corte');
 }
@@ -372,7 +377,7 @@ cv.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&!em3d())apontar(e)});
 cv.addEventListener('pointerdown',e=>{if(estado==='bau'){EXP.pular();return}if(estado!=='jogo')return;
   if(em3d()&&e.pointerType==='mouse'&&!travado()){travar();return} // o primeiro clique só prende o mouse
-  {const r=cv.getBoundingClientRect();if(!(em3d()&&R3D.vista.cheia)&&EXP.cliqueNoMapa((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height))return}if(e.pointerType==='mouse'){apontar(e);agir(e.button===2?'arte':'corte');if(e.button===0)mouseAtaca=true}else agir('corte')});
+  {const r=cv.getBoundingClientRect();if(!(em3d()&&R3D.vista.cheia)&&EXP.cliqueNoMapa((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height))return}if(e.pointerType==='mouse'){apontar(e);if(e.button===2){if(opc('botaoDireito')==='arte')agir('arte')}else{agir('corte');mouseAtaca=true}}else agir('corte')});
 addEventListener('pointerup',()=>mouseAtaca=false);
 // Esc solta o mouse; sem o mouse preso, a partida abre o menu
 document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('travado',travado());if(!travado()&&estado==='jogo'&&tela.hidden&&em3d())pausar()});addEventListener('pointercancel',()=>mouseAtaca=false);
@@ -403,6 +408,7 @@ function direcaoDe(h){
 }
 function atualizarHeroi(dt){
   for(const k of ['cdCorte','cdArte','cdEsq','cdHab','corte','esq','inv','lento','reflete'])p[k]=Math.max(0,(p[k]||0)-dt);
+  combateHeroi(dt);
   const rast=emGrupo()?p.rastro:rastro;if(tRastro>.1){rast.push({x:p.x,y:p.y,hp:p.hp});if(rast.length>30)rast.shift()}
   if(p.hp<=0)return;
   let [mx,my]=direcaoDe(p);
@@ -413,7 +419,7 @@ function atualizarHeroi(dt){
     let alvo=null,md=p.alcance+45;for(const e of inimigos){const d=dist(p,e)-e.r;if(d<md){md=d;alvo=e}}
     if(alvo)p.dir=Math.atan2(alvo.y-p.y,alvo.x-p.x);
   }
-  const vel=p.esq>0?720:p.vel*(p.lento>0?.55:1),dx=p.esq>0&&m<.15?Math.cos(p.dir):mx,dy=p.esq>0&&m<.15?Math.sin(p.dir):my;
+  const vel=p.esq>0?720:p.vel*(p.lento>0?.55:1)*fatorVelCombate(),dx=p.esq>0&&m<.15?Math.cos(p.dir):mx,dy=p.esq>0&&m<.15?Math.sin(p.dir):my;
   p.x=clamp(p.x+dx*vel*dt,30,MW-30);p.y=clamp(p.y+dy*vel*dt,55,MH-30);
   if(p.pet&&(p.pet.t-=dt)<=0){
     const e=inimigos.filter(e=>e.hp>0&&!(e.obj&&(e.fixo||e.inquebravel))&&!e.nasce&&!(corrida.exp&&(dist(p,e)>420||!EXP.ve(p,e)))).sort((a,b)=>dist(p,a)-dist(p,b))[0];
@@ -430,6 +436,7 @@ function atualizar(dt){
   for(const e of [...inimigos]){
     if(e.obj||e.hp<=0)continue;
     e.flash-=dt;if(e.nasce>0){e.nasce-=dt;continue}
+    if(e.camb>0&&!e.boss){e.camb-=dt;e.golpe=0;if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0)morrer(e)}continue}
     usar(e.boss?alvoBoss(e,dt):maisPertoDe(e));const x0=e.x,y0=e.y;
     if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-6&&!e.voando&&!e.dorme)machucar(e.dano*(e.maldito>0?.75:1),'contato com '+e.def.nome,true)}continue}
     if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0){morrer(e);continue}}
@@ -455,7 +462,7 @@ function atualizar(dt){
       const alcance=h_=>h_.r+e.r+14;
       if(e.golpe>0){e.x=x0;e.y=y0;e.golpe-=dt;
         if(e.golpe<=0){e.recarga=rnd(.55,.85);e.estocada=.15;bip(150,.08,'square',.05);
-          for(const h of vivosH()){usar(h);if(dist(p,e)<alcance(p)+10)machucar(e.dano*(e.maldito>0?.7:1)*1.25,'golpe de criatura')}}
+          for(const h of vivosH()){usar(h);atacante=e;if(dist(p,e)<alcance(p)+10)machucar(e.dano*(e.maldito>0?.7:1)*1.25,'golpe de criatura');atacante=null}}
       }else{e.recarga=(e.recarga||0)-dt;
         if(e.recarga<=0&&!(e.dorme>0))for(const h of vivosH())if(dist(h,e)<alcance(h)){e.golpe=.4;break}}
       if(e.estocada>0)e.estocada-=dt;
@@ -463,7 +470,7 @@ function atualizar(dt){
   }
   principal();
   if(!rodando())return;
-  atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);atualizarPerigos(dt);
+  atualizarPosturas(dt);atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);atualizarPerigos(dt);
   for(const a of inimigos)for(const b of inimigos){if(a===b||a.boss||a.obj||b.obj)continue;const d=dist(a,b),min=a.r+b.r;if(d>0&&d<min){a.x+=(a.x-b.x)/d*(min-d)*.5;a.y+=(a.y-b.y)/d*(min-d)*.5}}
   inimigos=inimigos.filter(e=>e.hp>0);
   for(const t of tiros){
@@ -565,7 +572,7 @@ function desenhar(){
   if(cheio){avisosNaTela(vw,vh);return}
   desenharPainel();
   if(corrida.exp&&p&&estado!=='menu')EXP.desenharHud();
-  if(PC&&estado==='jogo'&&performance.now()<dica){g.fillStyle='rgba(14,11,31,.8)';g.fillRect(130,H-34,700,26);escrever('WASD mover · Clique atacar · Botão direito Arte · Shift esquiva · H poção · I inventário · F tela cheia · Esc pausa',W/2,H-16,13,'#f4ecdc','center')}
+  if(PC&&estado==='jogo'&&performance.now()<dica){g.fillStyle='rgba(14,11,31,.8)';g.fillRect(130,H-34,700,26);escrever((opc('botaoDireito')==='arte'?'WASD mover · Clique atacar · Botão direito Arte':'WASD mover · Clique atacar (segure: carregar) · Botão direito defender')+' · Shift esquiva · H poção · I inventário · F tela cheia · Esc pausa',W/2,H-16,13,'#f4ecdc','center')}
 }
 // com o jogo em tela cheia a interface é a de hud.js; aqui fica só o que passa por cima da cena
 function avisosNaTela(vw,vh){
@@ -766,7 +773,7 @@ function loop(t){
   if(travado()&&(estado!=='jogo'||!tela.hidden))document.exitPointerLock();
   document.body.classList.toggle('pedeMouse',em3d()&&estado==='jogo'&&tela.hidden&&!travado()&&!!corrida.expedicao);
   if(emGrupo())coop.herois[0].mira=mira;
-  atacarSegurando(t);
+  entradaCombate();atacarSegurando(t);
   rede(dt);
   if(coop.papel==='convidado')tempo+=dt;
   else if(rodando()){if(impacto>0)impacto-=dt;else{reanimar(dt);atualizar(dt)}}

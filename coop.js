@@ -102,13 +102,14 @@ function criarRemoto(par,d){
   Object.assign(h,{hp:h.max,cdHab:0,lento:0,reflete:0,contra:{},perm:{dano:num(d.perm?.dano,0,15),vida:num(d.perm?.vida,0,60),f:0},remoto:par,nvClasse:num(d.nv,1,30,1),xpClasse:0,rastro:[],cont:null,entrada:{}});
   return h;
 }
-const ACOES=['corte','arte','hab2','esquiva','pocao','hab','hab3','supr'];
+const ACOES=['corte','arte','hab2','esquiva','pocao','hab','hab3','supr','carregado'];
 function lerConvidados(){ // anfitrião: comandos de cada convidado
   for(const h of coop.herois.slice(1)){
     const par=pares().find(q=>q.peer===h.remoto),d=par?.presence?.c;
     if(!par){texto(h.x,h.y-30,'saiu da partida','#a89fc4');coop.herois.splice(coop.herois.indexOf(h),1);continue}
     if(!d)continue;
     h.entrada={mx:num(d.mx,-1,1),my:num(d.my,-1,1)};
+    mudarDefesa(h,!!d.df);h.cargaNv=clamp(d.cn|0,1,2);
     h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,MW),y:num(d.m[1],0,MH)}:null;
     if(corrida.exp&&typeof d.x==='number'&&typeof d.y==='number'&&!(h.esq>0)&&h.hp>0&&Math.hypot(d.x-h.x,d.y-h.y)<260){h.x=num(d.x,0,MW);h.y=num(d.y,0,MH);if(!h.mira&&typeof d.dr==='number')h.dir=d.dr}
     if(Array.isArray(d.cp)){h.compra=h.compra||[d.cp[0]|0,d.cp[1]|0];const np=Math.max(0,(d.cp[0]|0)-h.compra[0]),na=Math.max(0,(d.cp[1]|0)-h.compra[1]);if(np+na<=5){h.pocoes+=np;h.dano+=na*4}h.compra=[d.cp[0]|0,d.cp[1]|0]}
@@ -130,13 +131,14 @@ function fotoHeroi(h){
   const o={eqv:h.remoto?h.eqv||{}:pecasVisiveis(),raca:h.remoto?h.raca:arsenal.raca,v:R((h.vel||200)*(h.lento>0?.55:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
     slots:h.slots||null,sup:h.sup||null,arv:h.arvRun?h.arv:null,arvRun:h.arvRun?1:0,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
     cdArte:+(h.cdArte||0).toFixed(1),cdEsp:+(h.cdEsp||0).toFixed(1),cdHab:R(h.cdHab||0),calor:R(h.calor||0),superq:h.superq>0?1:0,foco:R(h.foco||0),almas:R(h.almas||0),temHab:h.hab?1:0,nvc:h.remoto?h.nvClasse:h.classe?arsenal.classes[h.classe].nivel:1,
-    s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1)};
+    s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1),folego:R(h.folego??100),defende:h.defende?1:0,defIni:h.defende&&tempo-(h.defIni??-9)<=COMBATE.janelaAparar?tempo:-9};
   return o;
 }
 function fotoInimigo(e){
   const o={t:e.tipo,x:R(e.x),y:R(e.y),r:R(e.r),hp:R(e.hp),max:R(e.max)};
   if(e.flash>0)o.f=1;if(e.voando>0&&!e.boss)o.vo=1;if(e.tipo==='escudeiro'&&e.ang!==undefined)o.an=+e.ang.toFixed(2);if(e.nasce>0)o.n=+e.nasce.toFixed(1);if(e.elite)o.e=1;if(e.obj){o.o=1;if(e.aceso)o.a=1;if(e.inquebravel)o.i=1;if(e.choca)o.c=+e.choca.toFixed(1);if(e.nucleo)o.nu=1}
   if(e.mirando){o.m=+e.ang.toFixed(2)}
+  if(e.golpe>0)o.g=1;if(e.pf>0)o.po=+e.pf.toFixed(2);if(e.camb>0)o.cb=1;
   if(e.boss){o.b=e.id;o.fa=e.fase;o.te=R(e.tempo);o.li=R(e.limite);if(e.canal)o.ca=e.canal.nome;if(e.fila?.length)o.fi=1;if(e.atord>0)o.at=1;if(e.voando>0)o.vo=1;if(e.dorme>0)o.do=1;if(e.eco)o.ec=1}
   return o;
 }
@@ -230,7 +232,7 @@ function aplicarFoto(f){
   }
   receberSaques(f.sq||[]);
   inimigos=(f.in||[]).map(o=>{
-    const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;
+    const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;if(o.g)e.golpe=.2;if(o.po)e.pf=o.po;if(o.cb)e.cb=1;
     if(o.b&&BOSSES[o.b])Object.assign(e,{boss:true,id:o.b,def:BOSSES[o.b],fase:clamp(o.fa|0,0,BOSSES[o.b].fases.length-1),tempo:o.te,limite:o.li,canal:o.ca?{nome:String(o.ca)}:null,fila:o.fi?[1]:[],atord:o.at?1:0,voando:o.vo?1:0,dorme:o.do?1:0,eco:!!o.ec});
     return e;
   }).filter(e=>e.boss||e.obj||MONSTROS[e.tipo]||['brasa','vespa','couraca'].includes(e.tipo));
@@ -267,7 +269,7 @@ function telaDoConvidado(f){
 function mandarComandos(){
   if(coop.papel!=='convidado')return;
   const [mx,my]=direcaoDe({}); // já vem girado pela câmera
-  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,ch:meu.ch,cp:meu.cp,ar:meu.ar||[],br:meu.br||null,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
+  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,df:meu.df?1:0,cn:meu.cn|0,ch:meu.ch,cp:meu.cp,ar:meu.ar||[],br:meu.br||null,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
 }
 function acaoConvidado(n){const i=ACOES.indexOf(n);if(i<0)return;meu.a[i]++;mandarComandos()}
 

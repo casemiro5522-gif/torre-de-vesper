@@ -458,6 +458,9 @@ const R3D=(()=>{
       u.braco.rotation.set(bate?-1.75:-1.05+resp+bob*.04*anda,bate?(bate-.5)*2.6:.12,bate?-.3:.05);
       u.outro.rotation.set(duas?(bate?-1.6:-.9+resp):-.35,duas?-(bate-.5)*2:0,-.1);
     }else{u.braco.rotation.set(-.22-bate*.9+resp+bob*.04*anda,-.1,.18);u.outro.rotation.set(-.45,0,-.1)} // cajado de pé, ergue no ataque
+    {const defe=p.defende||querDefender(),carg=carregando?cargaVisual:0; // defesa: arma atravessada à frente; carga: arma puxada para trás
+      if(defe){if(arco)u.braco.rotation.set(-.75,.5,.6);else{u.braco.rotation.set(-1.5,.9,1.15);u.outro.rotation.set(duas?-1.35:-.85,duas?-.7:-.25,-.4)}}
+      else if(carg>0&&!bate){const tr=nivelCarga>=2?Math.sin(t*55)*.035:0;u.braco.rotation.set(-1.05+carg*.75+tr,-.55*carg,-.45*carg)}}
     const conjura=!arco&&!(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma');
     vm.raiz.position.set(0,bob*1.2*anda-(conjura?8:0),conjura?26:0); // cajados ficam mais longe: a ponta é grande
     ren.autoClear=false;ren.clearDepth();ren.render(cenaVM,camVM);ren.autoClear=true;
@@ -765,11 +768,12 @@ const R3D=(()=>{
         const alt=e.def.r*3+50;
         if(e.canal)diz(e.canal.nome+dicaInterromper(),e.x,e.y,alt,15,'#ffd166');
         if(e.dorme>0)diz('z z z',e.x+40,e.y,alt,22,'#f4ecdc');
+        if(e.pf>0){const s_=em(e.x,e.y,alt-30);if(!s_.atras)desenharPostura(e,s_,90)}
       }else if(e.obj){
         if(!e.inquebravel&&e.hp<e.max&&e.hp<1e8)vida(e.x,e.y,70,36,e.hp/e.max,'#e5586e');
         if(e.tipo==='ovo')vida(e.x,e.y+20,0,24,e.choca/5,'#c77dff',3);
         if(e.tipo==='braseiro'&&!e.aceso)diz('golpeie',e.x,e.y+38,0,12,'#c9c0e8');
-      }else if(!(e.nasce>0)&&(e.hp<e.max||opc('barras')==='perto'&&dist(e,p)<700))vida(e.x,e.y,e.r*3.4+10,Math.max(26,e.r*2),e.hp/e.max,'#e5586e'); // monstros perto sempre com barra
+      }else if(!(e.nasce>0)&&(e.hp<e.max||opc('barras')==='perto'&&dist(e,p)<700)){vida(e.x,e.y,e.r*3.4+10,Math.max(26,e.r*2),e.hp/e.max,'#e5586e');const s_=em(e.x,e.y,e.r*3.4+10);if(!s_.atras)desenharPostura(e,s_,Math.max(26,e.r*2))} // monstros perto sempre com barra
     }
     // perigo fora da vista: seta vermelha na borda da tela para monstro perto que está atrás ou do lado
     if(p&&corrida.expedicao&&opc('setaPerigo'))for(const e of inimigos){
@@ -792,6 +796,7 @@ const R3D=(()=>{
     for(const q of textos){const num=/^-?\d+$/.test(q.s),salto=Math.max(0,q.v-.62)/.18,crit=q.s==='CRÍTICO';diz(q.s,q.x,q.y,62,Math.round((num?19:crit?18:15)+salto*(num||crit?11:0)),crit?'#ffd166':q.cor)}
     if(dano>0){const r=Math.hypot(VW,VH)/2,v=g.createRadialGradient(VW/2,VH/2,r*.35,VW/2,VH/2,r);v.addColorStop(0,'rgba(229,88,110,0)');v.addColorStop(1,`rgba(229,88,110,${dano*1.6})`);g.fillStyle=v;g.fillRect(0,0,VW,VH)}
     if(clarao>0){g.fillStyle=`rgba(255,240,210,${clarao*.7})`;g.fillRect(0,0,VW,VH)}
+    desenharCombateHud(VW,VH);
     const b_=inimigos.find(e=>e.boss);
     if(b_&&b_.tempo>b_.limite){g.strokeStyle='rgba(229,88,110,.8)';g.lineWidth=12;g.strokeRect(6,6,VW-12,VH-12)}
   }

@@ -3,14 +3,14 @@
 // Tudo fica em `arsenal` (salvo no navegador com gravar()).
 
 // ---------- teclas ----------
-// cada ação tem até duas teclas; o mouse (clique = atacar, botão direito = arte) não muda
+// cada ação tem até duas teclas; o clique ataca (segurar carrega) e o botão direito defende ou usa a arte (configurações > controles)
 const ACOES_CFG=[
   ['Movimento',[['frente','Andar para frente'],['tras','Andar para trás'],['esquerda','Andar para a esquerda'],['direita','Andar para a direita']]],
-  ['Combate',[['corte','Atacar'],['arte','Arte da classe / habilidade 1'],['esquiva','Esquivar'],['hab2','Habilidade 2'],['hab3','Habilidade 3'],['supr','Suprema'],['hab','Habilidade da raça'],['pocao','Beber poção']]],
+  ['Combate',[['corte','Atacar (segure para carregar)'],['defesa','Defender (erga no momento do golpe para aparar)'],['arte','Arte da classe / habilidade 1'],['esquiva','Esquivar'],['hab2','Habilidade 2'],['hab3','Habilidade 3'],['supr','Suprema'],['hab','Habilidade da raça'],['pocao','Beber poção']]],
   ['Interface',[['arvore','Habilidades da partida'],['inventario','Inventário'],['mapa','Mapa'],['menu','Menu e pausa'],['cheia','Tela cheia']]],
 ];
 const TECLAS_PADRAO={frente:['KeyW','ArrowUp'],tras:['KeyS','ArrowDown'],esquerda:['KeyA','ArrowLeft'],direita:['KeyD','ArrowRight'],
-  corte:['KeyJ',null],arte:['Digit1','KeyK'],esquiva:['Space','ShiftLeft'],hab2:['Digit2',null],hab3:['Digit3',null],supr:['KeyR',null],hab:['KeyU',null],pocao:['KeyH',null],
+  corte:['KeyJ',null],defesa:['KeyQ',null],arte:['Digit1','KeyK'],esquiva:['Space','ShiftLeft'],hab2:['Digit2',null],hab3:['Digit3',null],supr:['KeyR',null],hab:['KeyU',null],pocao:['KeyH',null],
   arvore:['KeyT',null],inventario:['KeyI',null],mapa:['KeyM',null],menu:['KeyP',null],cheia:['KeyF',null]};
 // ações de combate disparadas ao apertar (as de movimento e de interface são tratadas à parte)
 const ACOES_AGIR=['corte','arte','esquiva','hab2','hab3','supr','hab','pocao'];
@@ -39,7 +39,7 @@ function definirTecla(acao,i,code){
 }
 
 // ---------- opções de jogo, vídeo e controle ----------
-const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true};
+const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true,botaoDireito:'defesa',segurarAtaque:'carregar',folego:false};
 const opc=k=>arsenal[k]??OPC_PADRAO[k];
 function aplicarOpcoes(){
   document.body.classList.toggle('semLegenda',!opc('legenda'));
@@ -63,7 +63,9 @@ function telaConfig(voltar){
     ${faixa('sens','Sensibilidade do mouse',.1,5,.05,opc('sensMouse'),v=>(+v).toFixed(2))}
     ${chave('invY','Inverter o eixo vertical',opc('inverterY'))}
     ${faixa('fov','Campo de visão',60,100,1,opc('fov'),v=>v+'°')}
-    <p class="nota">Clique na tela para prender o cursor; Esc solta e abre o menu. Clique ataca e o botão direito usa a arte da classe.</p>`;
+    ${escolha('bDir','Botão direito do mouse',[['defesa','Defender e aparar'],['arte','Arte da classe (antigo)']],opc('botaoDireito'))}
+    ${escolha('segura','Segurar o ataque',[['carregar','Carrega um golpe forte'],['repetir','Ataca sem parar (antigo)']],opc('segurarAtaque'))}
+    <p class="nota">Clique na tela para prender o cursor; Esc solta e abre o menu. Defender reduz o dano; erguer a defesa logo antes do golpe apara, e o inimigo cambaleia.</p>`;
   else if(abaConfig==='teclas')corpo=`
     <p class="nota">Clique numa tecla e aperte a nova. Esc cancela, Apagar limpa. Esc sempre abre o menu.</p>
     <div class="teclas-cfg">${ACOES_CFG.map(([grupo,l])=>`<h3>${grupo}</h3>${l.map(([a,n])=>`<div class="opc"><span>${n}</span><div class="segm">${[0,1].map(i=>`<button class="tecla" data-tecla="${a}" data-i="${i}">${nomeTecla(((arsenal.teclas||{})[a]||TECLAS_PADRAO[a])[i])}</button>`).join('')}</div></div>`).join('')}`).join('')}</div>
@@ -83,6 +85,7 @@ function telaConfig(voltar){
     ${chave('balanco','Balanço da câmera ao andar',opc('balanco'))}
     ${chave('tremor','Tremor de tela',opc('tremor'),'impactos e dano')}
     ${escolha('barras','Barra de vida dos monstros',[['perto','Monstros perto'],['feridos','Só feridos']],opc('barras'))}
+    ${chave('folego','Fôlego',opc('folego'),'esquiva, defesa e golpe carregado gastam uma barra que volta sozinha')}
     ${chave('setaPerigo','Seta de perigo pelas costas',opc('setaPerigo'))}
     ${chave('legenda','Legenda de controles na tela',opc('legenda'))}`;
   mostrar(`<h2>Configurações</h2>
@@ -94,10 +97,12 @@ function telaConfig(voltar){
   const faixaLiga=(id,k,conv=x=>+x,fmt=x=>x)=>{const r=$(id);if(!r)return;r.oninput=()=>{arsenal[k]=conv(r.value);$(id+'V').textContent=fmt(r.value);aplicarOpcoes()};r.onchange=gravar};
   faixaLiga('sens','sensMouse',x=>+x,x=>(+x).toFixed(2));faixaLiga('fov','fov',x=>+x,x=>x+'°');faixaLiga('res','resolucao',x=>x/100,x=>x+'%');
   for(const k of ['efeitos','musica','ambiente']){const r=$('vol_'+k);if(r){r.oninput=()=>{arsenal.volumes=arsenal.volumes||{efeitos:.9,musica:.5,ambiente:.6};arsenal.volumes[k]=r.value/100;$('vol_'+k+'V').textContent=r.value+'%';Sons.aplicarVolumes()};r.onchange=gravar}}
-  for(const [id,k] of [['invY','inverterY'],['sombras','sombras'],['mostrarFps','mostrarFps'],['balanco','balanco'],['tremor','tremor'],['setaPerigo','setaPerigo'],['legenda','legenda']])if($(id))$(id).onchange=e=>mudar(k,e.target.checked);
+  for(const [id,k] of [['invY','inverterY'],['sombras','sombras'],['mostrarFps','mostrarFps'],['balanco','balanco'],['tremor','tremor'],['setaPerigo','setaPerigo'],['folego','folego'],['legenda','legenda']])if($(id))$(id).onchange=e=>mudar(k,e.target.checked);
   clicar('[data-graf]',d=>{arsenal.grafico=d.graf==='auto'?undefined:d.graf;gravar();de()});
   clicar('[data-fpsMax]',d=>{mudar('fpsMax',+d.fpsmax);de()});
   clicar('[data-barras]',d=>{mudar('barras',d.barras);de()});
+  clicar('[data-bDir]',d=>{mudar('botaoDireito',d.bdir);de()});
+  clicar('[data-segura]',d=>{mudar('segurarAtaque',d.segura);de()});
   clicar('[data-dif]',d=>{arsenal.dif=d.dif;gravar();de()});
   ligar('som',()=>{som=!som;arsenal.mudo=!som;gravar();de()});
   ligar('trilha',()=>{arsenal.somAntigo=!arsenal.somAntigo;gravar();de()});

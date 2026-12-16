@@ -202,7 +202,7 @@ function atualizarZonas(dt){
     else if(z.k==='fora')toca=dist(p,z)>z.r;
     else toca=!z.seguras.some(s=>dist(p,s)<s.r);
     if(toca&&z.pilar&&objetos('pilar').some(o=>{const d=dist(z,o);return dist(z,p)>d&&Math.abs(difAng(ang(z,p)-ang(z,o)))<Math.atan(o.r/d)+.04}))toca=false;
-    if(toca){if(z.lento&&!p.semLento)p.lento=.25;if(z.dano)machucar(z.dano,z.nome,true)}
+    if(toca){if(z.lento&&!p.semLento)p.lento=.25;if(z.dano){danoZona=true;machucar(z.dano,z.nome,true);danoZona=false}}
     }
   }
   zonas=zonas.filter(z=>z.av>0||z.dur>0);principal();

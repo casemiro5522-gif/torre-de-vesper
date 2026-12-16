@@ -351,7 +351,7 @@ const INTERROMPE=['explosao','lanca','meteoros','apocalipse','perfurante','preci
 const dicaInterromper=()=>{if(!temClasse())return ': interrompa com a Arte!';const id=(p.slots||[]).find(i=>INTERROMPE.includes(i));return id?`: interrompa com ${HAB[id].curto}!`:''};
 const dicaParede=()=>temClasse()?'parede rachada: use uma habilidade':'parede rachada: use a Arte';
 const melhoriaTexto=(i,m)=>temClasse()&&i===3?['Foco longo','O ataque básico alcança mais longe']:temClasse()&&i===4?['Mente afiada','Habilidades recarregam 20% mais rápido']:[m[0],m[1]];
-const controlesDe=k=>{const c=CLASSES[k];return k==='espadachim'?'Corte: J, espaço ou clique. Arte: K ou botão direito.':`${c.basico}: J, espaço ou clique. Habilidades: 1 (ou K e botão direito), 2 e 3. Suprema: R.`};
+const controlesDe=k=>{const c=CLASSES[k];return k==='espadachim'?'Corte: J ou clique (segure para carregar). Arte: 1 ou K. Defesa: botão direito ou Q.':`${c.basico}: J, espaço ou clique. Habilidades: 1 (ou K), 2 e 3. Defesa: botão direito ou Q. Suprema: R.`};
 function ajustarControles(){
   const c=temClasse()?CLASSES[p.classe]:null,n=a=>document.querySelector(`#botoes [data-a="${a}"]`);
   n('corte').textContent=c?c.basico.split(' ')[0]:'Corte';n('arte').textContent=c?(HAB[p.slots?.[0]]?.curto||'—'):'Arte';
