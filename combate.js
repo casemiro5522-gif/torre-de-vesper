@@ -184,6 +184,11 @@ function desenharCombateHud(VW,VH){
     g.lineWidth=4;g.strokeStyle='rgba(20,14,40,.6)';g.beginPath();g.arc(cx,cy,34,a0,a1);g.stroke();
     g.strokeStyle=fo<25?'#e5586e':'#5fd0c0';g.beginPath();g.arc(cx,cy,34,a1-(a1-a0)*fo/100,a1);g.stroke();
   }
+  const sq=seqDe(p);
+  if(sq&&p.seqT!=null&&tempo-p.seqT<.9&&!carregando){ // em que passo da sequência você está
+    const n_=sq.passos.length,feito=((p.seqI||0)-1)%n_+1;
+    for(let i=0;i<n_;i++){const x=cx+(i-(n_-1)/2)*9,y=cy+24;g.fillStyle=i<feito?(i===n_-1?'#ffd166':'#f4ecdc'):'rgba(244,236,220,.25)';g.fillRect(x-2.5,y-2.5,5,5)}
+  }
   if(p.defende){
     g.lineWidth=3;g.strokeStyle=tempo-(p.defIni??-9)<=COMBATE.janelaAparar?'#ffd166':'rgba(201,209,220,.8)';
     g.beginPath();g.moveTo(cx-14,cy-26);g.lineTo(cx,cy-31);g.lineTo(cx+14,cy-26);g.lineTo(cx+12,cy-14);g.lineTo(cx,cy-8);g.lineTo(cx-12,cy-14);g.closePath();g.stroke();
@@ -196,4 +201,103 @@ function desenharPostura(e,s,w){
   const f=e.camb>0||e.cb?1:e.pf;
   g.fillStyle='rgba(20,14,40,.7)';g.fillRect(s.x-w/2,s.y+6,w,3);
   g.fillStyle=e.camb>0||e.cb?'#fff6d8':'#ffd166';g.fillRect(s.x-w/2,s.y+6,w*f,3);
+}
+
+// ================= etapa 2: sequência de golpes por arma de perto =================
+// cada passo: m = multiplicador de dano, rec = multiplicador da recarga, forma = arco | reverso | linha | vertical | anel | chute
+// ang = meio ângulo do arco, alc = alcance extra, larg = meia largura da linha, emp = empurrão, post = postura extra, recup = trava curta
+const SEQUENCIAS={
+  espada:{nome:'Espada',passos:[
+    {nome:'Corte',m:1,rec:1,forma:'arco',ang:1.25},
+    {nome:'Corte reverso',m:1.05,rec:1,forma:'reverso',ang:1.35},
+    {nome:'Estocada',m:1.5,rec:1.35,forma:'linha',alc:44,larg:20,post:1.5,emp:34}]},
+  martelo:{nome:'Martelo',passos:[
+    {nome:'Pancada',m:1,rec:1,forma:'arco',ang:1.1},
+    {nome:'Pancada de volta',m:1.1,rec:1.05,forma:'reverso',ang:1.1},
+    {nome:'Golpe no chão',m:1.75,rec:1.4,forma:'anel',post:2,emp:40,recup:.15}]},
+  machado:{nome:'Machado',passos:[
+    {nome:'Talho largo',m:1,rec:1,forma:'arco',ang:1.5},
+    {nome:'Talho de volta',m:1.05,rec:1,forma:'reverso',ang:1.5},
+    {nome:'Descida',m:2,rec:1.5,forma:'vertical',ang:.6,alc:10,post:1.8,recup:.2}]},
+  adagas:{nome:'Adagas',passos:[
+    {nome:'Corte',m:.9,rec:1,forma:'arco',ang:1},
+    {nome:'Corte',m:.9,rec:1,forma:'reverso',ang:1},
+    {nome:'Corte',m:1,rec:1,forma:'arco',ang:1},
+    {nome:'Corte',m:1,rec:1,forma:'reverso',ang:1},
+    {nome:'Estocada dupla',m:1.5,rec:1.3,forma:'linha',alc:24,larg:16,post:1.2,duplo:true}]},
+  faixas:{nome:'Punhos',passos:[
+    {nome:'Jab',m:.9,rec:1,forma:'arco',ang:.9},
+    {nome:'Jab',m:.9,rec:1,forma:'reverso',ang:.9},
+    {nome:'Cruzado',m:1.1,rec:1.1,forma:'arco',ang:1.1},
+    {nome:'Chute',m:1.5,rec:1.3,forma:'chute',ang:1.4,alc:12,emp:44,post:1.4}]},
+  runica:{nome:'Lâmina rúnica',passos:[
+    {nome:'Corte',m:1,rec:1,forma:'arco',ang:1.2},
+    {nome:'Corte reverso',m:1,rec:1,forma:'reverso',ang:1.2},
+    {nome:'Runa',m:.8,rec:1.3,forma:'linha',alc:20,larg:22,runa:true}]}
+};
+const SEQ_DA_CLASSE={espadachim:'espada',paladino:'martelo',berserker:'machado',assassino:'adagas',monge:'faixas',arcano:'runica'};
+const seqDe=(h=p)=>SEQUENCIAS[SEQ_DA_CLASSE[h.classe||'espadachim']]||null;
+let runas=[];
+
+// acerta tudo que cabe na forma do golpe; devolve quantos acertou
+function areaDoGolpe(passo,alc,cb){
+  const cx=Math.cos(p.dir),cy=Math.sin(p.dir);let n_=0;
+  for(const e of [...inimigos]){
+    const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);let dentro=false;
+    if(passo.forma==='anel')dentro=d<alc+e.r;
+    else if(passo.forma==='linha'){const t=dx*cx+dy*cy,lat=Math.abs(-dx*cy+dy*cx);dentro=t>-e.r&&t<alc+e.r&&lat<passo.larg+e.r}
+    else{if(d<=alc+e.r){let g_=Math.atan2(dy,dx)-p.dir;g_=Math.atan2(Math.sin(g_),Math.cos(g_));dentro=Math.abs(g_)<passo.ang||d<e.r+p.r+6}}
+    if(dentro){cb(e);n_++}
+  }
+  return n_;
+}
+function empurrar(e,k){
+  if(e.boss||e.obj||e.hp<=0||!k)return;
+  const an=Math.atan2(e.y-p.y,e.x-p.x);
+  for(let i=k;i>0;i-=6){const nx=e.x+Math.cos(an)*i,ny=e.y+Math.sin(an)*i;if(!corrida.exp||EXP.livre(nx,ny,e.r)){e.x=nx;e.y=ny;break}}
+}
+function rastroDoGolpe(passo,alc,cor){
+  const cx=Math.cos(p.dir),cy=Math.sin(p.dir);
+  if(passo.forma==='anel'){for(let i=0;i<28;i++){const a=i/28*TAU;parts.push({x:p.x+Math.cos(a)*alc*.5,y:p.y+Math.sin(a)*alc*.5,vx:Math.cos(a)*alc*1.6,vy:Math.sin(a)*alc*1.6,v:.3,cor:'#c9b79a'})}return}
+  if(passo.forma==='linha'){for(let i=4;i<16;i++){const t=i/16*alc;parts.push({x:p.x+cx*t,y:p.y+cy*t,vx:cx*60,vy:cy*60,v:.2,cor})}return}
+  const ang=passo.ang||1.2,lado=passo.forma==='reverso'?-1:1;
+  for(let i=0;i<12;i++){const a=p.dir+lado*(-ang+i/11*ang*2);parts.push({x:p.x+Math.cos(a)*alc*.8,y:p.y+Math.sin(a)*alc*.8,vx:-Math.sin(a)*lado*90,vy:Math.cos(a)*lado*90,v:.18,cor})}
+}
+// golpe básico das armas de perto; devolve true quando tratou o golpe
+function golpeSequencia(){
+  const s=seqDe();if(!s||p.forma==='urso')return false;
+  if(p.cdCorte>0)return true;
+  const base=ataqueBase(),seq=s.passos;
+  if(tempo-(p.seqT??-9)>.9)p.seqI=0;
+  const i=(p.seqI||0)%seq.length,passo=seq[i],ultimo=i===seq.length-1;
+  p.seqI=i+1;p.seqT=tempo;p.sf=passo.forma;p.sn=i;
+  const recBase=p.novo?ataqueDe().rec:.32;
+  p.cdCorte=recBase*passo.rec*(1-(p.ritmo||0));p.corte=.16;p.ultima='corte';
+  if(p.novo)p.golpeN=(p.golpeN||0)+1;
+  const mult=passo.m*(ultimo&&p.combo?1.15:1),alc=(passo.forma==='anel'?base.alc*.95:base.alc)+(passo.alc||0);
+  const cor=p.el==='fogo'?'#ff8a3d':p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f4ecdc';
+  if(passo.post)golpeForte=passo.post>=1.5;
+  const acertou=areaDoGolpe(passo,alc,e=>{
+    ferir(e,base.dano*mult,'corte');
+    if(passo.duplo&&e.hp>0)ferir(e,base.dano*mult*.3,'corte');
+    if(passo.post&&e.hp>0&&!e.obj)ganharPostura(e,base.dano*mult*(passo.post-1),'corte');
+    empurrar(e,passo.emp);
+  });
+  golpeForte=false;
+  if(passo.runa){const q={x:p.x+Math.cos(p.dir)*Math.min(alc,70),y:p.y+Math.sin(p.dir)*Math.min(alc,70),t:.5,r:58,dano:base.dano*.9,dono:p};runas.push(q);parts.push({x:q.x,y:q.y,vx:0,vy:0,v:.5,cor:'#8fb8ff'})}
+  if(passo.recup)p.recup=Math.max(p.recup||0,passo.recup);
+  rastroDoGolpe(passo,alc,cor);
+  if(passo.forma==='anel'||passo.forma==='vertical'){tremor=Math.max(tremor,.1);bip(90,.12,'sawtooth',.05)}
+  else bip(ultimo?300:380+i*30,.045,'triangle');
+  if(typeof rachaPerto==='function')rachaPerto(p,alc+10);
+  if(p.novo&&M('onda')&&Math.random()<M('onda'))golpear({d:1.2,r:105,cor:NOVAS[p.novo].cor},Math.PI);
+  return true;
+}
+function atualizarRunas(dt){
+  for(const q of runas){
+    q.t-=dt;if(q.t>0)continue;q.fora=true;usar(q.dono);
+    explosoes.push({x:q.x,y:q.y,r:q.r,v:.3,max:.3,cor:'#8fb8ff'});bip(520,.12,'triangle',.05);
+    for(const e of [...inimigos])if(Math.hypot(e.x-q.x,e.y-q.y)<q.r+e.r)ferir(e,q.dano,'arte');
+  }
+  runas=runas.filter(q=>!q.fora);principal();
 }

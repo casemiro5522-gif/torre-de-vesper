@@ -76,7 +76,7 @@ function ganharXpClasse(xp){
 let magias=[],explosoes=[],tinhaInimigos=false;
 function limparMagias(){
   limparBuffs();
-  magias=[];explosoes=[];tinhaInimigos=false;
+  magias=[];explosoes=[];tinhaInimigos=false;if(typeof runas!=='undefined')runas=[];
   if(p&&p.servos)p.servos.forEach((q,i)=>{q.x=W/2+(i-1)*46;q.y=H-60});
 }
 const vivos=()=>inimigos.filter(e=>e.hp>0&&!(e.nasce>0)&&!(e.obj&&(e.inquebravel||(e.tipo==='braseiro'&&e.aceso))));

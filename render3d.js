@@ -449,7 +449,7 @@ const R3D=(()=>{
       raiz.scale.x=-1; // visto de dentro: a mão da arma fica à direita da tela
       cenaVM.add(raiz);vm={chave,raiz,u};
     }
-    const u=vm.u,bate=p.corte>0?p.corte/.16:0,arco=cls==='arqueiro'||NOVAS[cls]?.atk.k==='arco',duas=NOVAS[cls]?.duas||cls==='monge';
+    let estoca=0;const u=vm.u,bate=p.corte>0?Math.min(1,p.corte/.16):0,arco=cls==='arqueiro'||NOVAS[cls]?.atk.k==='arco',duas=NOVAS[cls]?.duas||cls==='monge';
     const anda=balanco*(MENOS_MOV||!opc('balanco')?0:1),bob=Math.sin(passada*.09),resp=Math.sin(t*2.2)*.03;
     // câmera nos olhos do boneco (o boneco olha para +z)
     camVM.aspect=cam.aspect;camVM.updateProjectionMatrix();camVM.position.set(0,60,-34);camVM.lookAt(0,38,100);
@@ -460,9 +460,14 @@ const R3D=(()=>{
     }else{u.braco.rotation.set(-.22-bate*.9+resp+bob*.04*anda,-.1,.18);u.outro.rotation.set(-.45,0,-.1)} // cajado de pé, ergue no ataque
     {const defe=p.defende||querDefender(),carg=carregando?cargaVisual:0; // defesa: arma atravessada à frente; carga: arma puxada para trás
       if(defe){if(arco)u.braco.rotation.set(-.75,.5,.6);else{u.braco.rotation.set(-1.5,.9,1.15);u.outro.rotation.set(duas?-1.35:-.85,duas?-.7:-.25,-.4)}}
-      else if(carg>0&&!bate){const tr=nivelCarga>=2?Math.sin(t*55)*.035:0;u.braco.rotation.set(-1.05+carg*.75+tr,-.55*carg,-.45*carg)}}
+      else if(carg>0&&!bate){const tr=nivelCarga>=2?Math.sin(t*55)*.035:0;u.braco.rotation.set(-1.05+carg*.75+tr,-.55*carg,-.45*carg)}
+      else if(bate&&p.sf&&!arco){const f=p.sf,k=bate; // cada passo da sequência tem um movimento próprio
+        if(f==='reverso'){u.braco.rotation.set(-1.75,-(k-.5)*2.6,.3);if(duas)u.outro.rotation.set(-1.6,(k-.5)*2,-.1)}
+        else if(f==='linha'){u.braco.rotation.set(-.2,.12,0);if(duas)u.outro.rotation.set(-.2,-.12,0);estoca=k}
+        else if(f==='vertical'||f==='anel'){u.braco.rotation.set(-.55-k*2.3,.1,0);if(duas)u.outro.rotation.set(-.55-k*2.3,-.1,0)}
+        else if(f==='chute'){u.braco.rotation.set(-.6,.2,.3);u.outro.rotation.set(-.6,-.2,-.3);estoca=-k}}}
     const conjura=!arco&&!(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma');
-    vm.raiz.position.set(0,bob*1.2*anda-(conjura?8:0),conjura?26:0); // cajados ficam mais longe: a ponta é grande
+    vm.raiz.position.set(0,bob*1.2*anda-(conjura?8:0)+(estoca<0?estoca*10:estoca*12),(conjura?26:0)+(estoca>0?estoca*14:0)); // cajados ficam mais longe: a ponta é grande
     ren.autoClear=false;ren.clearDepth();ren.render(cenaVM,camVM);ren.autoClear=true;
   }
 

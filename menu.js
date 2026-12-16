@@ -107,7 +107,7 @@ function telaComoJogar(){
     <p><b>Mouse</b>: olhar (clique na tela para prender o cursor; Esc solta e abre o menu)</p>
     <p><b>${['frente','esquerda','tras','direita'].map(a=>nomeTecla(teclasDe(a)[0])).join('')}</b>: andar para onde você olha</p>
     <p><b>Clique</b> ou <b>${nomeAcao('corte')}</b>: atacar · <b>${nomeAcao('arte')}</b>: arte da classe · <b>${nomeAcao('esquiva')}</b>: esquivar</p>
-    <p><b>Segure o clique</b>: golpe carregado · <b>Botão direito</b> ou <b>${nomeAcao('defesa')}</b>: defender; erga a defesa logo antes do golpe para <b>aparar</b> (o inimigo cambaleia e leva mais dano)</p>
+    <p>Armas de perto: ataques seguidos formam uma <b>sequência</b> (espada termina em estocada, martelo em golpe no chão, machado em descida); o último golpe é o mais forte · <b>Segure o clique</b>: golpe carregado · <b>Botão direito</b> ou <b>${nomeAcao('defesa')}</b>: defender; erga a defesa logo antes do golpe para <b>aparar</b> (o inimigo cambaleia e leva mais dano)</p>
     <p><b>${nomeAcao('hab2')}</b>, <b>${nomeAcao('hab3')}</b>: habilidades · <b>${nomeAcao('supr')}</b>: suprema · <b>${nomeAcao('pocao')}</b>: poção</p>
     <p><b>${nomeAcao('arvore')}</b>: habilidades da partida (cada nível dá 1 ponto) · <b>${nomeAcao('inventario')}</b>: inventário · <b>${nomeAcao('mapa')}</b>: mapa · <b>${nomeAcao('cheia')}</b>: tela cheia</p>
     <p>Todas as teclas podem ser trocadas em <b>Configurações → Teclas</b>, também durante a partida (Esc).</p>

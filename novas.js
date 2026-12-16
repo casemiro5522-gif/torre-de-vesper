@@ -175,7 +175,8 @@ function curar(f){const v=curaDe(p.max*f*(1+M('cura')));p.hp=Math.min(p.max,p.hp
 const emUrso=()=>p.forma==='urso';
 const ataqueDe=()=>emUrso()?{k:'arco',dano:1,rec:.42,alc:78,ang:1.3}:NOVAS[p.novo].atk;
 function atacarNova(){
-  const a=ataqueDe(),forte=basico({recarga:a.rec});if(!forte)return;
+  const a=ataqueDe();if(a.k!=='tiro'&&!emUrso()&&golpeSequencia())return;
+  const forte=basico({recarga:a.rec});if(!forte)return;
   const dano=forcaNova()*a.dano*forte*(1+M('basico'));
   p.golpeN=(p.golpeN||0)+1;bip(a.k==='arco'?420:600,.045,'triangle');
   if(a.k==='tiro')disparar('novo',a,{r:a.r,resta:a.alc+(p.alcance-66)*4,dano,cor:a.cor,basico:true});
