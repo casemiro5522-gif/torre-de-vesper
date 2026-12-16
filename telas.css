@@ -120,3 +120,47 @@ body.jogando #tela{background:rgba(8,5,16,.72)}
 .config .nota{opacity:.8;font-size:14px;margin:6px 0 10px}
 body.semLegenda #hud .legenda{display:none}
 #fps{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:6;font:600 13px/1 "Alegreya Sans",sans-serif;color:#e8c26a;background:rgba(10,7,18,.7);padding:4px 8px;border-radius:3px;pointer-events:none}
+
+/* árvore de habilidades da partida: cresce de baixo para cima, a partir do tronco da classe */
+.moldura:has(.arvoreTela){width:min(100%,1180px)}
+.arvoreTela{display:flex;gap:18px;align-items:flex-start;justify-content:center}
+.arvoreCol{flex:1 1 auto;min-width:0;max-width:760px}
+.arvoreTela>.detalhe{flex:0 0 300px;position:sticky;top:0}
+.moldura .arvore.arvore2{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 6px 0;overflow:visible;border-bottom:0;border-radius:6px 6px 0 0;
+  background:radial-gradient(ellipse at 50% 110%,rgba(120,80,40,.28),transparent 60%),rgba(10,7,16,.45)}
+.galho{width:auto;flex:none;align-items:center}
+.galho h3{text-align:center;margin:0 0 6px;font-size:14px}
+.galho .nos{display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:100%}
+.no.no2{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;max-width:150px;padding:2px 2px 0;text-align:center;background:none;border:0;box-shadow:none}
+.no.no2 b{font-size:11.5px;line-height:1.1}
+.no.no2 small{display:none}
+.no.no2 .gr{position:absolute;left:calc(50% + 16px);top:0;font:700 9px Alegreya,sans-serif;color:var(--suave)}
+.no.no2::before{content:"";position:absolute;left:50%;top:100%;width:4px;height:9px;margin-left:-2px;background:#4a3a24;border-radius:2px}
+.no.no2.tem::before{background:var(--agua);box-shadow:0 0 8px rgba(95,208,192,.6)}
+.galho .nos .no2:first-child::before{height:14px}
+.no2 .orbe{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--bronze);background:radial-gradient(circle at 35% 30%,#3a3246,#15101c);box-shadow:0 0 0 2px #0c0910}
+.no2 .orbe svg{width:22px;height:22px;fill:#cdbfa0}
+.no2.tP .orbe,.no2.tM .orbe{width:29px;height:29px}
+.no2.tP .orbe svg,.no2.tM .orbe svg{width:16px;height:16px}
+.no2.tM .orbe{border-radius:6px;transform:rotate(45deg)}.no2.tM .orbe svg{transform:rotate(-45deg)}
+.no2.tE .orbe{border-radius:30%;border-color:#e0b04a;width:42px;height:42px}
+.no2.tS .orbe{width:50px;height:50px;border-color:#ffd166;box-shadow:0 0 0 2px #0c0910,0 0 18px rgba(255,209,102,.45)}
+.no2.tS .orbe svg{width:30px;height:30px}
+.no2.tem .orbe{border-color:var(--agua);background:radial-gradient(circle at 35% 30%,#3f6b64,#173330)}
+.no2.tem .orbe svg{fill:#e8fff9}
+.no2.livre .orbe{animation:none}
+.no2.preso{opacity:.42}
+.no2.sel .orbe{outline:3px solid var(--ambar);outline-offset:2px}
+.no2:hover .orbe{filter:brightness(1.25)}
+.no2.sel,.no2:focus-visible{outline:none}
+.no2 .tk{position:absolute;right:-8px;bottom:-6px;font:700 10px Alegreya,sans-serif;font-style:normal;background:#ffd166;color:#1c1408;border-radius:3px;padding:0 3px}
+.no2.tM .tk{transform:rotate(-45deg)}
+.tronco{position:relative;height:78px;background:rgba(10,7,16,.45);border-radius:0 0 6px 6px}
+.tronco svg{position:absolute;inset:0 0 26px 0;width:100%;height:52px}
+.tronco path{fill:none;stroke:#4a3a24;stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.tronco path.aceso{stroke:var(--agua)}
+.tronco span{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:2px 14px;border:2px solid var(--bronze);border-radius:4px;background:linear-gradient(180deg,#3a2a18,#1c140c);font:700 13px Cinzel,Georgia,serif;color:var(--ambar);white-space:nowrap}
+.legenda-arv{font-size:11px;color:var(--suave);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:10px}
+.lg{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--bronze);margin-right:3px;vertical-align:-1px}
+.lg.tM{border-radius:2px;transform:rotate(45deg)}.lg.tE{border-radius:30%;border-color:#e0b04a}.lg.tS{border-color:#ffd166;box-shadow:0 0 6px rgba(255,209,102,.6)}
+@media (max-width:900px){.arvoreTela{flex-direction:column;align-items:stretch}.arvoreTela>.detalhe{flex:none;position:static}}

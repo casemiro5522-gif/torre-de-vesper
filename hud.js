@@ -148,5 +148,5 @@ const HUD=(()=>{
   // rótulos das teclas conforme as configurações
   function rotular(){if(!raiz)return;raiz.querySelectorAll('[data-k]').forEach(k=>{const a=k.dataset.k;
     k.textContent=a==='mover'?['frente','esquerda','tras','direita'].map(x=>nomeTecla(teclasDe(x)[0])).join(''):nomeTecla(teclasDe(a)[0])})}
-  return{quadro,aviso,rotular};
+  return{quadro,aviso,rotular,icone:n=>ic(iconeDe(n))};
 })();

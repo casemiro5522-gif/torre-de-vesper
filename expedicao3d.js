@@ -4,7 +4,10 @@
 const EXP3D=(({T,grupo,parte,b,halo})=>{
   const OX=480,OZ=300,caixa=new T.BoxGeometry(1,1,1),M=new T.Object3D(),C=new T.Color();
   const PROP={
-    pilar(p){b(p,0,4,0,40,8,40,'#8d8598');b(p,0,38,0,26,64,26,'#777084');b(p,0,73,0,40,8,40,'#8d8598')},
+    pilar(p){ // coluna que vai do chão ao teto
+      b(p,0,5,0,44,10,44,'#8d8598');b(p,0,13,0,38,6,38,'#9a93a6');
+      for(let k=0;k<8;k++)b(p,0,16+k*23+11,0,28,22,28,k%2?'#777084':'#6f6879');
+      b(p,0,198,0,38,6,38,'#9a93a6');b(p,0,207,0,48,10,48,'#8d8598')},
     estante(p){b(p,0,28,0,46,56,22,'#4a2f20');for(let j=0;j<3;j++){b(p,0,8+j*17,8,42,2.4,10,'#7a5436');for(let i=0;i<6;i++)b(p,-17+i*7,16+j*17,9,5,11+(i+j)%3*2,8,['#a04a4a','#4a6fa0','#4f8a45','#b8923a','#6a4a9a'][(i+j*2)%5])}},
     tumulo(p){b(p,0,8,0,28,16,42,'#8a94a0');b(p,0,18,0,32,5,46,'#a5aeb8');b(p,0,21.5,-4,5,1,20,'#5f6a74');b(p,0,21.5,-8,15,1,5,'#5f6a74')},
     grade(p){for(let i=-2;i<=2;i++)b(p,i*10,24,0,3,48,3,'#7d8aa5');for(const y of [3,45])b(p,0,y,0,48,4,4,'#7d8aa5')},
@@ -139,7 +142,16 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       }
     };
     b(raiz_(raiz),nx*TS/2-OX,-60,ny*TS/2-OZ,nx*TS+1600,8,ny*TS+1400,'#0a0812');
-    {const teto=b(raiz_(raiz),nx*TS/2-OX,216,ny*TS/2-OZ,nx*TS+400,8,ny*TS+400,'#16111c');teto.castShadow=teto.receiveShadow=false} // teto: nada de céu
+    {const teto=b(raiz_(raiz),nx*TS/2-OX,222,ny*TS/2-OZ,nx*TS+400,8,ny*TS+400,'#16111c');teto.castShadow=teto.receiveShadow=false} // por trás de tudo: nada de céu
+    // teto de pedra sobre cada bloco de chão, com vigas nas salas: a torre tem andares, não céu aberto
+    {const forro=[],vigas=[];
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(!em(i,j))continue;const [x,z]=meio(i,j);forro.push([x,214,z,TS,6,TS,tom(um(PEDRA),-.42+((i*7+j*13)%5)*.035)])}
+      for(const s of m.salas){
+        const [x0,z0]=meio(s.x,s.y),[x1,z1]=meio(s.x+s.w-1,s.y+s.h-1),cx=(x0+x1)/2,w=x1-x0+TS;
+        for(let v=1;v<s.h;v+=3){const z=z0+(v-.5)*TS;vigas.push([cx,203,z,w,12,14,hex('#4a3426')])}
+        vigas.push([cx,206,z0-TS/2+5,w,8,10,hex('#3d2b20')],[cx,206,z1+TS/2-5,w,8,10,hex('#3d2b20')]);
+      }
+      instancias(forro,false,false);instancias(vigas,false,false)}
     instancias(chao);instancias(paredes);instancias(rocha,false,false);if(luzes.length)instancias(luzes,false,false);
     // enfeites baixos, sem colisão: cada tipo de sala ganha a sua cara
     const enfeites=[],brilhos=[];

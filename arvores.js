@@ -417,12 +417,18 @@ function telaArvorePartida(){
   const prox=(p.nivel||1)*40-(p.xp||0);
   mostrar(`<h2>Habilidades da partida</h2>
   <p>${c.nome} • nível ${p.nivel} da partida • <b style="color:${c.cor}">${livres} ponto${livres===1?'':'s'}</b> para gastar • próximo nível em ${Math.max(0,Math.ceil(prox))} de experiência${emGrupo()?' • a partida continua para o grupo':''}</p>
-  <div class="arvore">${Object.entries(ARVORES[cls]).map(([ramo,l])=>`<div class="ramo"><h3>${ramo}</h3>${l.map(([id,tipo,max],i)=>{
+  <div class="arvoreTela">
+  <div class="arvoreCol">
+  <div class="arvore arvore2">${Object.entries(ARVORES[cls]).map(([ramo,l])=>`<div class="ramo galho"><h3>${ramo}</h3><div class="nos">${l.map(([id,tipo,max],i)=>{
     const g=p.arv?.[id]||0,m=bloqueioPartida(p,id),est=g?'tem':m&&m!=='Faltam pontos'?'preso':'livre';
-    return `<button class="no ${est} t${tipo} ${id===no.id?'sel':''}" data-no="${id}"><b>${NOS[id].nome}</b><small>Nv ${NIVEIS_PARTIDA[i]} • ${max>1?`${g}/${max}`:g?'✓':TIPO[tipo]}${tecla(id)?` • tecla ${tecla(id)}`:''}</small></button>`}).join('')}</div>`).join('')}</div>
-  <div class="detalhe"><b>${no.nome}</b> <small>${TIPO[no.tipo]}${custo?` • ${custo} ponto${custo===1?'':'s'}${no.max>1?' por grau':''}`:' • grátis'}</small><p>${no.desc}</p>
+    return `<button class="no no2 ${est} t${tipo} ${id===no.id?'sel':''}" data-no="${id}" title="${NOS[id].nome}"><span class="orbe">${typeof HUD!=='undefined'&&HUD.icone?HUD.icone(NOS[id].nome):''}${tecla(id)?`<i class="tk">${tecla(id)}</i>`:''}</span><b>${NOS[id].nome}</b>${max>1?`<i class="gr">${g}/${max}</i>`:''}<small>Nv ${NIVEIS_PARTIDA[i]} • ${max>1?`${g}/${max}`:g?'✓':TIPO[tipo]}</small></button>`}).join('')}</div></div>`).join('')}</div>
+  <div class="tronco"><svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">${[50,150,250,350].map((x,k)=>`<path d="M${x} 0 C ${x} 40, 200 30, 200 70" class="${Object.values(ARVORES[cls])[k].some(([id])=>p.arv?.[id])?'aceso':''}"/>`).join('')}</svg><span>${c.nome}</span></div>
+  </div>
+  <div class="detalhe"><b>${no.nome}</b> <small>${TIPO[no.tipo]} • nível ${NIVEIS_PARTIDA[no.linha]} da partida${no.max>1?` • ${g_}/${no.max}`:''}${custo?` • ${custo} ponto${custo===1?'':'s'}${no.max>1?' por grau':''}`:' • grátis'}</small><p>${no.desc}</p>
   <div class="linha">${g_<no.max?`<button class="principal" id="comprar" ${motivo?'disabled':''}>${motivo||(g_?'Subir grau':'Aprender')}</button>`:''}
-  ${g_&&no.tipo==='A'?[0,1,2].map(i=>`<button data-tecla="${i}" class="${(p.slots||[])[i]===no.id?'principal':''}">Tecla ${i+1}</button>`).join(''):''}</div></div>
+  ${g_&&no.tipo==='A'?[0,1,2].map(i=>`<button data-tecla="${i}" class="${(p.slots||[])[i]===no.id?'principal':''}">Tecla ${i+1}</button>`).join(''):''}</div>
+  <p class="legenda-arv"><i class="lg tA"></i>Ativa <i class="lg tP"></i>Passiva <i class="lg tM"></i>Melhoria <i class="lg tE"></i>Especialização <i class="lg tS"></i>Suprema</p></div>
+  </div>
   <div class="linha"><button id="v">Voltar ao jogo (T)</button></div>`);
   const manter=fn=>d=>{const t=tela.scrollTop,x=tela.querySelector('.arvore').scrollLeft;fn(d);telaArvorePartida();tela.scrollTop=t;tela.querySelector('.arvore').scrollLeft=x};
   clicar('[data-no]',manter(d=>noPartida=d.no));

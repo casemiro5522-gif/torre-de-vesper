@@ -436,6 +436,7 @@ const R3D=(()=>{
 
   // ---------- braços e arma na tela (cena própria, desenhada por cima: não atravessa parede) ----------
   let cenaVM=null,camVM=null,vm=null;
+  let VM_ABRE=9;
   function maos(dt,t){
     if(!cenaVM){cenaVM=new T.Scene();camVM=new T.PerspectiveCamera(62,1,1,600);cenaVM.add(new T.AmbientLight('#ffffff',1.1));const l=new T.DirectionalLight('#ffe2b8',1.1);l.position.set(30,80,60);cenaVM.add(l)}
     const cls=p.classe||'espadachim',eq=visuais(),raca=p.raca||arsenal.raca,vis=arsenal.visual,coroa=arsenal.conquistas.includes('coroa');
@@ -445,6 +446,7 @@ const R3D=(()=>{
       const raiz=heroi(cls,coroa,p.el||null,eq,raca),u=raiz.userData,corpo=u.corpo;
       corpo.children.forEach(c=>c.visible=c===u.braco||c===u.outro);
       corpo.parent.children.forEach(c=>{if(c!==corpo)c.visible=false});
+      for(const q of [u.braco,u.outro])q.children.forEach(c=>{if(c.isMesh)c.visible=false}); // como no Barony: só a arma aparece, sem braço nem mão
       raiz.traverse(o=>{o.castShadow=o.receiveShadow=false;if(o.material){o.material.side=T.DoubleSide;if(o.material.transparent||o.isSprite)o.visible=false}}); // brilhos transparentes tampariam a tela
       raiz.scale.x=-1; // visto de dentro: a mão da arma fica à direita da tela
       cenaVM.add(raiz);vm={chave,raiz,u};
@@ -452,8 +454,8 @@ const R3D=(()=>{
     let estoca=0;const u=vm.u,bate=p.corte>0?Math.min(1,p.corte/.16):0,arco=cls==='arqueiro'||NOVAS[cls]?.atk.k==='arco',duas=NOVAS[cls]?.duas||cls==='monge';
     const anda=balanco*(MENOS_MOV||!opc('balanco')?0:1),bob=Math.sin(passada*.09),resp=Math.sin(t*2.2)*.03;
     // câmera nos olhos do boneco (o boneco olha para +z)
-    camVM.aspect=cam.aspect;camVM.updateProjectionMatrix();camVM.position.set(0,60,-34);camVM.lookAt(0,38,100);
-    if(arco){const r_=[-1.5,0,1.57];u.outro.rotation.set(r_[0]+resp,r_[1],r_[2]);u.braco.rotation.set(-1.1-bate*.3,-.2,.4*bate)}
+    camVM.aspect=cam.aspect;camVM.updateProjectionMatrix();camVM.position.set(0,62,-44);camVM.lookAt(0,40,100);
+    if(arco){const r_=[-1.2,.35,.25];u.outro.rotation.set(r_[0]+resp,r_[1],r_[2]);u.braco.rotation.set(-1.1-bate*.3,-.2,.4*bate)}
     else if(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma'){
       u.braco.rotation.set(bate?-1.75:-1.05+resp+bob*.04*anda,bate?(bate-.5)*2.6:.12,bate?-.3:.05);
       u.outro.rotation.set(duas?(bate?-1.6:-.9+resp):-.35,duas?-(bate-.5)*2:0,-.1);
@@ -466,8 +468,12 @@ const R3D=(()=>{
         else if(f==='linha'){u.braco.rotation.set(-.2,.12,0);if(duas)u.outro.rotation.set(-.2,-.12,0);estoca=k}
         else if(f==='vertical'||f==='anel'){u.braco.rotation.set(-.55-k*2.3,.1,0);if(duas)u.outro.rotation.set(-.55-k*2.3,-.1,0)}
         else if(f==='chute'){u.braco.rotation.set(-.6,.2,.3);u.outro.rotation.set(-.6,-.2,-.3);estoca=-k}}}
+    // braços mais para os lados e um pouco abertos: o centro da tela fica livre para a mira
+    {const ab=VM_ABRE;if(u.braco.userData.x0===undefined){u.braco.userData.x0=u.braco.position.x;u.outro.userData.x0=u.outro.position.x}
+      const lado=Math.sign(u.braco.userData.x0-u.outro.userData.x0)||1;u.braco.position.x=u.braco.userData.x0+lado*ab;u.outro.position.x=u.outro.userData.x0-lado*ab;
+      u.braco.rotation.z+=lado*.12;u.outro.rotation.z-=lado*.12}
     const conjura=!arco&&!(cls==='espadachim'||duas||NOVAS[cls]?.atk.k==='arma');
-    vm.raiz.position.set(0,bob*1.2*anda-(conjura?8:0)+(estoca<0?estoca*10:estoca*12),(conjura?26:0)+(estoca>0?estoca*14:0)); // cajados ficam mais longe: a ponta é grande
+    vm.raiz.position.set(duas||arco?0:-8,bob*1.2*anda-(conjura?8:0)-14+(estoca<0?estoca*10:estoca*12),(conjura?26:0)+(estoca>0?estoca*14:0)); // arma entra por baixo, à direita // cajados ficam mais longe: a ponta é grande
     ren.autoClear=false;ren.clearDepth();ren.render(cenaVM,camVM);ren.autoClear=true;
   }
 

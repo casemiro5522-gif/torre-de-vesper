@@ -128,7 +128,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
 // ---------- fotografia da partida ----------
 const R=Math.round;
 function fotoHeroi(h){
-  const o={eqv:h.remoto?h.eqv||{}:pecasVisiveis(),raca:h.remoto?h.raca:arsenal.raca,v:R((h.vel||200)*(h.lento>0?.55:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
+  const o={eqv:h.remoto?h.eqv||{}:pecasVisiveis(),raca:h.remoto?h.raca:arsenal.raca,v:R((h.vel||200)*(h.lento>0?.55:1)*COMBATE.velMarcha*(h.defende?COMBATE.velDefesa:1)),e:h.esq>0?1:0,x:R(h.x),y:R(h.y),dir:+(h.dir||0).toFixed(2),hp:Math.ceil(h.hp),max:R(h.max),nivel:h.nivel,xp:R(h.xp),pocoes:h.pocoes,corte:h.corte>0?.1:0,inv:h.inv>0?1:0,classe:h.classe,alcance:R(h.alcance),r:14,
     slots:h.slots||null,sup:h.sup||null,arv:h.arvRun?h.arv:null,arvRun:h.arvRun?1:0,cdS3:+(h.cdS3||0).toFixed(1),cdSup:+(h.cdSup||0).toFixed(1),escudo:R(h.escudo||0),espectro:h.espectro>0?1:0,
     cdArte:+(h.cdArte||0).toFixed(1),cdEsp:+(h.cdEsp||0).toFixed(1),cdHab:R(h.cdHab||0),calor:R(h.calor||0),superq:h.superq>0?1:0,foco:R(h.foco||0),almas:R(h.almas||0),temHab:h.hab?1:0,nvc:h.remoto?h.nvClasse:h.classe?arsenal.classes[h.classe].nivel:1,
     s:(h.servos||[]).map(q=>[R(q.x),R(q.y),q.r,R(q.hp),R(q.max),q.evoluiu?1:0,q.tipo==='arqueiro'?1:q.tipo==='rei'?2:0]),id:h.remoto||'h',xc:h.xpClasse||0,rev:+(h.rev||0).toFixed(1),folego:R(h.folego??100),sf:h.corte>0?h.sf:0,sn:h.sn|0,defende:h.defende?1:0,defIni:h.defende&&tempo-(h.defIni??-9)<=COMBATE.janelaAparar?tempo:-9};

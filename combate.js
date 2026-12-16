@@ -14,6 +14,7 @@ const COMBATE={
   multCarga:[1,2,3],
   custoEsquiva:22,custoCarga:20,
   cambaleia:1.5,danoCambaleando:1.5,
+  velMarcha:.8,         // passo do herói (pedido: andar mais devagar); a esquiva não muda
   // etapa 3: golpes pesados
   preparoPesado:.65,multPesado:2.2,abertura:1,danoAberto:1.25,bloqueioPesado:.5,semGuarda:.6
 };
@@ -148,7 +149,7 @@ function combateHeroi(dt){
   p.folT=(p.folT||0)+dt;
   if(p.folT>.6&&p.folego<100)p.folego=Math.min(100,p.folego+(p.defende?15:45)*dt);
 }
-const fatorVelCombate=()=>(p.defende?COMBATE.velDefesa:1)*(p.recup>0?.35:1);
+const fatorVelCombate=()=>COMBATE.velMarcha*(p.defende?COMBATE.velDefesa:1)*(p.recup>0?.35:1);
 
 // ---------- entrada local (mouse e teclado) ----------
 let mouseDir=false,cargaIni=0,carregando=false,nivelCarga=0,cargaVisual=0;

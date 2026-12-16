@@ -83,7 +83,7 @@ const EXP=(()=>{
       for(let j=s.y;j<s.y+s.h;j++)for(let i=s.x;i<s.x+s.w;i++){
         if(!miolo(s,i,j)||(Math.abs(i-meioX)<2&&Math.abs(j-meioY)<2))continue;
         const u=i-s.x,v=j-s.y;
-        if(s.tipo==='salao'&&u%3===2&&v%3===2)por(i,j,'pilar');
+        if(s.tipo==='salao'&&u%6===2&&v%6===2)por(i,j,'pilar'); // menos colunas (só tira; saves antigos continuam seguros)
         else if(s.tipo==='biblioteca'&&u%3===2&&v%2===0)por(i,j,'estante');
         else if(s.tipo==='cripta'&&u%3===2&&v%3===2)por(i,j,'tumulo');
         else if(s.tipo==='prisao'&&u%4===2&&v%2===0)por(i,j,'grade');
