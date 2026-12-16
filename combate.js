@@ -13,9 +13,11 @@ const COMBATE={
   inicioCarga:.25,      // antes disso, segurar ainda conta como clique
   multCarga:[1,2,3],
   custoEsquiva:22,custoCarga:20,
-  cambaleia:1.5,danoCambaleando:1.5
+  cambaleia:1.5,danoCambaleando:1.5,
+  // etapa 3: golpes pesados
+  preparoPesado:.65,multPesado:2.2,abertura:1,danoAberto:1.25,bloqueioPesado:.5,semGuarda:.6
 };
-let danoZona=false,atacante=null,golpeForte=false;
+let danoZona=false,atacante=null,golpeForte=false,golpePesado=false;
 
 // ---------- classes de perto ou de longe ----------
 function corpoACorpo(h=p){
@@ -41,6 +43,7 @@ function pagarFolego(c){
 
 // ---------- defesa ----------
 function mudarDefesa(h,quer){
+  if(h.semGuarda>0)quer=false;
   if(quer&&!h.defende){
     h.defIni=tempo-(h.ergueu??-9)>COMBATE.esperaAparar?tempo:-9;
     h.ergueu=tempo;
@@ -53,6 +56,12 @@ function defender(d,causa,deBoss){
   if(tempo-(p.defIni??-9)<=COMBATE.janelaAparar){aparar();return 0}
   let red=corpoACorpo(p)?COMBATE.bloqueioPerto:COMBATE.bloqueioLonge;
   if(deBoss)red-=.15;
+  if(golpePesado){ // o pesado atravessa a guarda: metade do dano, guarda baixa e um tropeço
+    red=Math.min(red,COMBATE.bloqueioPesado);p.defende=false;p.ergueu=tempo;p.semGuarda=COMBATE.semGuarda;p.recup=Math.max(p.recup||0,.3);
+    if(folegoLigado()){p.folego=Math.max(0,(p.folego??100)-35);p.folT=0}
+    texto(p.x,p.y-34,'GUARDA QUEBRADA','#f08a4b');bip(110,.2,'sawtooth',.06);tremor=Math.max(tremor,.15);
+    return d*(1-red);
+  }
   if(folegoLigado()){
     if(p.folego==null)p.folego=100;
     const custo=8+d*.5;p.folT=0;
@@ -93,7 +102,7 @@ function quebrar(e){
     texto(e.x,e.y-e.r-24,'CAMBALEIA','#ffd166');
   }
 }
-const multPostura=e=>e.camb>0?COMBATE.danoCambaleando:1;
+const multPostura=e=>e.camb>0?COMBATE.danoCambaleando:e.abertura>0?COMBATE.danoAberto:1;
 function atualizarPosturas(dt){
   for(const e of inimigos){
     if(e.obj)continue;
@@ -134,6 +143,7 @@ function golpeCarregado(nv){
 // ---------- por quadro, para cada herói (p já é o herói) ----------
 function combateHeroi(dt){
   if(p.recup>0)p.recup=Math.max(0,p.recup-dt);
+  if(p.semGuarda>0)p.semGuarda=Math.max(0,p.semGuarda-dt);
   if(p.folego==null)p.folego=100;
   p.folT=(p.folT||0)+dt;
   if(p.folT>.6&&p.folego<100)p.folego=Math.min(100,p.folego+(p.defende?15:45)*dt);
@@ -300,4 +310,36 @@ function atualizarRunas(dt){
     for(const e of [...inimigos])if(Math.hypot(e.x-q.x,e.y-q.y)<q.r+e.r)ferir(e,q.dano,'arte');
   }
   runas=runas.filter(q=>!q.fora);principal();
+}
+
+// ================= etapa 3: golpes pesados, abertura e investida =================
+// a cada quantos golpes o monstro solta um pesado (0 = nunca); elite solta mais
+const PESADO_A_CADA={couraca:3,badalo:2,gosma:3,escudeiro:2,fole:3,toupeira:3,roseira:3,saltador:4,sanguessuga:4,arauto:0,brasa:0,vespa:0,cristal:0,livro:0,ventania:0,fenda:0,bombardeiro:0};
+function prepararGolpe(e){
+  e.golpes=(e.golpes||0)+1;
+  let n_=PESADO_A_CADA[e.tipo]??0;if(e.elite&&n_)n_=Math.max(2,n_-1);
+  e.pesado=n_>0&&e.golpes%n_===0;
+  e.golpe=e.golpe0=e.pesado?COMBATE.preparoPesado:.4;
+}
+// a investida da couraça fere ao encostar; aparada, ela cambaleia; bloqueada, ela para
+function investidaAcerta(e){
+  for(const h of vivosH()){
+    usar(h);if(dist(p,e)>p.r+e.r+4)continue;
+    e.bateu=true;atacante=e;golpePesado=true;
+    const def=p.defende;machucar(e.dano*COMBATE.multPesado,'investida');
+    golpePesado=false;atacante=null;
+    if(def||e.camb>0){e.carga=0;if(!(e.camb>0)){e.abertura=COMBATE.abertura;texto(e.x,e.y-e.r-20,'ABERTO','#8fb8ff')}}
+    break;
+  }
+  principal();
+}
+// cor do aviso de cada monstro: vermelho (comum), laranja (pesado), branco (hora de aparar), azul escuro (aberto para punir)
+function corAviso(e,t){
+  if(e.golpe>0){
+    if(e.golpe<=COMBATE.janelaAparar)return Math.floor(t*30)%2?0xf0e6c8:0xb8ae90;
+    return e.pesado?(Math.floor(t*7)%2?0xd8620e:0x9a3c06):(Math.floor(t*14)%2?0xc01020:0x801018);
+  }
+  if(e.carga>0)return Math.floor(t*20)%2?0xd8620e:0x9a3c06;
+  if(e.abertura>0||e.ab)return 0x1c2f66;
+  return null;
 }

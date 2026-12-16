@@ -250,7 +250,7 @@ function ferir(e,d,fonte='corte'){
   if(p.roubo&&fonte!=='pet')p.hp=Math.min(p.max,p.hp+p.roubo*(p.mCura||1));
   if(!e.boss){const a=Math.atan2(e.y-p.y,e.x-p.x),k=fonte==='corte'||fonte==='arte'?26:12;
     for(let i=k;i>0;i-=6){const nx=e.x+Math.cos(a)*i,ny=e.y+Math.sin(a)*i;if(!corrida.exp||EXP.livre(nx,ny,e.r)){e.x=nx;e.y=ny;break}}
-    if(e.golpe>0&&(fonte==='corte'||fonte==='arte'))e.golpe=Math.min(.4,e.golpe+.12); // apanhar atrasa o golpe dele
+    if(e.golpe>0&&!e.pesado&&(fonte==='corte'||fonte==='arte'))e.golpe=Math.min(.4,e.golpe+.12); // apanhar atrasa o golpe dele (o pesado não para)
   }
   if(fonte==='corte'||fonte==='arte'){impacto=Math.max(impacto,e.hp<=0?.09:.045);tremor=Math.max(tremor,e.hp<=0?.12:.06)}
   if(e.hp<=0)morrer(e);
@@ -451,21 +451,23 @@ function atualizar(dt){
     }else if(atualizarExtra(e,dt,a,d)){}
     else if(MONSTROS[e.tipo])atualizarMonstro(e,dt,a,d);
     else{ // couraça: investida com aviso
-      if(e.carga>0){e.carga-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt}
+      if(e.carga>0){e.carga-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(!e.bateu)investidaAcerta(e);if(e.carga<=0&&!(e.camb>0))e.abertura=.8}
       else if(e.t<=.55&&e.t>0){ if(!e.mirando){e.mirando=true;e.ang=a} }
-      else if(e.t<=0){e.mirando=false;e.vx=Math.cos(e.ang)*460;e.vy=Math.sin(e.ang)*460;e.carga=.55;e.t=rnd(2,3.2)}
+      else if(e.t<=0){e.mirando=false;e.bateu=false;e.vx=Math.cos(e.ang)*460;e.vy=Math.sin(e.ang)*460;e.carga=.55;e.t=rnd(2,3.2)}
       else{e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
     }
     if(e.frio>0){e.x=x0+(e.x-x0)*.45;e.y=y0+(e.y-y0)*.45}
+    if(e.abertura>0){e.abertura-=dt;e.x=x0+(e.x-x0)*.3;e.y=y0+(e.y-y0)*.3}
     e.x=clamp(e.x,e.r+15,MW-e.r-15);e.y=clamp(e.y,e.r+40,MH-e.r-15);
     // golpe com preparo: o monstro para, cresce e fica vermelho (~0,4 s) e só então bate; dá para recuar ou esquivar
     if(e.hp>0&&!(e.voando>0)){
       const alcance=h_=>h_.r+e.r+14;
       if(e.golpe>0){e.x=x0;e.y=y0;e.golpe-=dt;
-        if(e.golpe<=0){e.recarga=rnd(.55,.85);e.estocada=.15;bip(150,.08,'square',.05);
-          for(const h of vivosH()){usar(h);atacante=e;if(dist(p,e)<alcance(p)+10)machucar(e.dano*(e.maldito>0?.7:1)*1.25,'golpe de criatura');atacante=null}}
+        if(e.golpe<=0){const pes=!!e.pesado;e.recarga=pes?rnd(.9,1.2):rnd(.55,.85);e.estocada=.15;bip(pes?95:150,pes?.16:.08,'square',.05);if(pes)tremor=Math.max(tremor,.08);
+          for(const h of vivosH()){usar(h);atacante=e;golpePesado=pes;if(dist(p,e)<alcance(p)+10)machucar(e.dano*(e.maldito>0?.7:1)*(pes?COMBATE.multPesado:1.25),pes?'golpe pesado':'golpe de criatura');golpePesado=false;atacante=null}
+          if(pes&&!(e.camb>0)){e.abertura=COMBATE.abertura;texto(e.x,e.y-e.r-20,'ABERTO','#8fb8ff')}e.pesado=false}
       }else{e.recarga=(e.recarga||0)-dt;
-        if(e.recarga<=0&&!(e.dorme>0))for(const h of vivosH())if(dist(h,e)<alcance(h)){e.golpe=.4;break}}
+        if(e.recarga<=0&&!(e.dorme>0)&&!(e.abertura>0))for(const h of vivosH())if(dist(h,e)<alcance(h)){prepararGolpe(e);break}}
       if(e.estocada>0)e.estocada-=dt;
     }
   }

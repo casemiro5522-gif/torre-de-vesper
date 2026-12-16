@@ -651,8 +651,8 @@ const R3D=(()=>{
       no(o,e.x,e.y);o.scale.setScalar((cheia?1.12:1)*nasce*e.r/(MONSTROS[e.tipo]?.r||e.r||14));
       const f=Math.max(0,e.flash||0)/.12;if(f){o.scale.x*=1+f*.28;o.scale.z*=1+f*.28;o.scale.y*=1-f*.3}
       // preparo do golpe: cresce e fica vermelho; na estocada avança um pouco
-      const prep=e.golpe>0?1-e.golpe/.4:0;tingir(o,prep?(Math.floor(t*14)%2?0xc01020:0x801018):f?0xbbbbbb:0);
-      if(prep)o.scale.multiplyScalar(1+prep*.22);if(e.estocada>0)o.position.y+=4
+      const prep=e.golpe>0?1-e.golpe/(e.golpe0||.4):0,av=corAviso(e,t);tingir(o,av!=null?av:f?0xbbbbbb:0);
+      if(prep)o.scale.multiplyScalar(1+prep*(e.pesado?.34:.22));if(e.estocada>0)o.position.y+=4
       u.corpo.rotation.y=Math.PI/2-(e.ang!==undefined&&e.mirando?e.ang:olhar(e));u.corpo.position.y=alto+Math.abs(Math.sin(t*8+e.x*.1))*2;
       if(u.asas)u.asas.forEach((a,i)=>a.rotation.z=(i?1:-1)*Math.sin(t*(e.tipo==='vespa'?40:14))*.5);
       if(u.gira)u.gira.rotation.y=t*(e.tipo==='ventania'?8:1.4);
@@ -661,8 +661,8 @@ const R3D=(()=>{
       if(u.monte){u.monte.visible=e.voando>0;u.emerso.visible=!(e.voando>0)}
       if(e.tipo==='escudeiro'&&e.ang!==undefined)u.corpo.rotation.y=Math.PI/2-e.ang;
       if(u.segmentos)u.segmentos.forEach((s,i)=>s.position.x=Math.sin(t*6-i*1.2)*4);
-      u.elite.visible=!!e.elite;u.protege.visible=!!protegido(e);branco(o,e.flash>0);
-      if(e.mirando){const l=pegar('mira',()=>{const g2=grupo();b(g2,120,0,0,240,2,10,'#e5586e',{luz:true,op:.45});return g2});no(l,e.x,e.y,4);l.rotation.y=-e.ang}
+      u.elite.visible=!!e.elite;u.protege.visible=!!protegido(e);if(av==null)branco(o,e.flash>0);
+      if(e.mirando){const l=pegar('mira',()=>{const g2=grupo();b(g2,120,0,0,240,2,10,'#f08a4b',{luz:true,op:.5});return g2});no(l,e.x,e.y,4);l.rotation.y=-e.ang}
     }
   }
   function desenharChefe(e,t,para){

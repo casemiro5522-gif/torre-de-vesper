@@ -138,7 +138,7 @@ function fotoInimigo(e){
   const o={t:e.tipo,x:R(e.x),y:R(e.y),r:R(e.r),hp:R(e.hp),max:R(e.max)};
   if(e.flash>0)o.f=1;if(e.voando>0&&!e.boss)o.vo=1;if(e.tipo==='escudeiro'&&e.ang!==undefined)o.an=+e.ang.toFixed(2);if(e.nasce>0)o.n=+e.nasce.toFixed(1);if(e.elite)o.e=1;if(e.obj){o.o=1;if(e.aceso)o.a=1;if(e.inquebravel)o.i=1;if(e.choca)o.c=+e.choca.toFixed(1);if(e.nucleo)o.nu=1}
   if(e.mirando){o.m=+e.ang.toFixed(2)}
-  if(e.golpe>0)o.g=1;if(e.pf>0)o.po=+e.pf.toFixed(2);if(e.camb>0)o.cb=1;
+  if(e.golpe>0)o.g=e.golpe<=COMBATE.janelaAparar?3:e.pesado?2:1;if(e.abertura>0)o.ab=1;if(e.carga>0)o.cr=1;if(e.pf>0)o.po=+e.pf.toFixed(2);if(e.camb>0)o.cb=1;
   if(e.boss){o.b=e.id;o.fa=e.fase;o.te=R(e.tempo);o.li=R(e.limite);if(e.canal)o.ca=e.canal.nome;if(e.fila?.length)o.fi=1;if(e.atord>0)o.at=1;if(e.voando>0)o.vo=1;if(e.dorme>0)o.do=1;if(e.eco)o.ec=1}
   return o;
 }
@@ -232,7 +232,7 @@ function aplicarFoto(f){
   }
   receberSaques(f.sq||[]);
   inimigos=(f.in||[]).map(o=>{
-    const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;if(o.g)e.golpe=.2;if(o.po)e.pf=o.po;if(o.cb)e.cb=1;
+    const e={tipo:o.t,x:o.x,y:o.y,r:o.r,hp:o.hp,max:o.max,flash:o.f?1:0,nasce:o.n||0,elite:!!o.e,obj:!!o.o,aceso:!!o.a,inquebravel:!!o.i,choca:o.c,nucleo:!!o.nu,mirando:o.m!==undefined,ang:o.m,carga:0};if(o.vo)e.voando=1;if(o.an!==undefined)e.ang=o.an;if(o.g){e.pesado=o.g===2;e.golpe0=e.pesado?.65:.4;e.golpe=o.g===3?.1:e.pesado?.3:.2}if(o.ab)e.ab=1;if(o.cr)e.carga=1;if(o.po)e.pf=o.po;if(o.cb)e.cb=1;
     if(o.b&&BOSSES[o.b])Object.assign(e,{boss:true,id:o.b,def:BOSSES[o.b],fase:clamp(o.fa|0,0,BOSSES[o.b].fases.length-1),tempo:o.te,limite:o.li,canal:o.ca?{nome:String(o.ca)}:null,fila:o.fi?[1]:[],atord:o.at?1:0,voando:o.vo?1:0,dorme:o.do?1:0,eco:!!o.ec});
     return e;
   }).filter(e=>e.boss||e.obj||MONSTROS[e.tipo]||['brasa','vespa','couraca'].includes(e.tipo));
