@@ -439,7 +439,7 @@ function atualizar(dt){
     e.flash-=dt;if(e.nasce>0){e.nasce-=dt;continue}
     if(e.camb>0&&!e.boss){e.camb-=dt;e.golpe=0;if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0)morrer(e)}continue}
     usar(e.boss?alvoBoss(e,dt):maisPertoDe(e));const x0=e.x,y0=e.y;
-    if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);if(dist(p,e)<p.r+e.r-6&&!e.voando&&!e.dorme)machucar(e.dano*(e.maldito>0?.75:1),'contato com '+e.def.nome,true)}continue}
+    if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);const d_=dist(p,e);if(d_<p.r+e.r-6&&d_>0&&!e.voando){const k=(p.r+e.r-6-d_),nx=p.x+(p.x-e.x)/d_*k,ny=p.y+(p.y-e.y)/d_*k;if(!corrida.exp||EXP.livre(nx,ny,p.r)){p.x=nx;p.y=ny}}}continue} // encostar no chefe só empurra; quem fere são os golpes avisados
     if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0){morrer(e);continue}}
     e.t-=dt;const al=alvoDe(e),a=Math.atan2(al.y-e.y,al.x-e.x),d=dist(al,e);let v=e.vel;
     if(corrida.exp&&!e.boss&&!EXP.ve(e,al))EXP.seguir(e,dt);

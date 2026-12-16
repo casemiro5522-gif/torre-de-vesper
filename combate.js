@@ -99,7 +99,7 @@ function quebrar(e){
   e.post=0;faiscas(e.x,e.y,'#ffd166',16);bip(420,.18,'triangle',.07);
   if(e.boss){
     e.postMax*=1.4;
-    if(!(e.atord>0)){atordoar(e,2);texto(e.x,e.y-e.r-40,'POSTURA QUEBRADA','#ffd166')}
+    if(!(e.atord>0)){atordoar(e,3);e.abertura=0;texto(e.x,e.y-e.r-40,'POSTURA QUEBRADA','#ffd166')}
   }else{
     e.camb=COMBATE.cambaleia;e.golpe=0;e.carga=0;e.mirando=false;e.estocada=0;
     texto(e.x,e.y-e.r-24,'CAMBALEIA','#ffd166');
@@ -591,4 +591,69 @@ function aoGolpeBasico(e,d){
   if(p.efFrenesi>0&&(p.frenesiN||0)<10){p.frenesiN=(p.frenesiN||0)+1;p.ritmo=(p.ritmo||0)+.04}
   if(p.efSede>0){const c=Math.max(1,Math.round(d*.15));p.hp=Math.min(p.max,p.hp+c)}
   if(p.efCeleste>0){explosoes.push({x:e.x,y:e.y,r:40,v:.25,max:.25,cor:'#ffe9a8'});for(const o of [...inimigos])if(Math.hypot(o.x-e.x,o.y-e.y)<40+o.r)ferir(o,d*.5,'arte')}
+}
+
+// ================= etapa 7: chefes =================
+// 1) contato não fere (só golpes avisados); 2) ataques grandes terminam numa abertura para punir;
+// 3) cada chefe de andar ganha uma combinação assinatura; 4) postura quebrada derruba por 3 s;
+// 5) a troca de fase deixa um perigo novo na arena; 6) ataques repetidos da Rainha viram variantes próprias.
+const ABERTURA_CHEFE={investida:1.2,triplice:1.4,badalada:1.6,martelada:1,sopro:1.6,mergulho:1.8,succao:1.6,nevasca:1.6,sentenca:1.2,bote:1.2,falsobau:1.2,foice:1,sacrificio:1.8,
+  teiabote:0,tresbadaladas:2,costas:1.6,retornoforja:1.6,banquete:1.6,cerco:1.6,cruz:2,danca:1.4};
+function usarAtaqueChefe(b,nome){
+  const d=ATK[nome](b),ab=ABERTURA_CHEFE[nome]||0;
+  if(ab)depois(b,Math.max(.3,d-.2),()=>abrirChefe(b,ab));
+  return d+ab;
+}
+function abrirChefe(b,t,txt='OFEGANTE'){
+  if(b.hp<=0||b.atord>0)return;b.abertura=t;b.corrida=null;
+  texto(b.x,b.y-b.r-28,txt,'#8fb8ff');bip(330,.15,'triangle',.05);
+}
+// assinaturas
+Object.assign(ATK,{
+  // Rainha das Aranhas: teia que prende e bote sobre quem ficou preso; errou, fica presa na própria teia
+  teiabote(b){const x=p.x,y=p.y;zona(null,{x,y,r:70,av:.5,dur:2.2,dano:0,lento:true,cor:'#eee'});
+    depois(b,.6,()=>zona(b,{x,y,r:80,av:.8,dano:24,nome:'bote na teia'}));
+    depois(b,1.4,()=>{b.x=x;b.y=y;const longe=vivosH().every(h=>Math.hypot(h.x-x,h.y-y)>85);if(longe)abrirChefe(b,2.2,'PRESA NA TEIA')});return 2.2},
+  // Sineiro: três badaladas crescentes; depois da terceira o sino trava
+  tresbadaladas(b){[120,175,235].forEach((r,i)=>depois(b,i*.9,()=>zona(b,{x:b.x,y:b.y,r,av:.7,dano:16+i*4,nome:['primeira','segunda','terceira'][i]+' badalada'})));return 3},
+  // Cavaleiro: tríplice cada vez mais rápida e aparição pelas costas
+  costas(b){[0,1,2].forEach(i=>depois(b,i*.75,()=>investir(b,.55-i*.08,620+i*60,.34,15)));
+    depois(b,2.5,()=>{const g_=ang(p,b)+Math.PI,q=dentro(p.x+Math.cos(g_)*90,p.y+Math.sin(g_)*90);zona(b,{x:q.x,y:q.y,r:48,av:.6,dano:0,cor:'#888'});
+      depois(b,.6,()=>{b.x=q.x;b.y=q.y;zona(b,{k:'cone',x:b.x,y:b.y,a:ang(b,p),ab:.8,r:150,av:.55,dano:22,nome:'golpe pelas costas'})})});return 3.8},
+  // Ferreira: martelada que estilhaça; os estilhaços voltam para a bigorna
+  retornoforja(b){zona(b,{k:'cone',x:b.x,y:b.y,a:ang(b,p),ab:.65,r:230,av:.85,dano:24,nome:'martelada'});
+    depois(b,.9,()=>{for(let i=0;i<10;i++)tiro(b,i/10*TAU,230,{dano:12,volta:.9,pausa:.4,nome:'estilhaço que volta',cor:'#8fd3ff'})});return 2.6},
+  // Mímico: devora moedas espalhadas e cospe tudo de volta
+  banquete(b){for(let i=0;i<5;i++){const q=dentro(b.x+rnd(-220,220),b.y+rnd(-60,200));zona(b,{x:q.x,y:q.y,r:40,av:.9+i*.1,dano:14,nome:'moeda caindo',cor:'#ffd166'})}
+    depois(b,1.6,()=>{const a=ang(b,p);for(let i=-5;i<=5;i++)tiro(b,a+i*.14,240,{dano:11,nome:'moedas cuspidas',cor:'#ffd166'})});return 2.6},
+  // Rei: correntes puxam para o meio de um círculo de magia
+  cerco(b){const c={x:p.x,y:p.y};for(let i=0;i<6;i++){const a=i/6*TAU;zona(b,{x:c.x+Math.cos(a)*130,y:c.y+Math.sin(a)*130,r:46,av:1+i*.05,dano:17,nome:'círculo do Rei',cor:'#9b4dca'})}
+    depois(b,.3,()=>zona(b,{x:c.x,y:c.y,r:60,av:1.4,dano:22,nome:'centro do círculo',cor:'#6c3f9e'}));return 2.4},
+  // Rainha Vésper: lanças em cruz sobre você, depois orbes que caem no caminho
+  cruz(b){const c={x:p.x,y:p.y};for(const a of [0,Math.PI/2])zona(b,{k:'linha',x:c.x-Math.cos(a)*600,y:c.y-Math.sin(a)*600,a,len:1200,w:34,av:.9,dano:20,nome:'lança em cruz',cor:'#ffd166'});
+    depois(b,1.1,()=>{for(let i=0;i<4;i++){const q=dentro(p.x+rnd(-120,120),p.y+rnd(-100,100));zona(b,{x:q.x,y:q.y,r:50,av:.8+i*.15,dano:17,nome:'orbe do eclipse',cor:'#c77dff'})}});return 2.6},
+  // variantes próprias da Rainha (no lugar de investida, teleporte e guardas)
+  danca(b){[0,1,2].forEach(i=>depois(b,i*.5,()=>{const a=ang(b,p);b.x+=Math.cos(a)*60;b.y+=Math.sin(a)*60;const q=dentro(b.x,b.y);b.x=q.x;b.y=q.y;zona(b,{k:'cone',x:b.x,y:b.y,a,ab:.7,r:140,av:.45,dano:16,nome:'passo de dança'})}));return 2},
+  eclipse(b){const q=dentro(p.x+rnd(-140,140),p.y+rnd(-120,120));zona(b,{x:q.x,y:q.y,r:70,av:.8,dano:18,nome:'eclipse',cor:'#c77dff'});depois(b,.8,()=>{b.x=q.x;b.y=q.y;for(let i=0;i<8;i++)tiro(b,i/8*TAU,200,{dano:11,nome:'luz do eclipse',cor:'#ffd166'})});return 2},
+  sentinelas(b){for(let i=0;i<3;i++){const a=ang(b,p)+(i-1)*.9;zona(b,{k:'linha',x:b.x,y:b.y,a,len:520,w:26,av:1,dur:1.6,dano:15,nome:'sentinela de luz',cor:'#ffe9a8'})}return 2.2}
+});
+const ASSINATURA={aranha:'teiabote',sineiro:'tresbadaladas',cavaleiro:'costas',ferreira:'retornoforja',mimico:'banquete',rei:'cerco',rainha:'cruz'};
+const TROCA_RAINHA={investida:'danca',teleporte:'eclipse',guardas:'sentinelas'};
+for(const [id,atk] of Object.entries(ASSINATURA)){
+  const d=BOSSES[id];if(!d)continue;
+  d.fases.forEach((f,i)=>{if(i>=1||d.fases.length===1)f.ataques=[...f.ataques,atk]}); // a assinatura entra em todas as fases, no fim do ciclo
+  if(d.fases.length>1)d.fases[0].ataques=[...d.fases[0].ataques,atk];
+}
+if(BOSSES.rainha)BOSSES.rainha.fases.forEach(f=>f.ataques=f.ataques.map(a=>TROCA_RAINHA[a]||a));
+// perigo que fica na arena a partir da 2ª fase (fixo: não some com troca de fase nem atordoamento)
+const PERIGO_FASE={
+  aranha:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:60,av:.8,dur:1e9,dano:0,lento:true,cor:'#eee',fixa:true})}},
+  sineiro:b=>{for(const x of [W*.25,W*.75])zona(null,{x,y:H*.55,r:48,av:1,dur:1e9,dano:8,nome:'sino rachado',cor:'#c99a55',fixa:true})},
+  cavaleiro:b=>{for(let i=0;i<4;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:40,av:1,dur:1e9,dano:8,nome:'brasa da armadura',cor:'#ff8a3d',fixa:true})}},
+  mimico:b=>{for(let i=0;i<4;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:38,av:1,dur:1e9,dano:8,nome:'moeda amaldiçoada',cor:'#ffd166',fixa:true})}},
+  rei:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:52,av:1,dur:1e9,dano:8,nome:'selo do Rei',cor:'#9b4dca',fixa:true})}}
+};
+for(const [id,fn] of Object.entries(PERIGO_FASE)){
+  const f=BOSSES[id]?.fases?.[1];if(!f)continue;const antes=f.entrar;
+  f.entrar=b=>{if(antes)antes(b);fn(b);texto(b.x,b.y-b.r-40,'A ARENA MUDOU','#ffd166')};
 }

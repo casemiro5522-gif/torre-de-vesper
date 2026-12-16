@@ -688,7 +688,7 @@ const R3D=(()=>{
     if(u.ponteiros){u.ponteiros[0].rotation.z=-t*2;u.ponteiros[1].rotation.z=-t*.4}
     if(u.orbita){const n=e.id==='colecionador'?3-e.fase:u.orbita.length;u.orbita.forEach((h,i)=>{h.visible=i<n;const a=t*(e.id==='rainha'?1.6:1)+i/u.orbita.length*Math.PI*2;h.position.set(Math.cos(a)*e.def.r*1.6,50+Math.sin(a*2)*9,Math.sin(a)*e.def.r*1.6)})}
     if(u.sub){const s=u.sub.userData;s.pernas[0].rotation.x=Math.sin(t*14)*.6;s.pernas[1].rotation.x=-Math.sin(t*14)*.6;branco(u.sub,e.flash>0)}
-    branco(o,e.flash>0);
+    {const tinta=e.abertura>0||e.ab?0x1c2f66:0;if(tinta&&!(e.flash>0))tingir(o,tinta);else{if(u.tinta)tingir(o,0);branco(o,e.flash>0)}} // aberto: azul escuro, como nos monstros
     u.canal.visible=!!(e.canal||e.fila?.length);if(u.canal.visible){u.canal.rotation.y=t*2;u.canal.material.opacity=e.canal?.6:.2}
     u.estrelas.forEach((s,i)=>{s.visible=e.atord>0;s.position.set(Math.cos(t*7+i*2.1)*24,e.def.r*2.6+Math.sin(t*7+i*2.1)*5,Math.sin(t*7+i*2.1)*24)});
   }

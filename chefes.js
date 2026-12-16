@@ -164,6 +164,7 @@ function atualizarBoss(b,dt){
   if(furia&&!b.avisou){b.avisou=true;texto(b.x,b.y-b.r-30,'FÚRIA!','#e5586e');tremor=.6}
   const rit=furia?1.25:1;
   if(b.atord>0){b.atord-=dt;return}
+  if(b.abertura>0){b.abertura-=dt;return} // aberto: parado, levando mais dano
   for(const f of b.fila)f.t-=dt*rit;
   const prontos=b.fila.filter(f=>f.t<=0);b.fila=b.fila.filter(f=>f.t>0);prontos.forEach(f=>f.fn());
   if(b.canal){b.canal.t-=dt*rit;if(b.canal.t<=0){const c=b.canal;b.canal=null;c.fn()}return}
@@ -178,7 +179,7 @@ function atualizarBoss(b,dt){
   b.t-=dt*rit;
   if(b.t<=0&&!b.fila.length&&!b.corrida){
     const lista=def.fases[b.fase].ataques,ex=b.extra?[...lista,'furiaeco']:lista;
-    b.t=ATK[ex[b.i++%ex.length]](b)+.25;
+    b.t=usarAtaqueChefe(b,ex[b.i++%ex.length])+.25;
   }
 }
 function atualizarObjetos(dt){
