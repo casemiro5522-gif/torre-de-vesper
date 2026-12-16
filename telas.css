@@ -102,3 +102,21 @@ body.jogando #tela{background:rgba(8,5,16,.72)}
 .moldura .cartas.novidades .it{padding:12px 14px;width:auto}
 
 .versao{font-size:12px;color:var(--suave,#a89fc4);opacity:.8;margin:.2em 0 0 .2em}
+
+/* ---------- configurações (menu e pausa) ---------- */
+.config{width:min(760px,92vw);margin:0 auto;text-align:left}
+.config .abas{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.config .painel-cfg{max-height:min(58vh,560px);overflow:auto;padding:4px 10px 4px 4px}
+.config .opc{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 6px;border-bottom:1px solid rgba(201,162,74,.16)}
+.config .opc>span{display:flex;flex-direction:column;gap:2px}
+.config .opc small{opacity:.7;font-size:12px}
+.config .opc input[type=range]{flex:1;max-width:280px}
+.config .opc input[type=checkbox]{width:22px;height:22px;accent-color:#c9a24a}
+.config .opc>b{min-width:58px;text-align:right;color:#e8c26a}
+.config .segm{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.config h3{margin:14px 0 2px;font-size:15px;color:#e8c26a}
+.config .tecla{min-width:92px}
+.config .tecla.esperando{outline:2px solid #e8c26a;color:#e8c26a}
+.config .nota{opacity:.8;font-size:14px;margin:6px 0 10px}
+body.semLegenda #hud .legenda{display:none}
+#fps{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:6;font:600 13px/1 "Alegreya Sans",sans-serif;color:#e8c26a;background:rgba(10,7,18,.7);padding:4px 8px;border-radius:3px;pointer-events:none}

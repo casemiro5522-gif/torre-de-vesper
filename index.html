@@ -129,7 +129,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <div id="palco">
   <canvas id="c3" aria-hidden="true" hidden></canvas>
   <canvas id="c" width="960" height="600" aria-label="Arena do jogo"></canvas>
-  <div id="ferida" aria-hidden="true"></div><div id="mira3p" aria-hidden="true"></div><div id="pedeMouse">Clique para olhar com o mouse</div>
+  <div id="fps" hidden></div><div id="ferida" aria-hidden="true"></div><div id="mira3p" aria-hidden="true"></div><div id="pedeMouse">Clique para olhar com o mouse</div>
   <div id="tela"></div>
 </div>
 <div id="toque">
@@ -166,6 +166,7 @@ button.amostra{width:34px;height:34px;padding:0;border:2px solid #4a4178}button.
 <script src="audio.js"></script>
 <script src="sons.js"></script>
 <script src="menu.js"></script>
+<script src="config.js"></script>
 <script src="hud.js"></script>
 <script>
 "use strict";
@@ -327,7 +328,7 @@ const PC=matchMedia('(pointer:fine)').matches;
 let mouseAtaca=false,proxAtaque=0,dica=0;
 // no PC, segurar o clique, J ou espaço continua atacando
 function atacarSegurando(agora){
-  if(estado!=='jogo'||agora<proxAtaque||!(mouseAtaca||teclas.KeyJ||teclas.Space))return;
+  if(estado!=='jogo'||agora<proxAtaque||!(mouseAtaca||apertado('corte')||teclas.__toque))return;
   proxAtaque=agora+90;agir('corte');
 }
 function telaCheia(){
@@ -340,24 +341,26 @@ function ajustarTela(){
   tela.style.zoom=clamp($('palco').clientWidth/1100,1,1.5);
 }
 addEventListener('resize',ajustarTela);
-const MAPA={KeyJ:'corte',Space:'esquiva',KeyK:'arte',KeyL:'esquiva',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyH:'pocao',KeyU:'hab',Digit1:'arte',Digit2:'hab2',Digit3:'hab3',KeyR:'supr',Numpad1:'arte',Numpad2:'hab2',Numpad3:'hab3'};
+// teclas: as ações vêm das configurações (config.js); Esc sempre abre o menu
 addEventListener('keydown',e=>{
-  if(e.code==='KeyP'||e.code==='Escape'){pausar();return}
-  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT'){telaCheia();return}
-  if(e.code==='KeyI'&&(corrida.exp||corrida.expedicao)&&!e.repeat){
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
+  const ac=acoesDaTecla(e.code),tem=a=>ac.includes(a);
+  if(e.code==='Escape'||tem('menu')){pausar();return}
+  if(tem('cheia')&&!e.repeat&&!e.ctrlKey&&!e.metaKey){telaCheia();return}
+  if(tem('inventario')&&(corrida.exp||corrida.expedicao)&&!e.repeat){
     if(estado==='jogo'){pausaDeMenu();telaInventario(jogar)}else if(estado==='pausa')jogar();
     return;
   }
-  if(e.code==='KeyT'&&!e.repeat&&typeof arvoreNaPartida==='function'&&arvoreNaPartida(p)){
+  if(tem('arvore')&&!e.repeat&&typeof arvoreNaPartida==='function'&&arvoreNaPartida(p)){
     if(estado==='jogo'){telaArvorePartida();return}
     if(estado==='pausa'&&tela.querySelector('.arvore [data-no]')){jogar();return}
   }
   if(estado==='bau'&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();EXP.pular();return}
   if(estado!=='jogo')return;
   teclas[e.code]=true;
-  if(e.code==='KeyM'&&corrida.exp)EXP.alternarMapa();
-  if(/^(Arrow|Space)/.test(e.code))e.preventDefault();
-  if(MAPA[e.code])agir(MAPA[e.code]);
+  if(tem('mapa')&&corrida.exp&&!e.repeat)EXP.alternarMapa();
+  if(/^(Arrow|Space|Tab)/.test(e.code)||ac.length)e.preventDefault();
+  for(const a of ac)if(ACOES_AGIR.includes(a))agir(a);
   if(/^(Key[WASD]|Arrow)/.test(e.code)&&!(mira&&mira.sx!==undefined))mira=null; // com mouse, a mira é o cursor
 });
 addEventListener('keyup',e=>teclas[e.code]=false);
@@ -365,7 +368,7 @@ addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false;mouseAtaca=fa
 const vistaAtual=()=>em3d()?R3D.vista:{w:W,h:H};
 function apontar(e){const r=cv.getBoundingClientRect(),v=vistaAtual(),x=(e.clientX-r.left)*v.w/r.width,y=(e.clientY-r.top)*v.h/r.height;const c=corrida.exp?EXP.foco(false):null;mira=em3d()?R3D.noChao(x,y):{x:x+(c?c.x-W/2:0),y:y+(c?c.y-H/2:0)};mira.sx=x;mira.sy=y}
 cv.addEventListener('pointermove',e=>{
-  if(travado()){const k=(arsenal.sensMouse||1)*.0024;cam3p.yaw+=e.movementX*k;cam3p.pitch=clamp(cam3p.pitch+e.movementY*k*.8*(arsenal.inverterY?-1:1),0,1);return}
+  if(travado()){const k=opc('sensMouse')*.0024;cam3p.yaw+=e.movementX*k;cam3p.pitch=clamp(cam3p.pitch+e.movementY*k*.8*(arsenal.inverterY?-1:1),0,1);return}
   if(e.pointerType==='mouse'&&!em3d())apontar(e)});
 cv.addEventListener('pointerdown',e=>{if(estado==='bau'){EXP.pular();return}if(estado!=='jogo')return;
   if(em3d()&&e.pointerType==='mouse'&&!travado()){travar();return} // o primeiro clique só prende o mouse
@@ -390,8 +393,8 @@ const travado=()=>document.pointerLockElement===cv;
 function travar(){if(!em3d()||travado()||estado!=='jogo'||!tela.hidden)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function direcaoDe(h){
   if(h.remoto)return[h.entrada?.mx||0,h.entrada?.my||0];
-  const lado=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+joy.x;
-  const frente=(teclas.KeyW||teclas.ArrowUp?1:0)-(teclas.KeyS||teclas.ArrowDown?1:0)-joy.y;
+  const lado=(apertado('direita')?1:0)-(apertado('esquerda')?1:0)+joy.x;
+  const frente=(apertado('frente')?1:0)-(apertado('tras')?1:0)-joy.y;
   // W anda para onde a câmera olha; A e D andam de lado
   const a=em3d()?cam3p.yaw:-Math.PI/2,c=Math.cos(a),s_=Math.sin(a);
   let mx=c*frente-s_*lado,my=s_*frente+c*lado;
@@ -699,10 +702,14 @@ function pausar(){
   if(coop.papel==='convidado'){
     if(estado!=='jogo')return;
     if(!tela.hidden){tela.hidden=true;return}
-    mostrar('<h2>Menu</h2><p>A partida continua.</p><div class="linha"><button class="principal" id="v">Voltar</button><button id="m">Sair da partida</button></div>');$('v').onclick=()=>tela.hidden=true;$('m').onclick=()=>{sairSala();menu()};return;
+    telaPausa();return;
   }
-  if(estado==='jogo'){pausaDeMenu();mostrar(`<h2>${semPausa?'Menu':'Pausado'}</h2>${semPausa?'<p>A partida continua para o grupo.</p>':''}<div class="linha"><button class="principal" id="v">Continuar</button>${corrida.expedicao?'<button id="inv">Inventário (I)</button>':''}<button id="m">${modo==='eco'?'Sair da luta':coop.papel?'Encerrar a partida':corrida.expedicao?'Salvar e sair':emMapa()&&!corrida.forte&&!corrida.diario?'Salvar e sair':'Abandonar a subida'}</button></div>${emMapa()&&!corrida.forte&&!corrida.diario&&!coop.papel?'<p>A subida volta do início deste andar.</p>':''}${corrida.expedicao?'<p>A expedição volta do início deste andar.</p>':''}`);$('v').onclick=jogar;$('m').onclick=menu;if($('inv'))$('inv').onclick=()=>telaInventario(jogar)}
+  if(estado==='jogo'){pausaDeMenu();telaPausa()}
   else if(estado==='pausa')jogar();
+}
+function telaPausa(){
+  if(coop.papel==='convidado'){mostrar('<h2>Menu</h2><p>A partida continua.</p><div class="linha"><button class="principal" id="v">Voltar</button><button id="cfg">Configurações</button><button id="m">Sair da partida</button></div>');$('v').onclick=()=>tela.hidden=true;$('cfg').onclick=()=>telaConfig(telaPausa);$('m').onclick=()=>{sairSala();menu()};return}
+  {mostrar(`<h2>${semPausa?'Menu':'Pausado'}</h2>${semPausa?'<p>A partida continua para o grupo.</p>':''}<div class="linha"><button class="principal" id="v">Continuar</button>${corrida.expedicao?`<button id="inv">Inventário (${nomeAcao('inventario')})</button>`:''}<button id="cfg">Configurações</button><button id="m">${modo==='eco'?'Sair da luta':coop.papel?'Encerrar a partida':corrida.expedicao?'Salvar e sair':emMapa()&&!corrida.forte&&!corrida.diario?'Salvar e sair':'Abandonar a subida'}</button></div>${emMapa()&&!corrida.forte&&!corrida.diario&&!coop.papel?'<p>A subida volta do início deste andar.</p>':''}${corrida.expedicao?'<p>A expedição volta do início deste andar.</p>':''}`);$('v').onclick=jogar;$('m').onclick=menu;$('cfg').onclick=()=>telaConfig(telaPausa);if($('inv'))$('inv').onclick=()=>telaInventario(jogar)}
 }
 const MELHORIAS=[
   ['Fio afiado','+7 de dano',h=>h.dano+=7],
@@ -749,7 +756,10 @@ function fim(venceu){
   if($('s'))$('s').onclick=telaEcos;if($('a'))$('a').onclick=telaArsenal;
 }
 let antes=0;
+let ultQ=0,nQ=0,fpsT=0;
 function loop(t){
+  // limite de quadros (configurações > vídeo) e contador de quadros por segundo
+  {const lim=opc('fpsMax');if(lim&&t-ultQ<1000/lim-2){requestAnimationFrame(loop);return}ultQ=t;nQ++;if(t-fpsT>=1000){if(opc('mostrarFps')){const f=$('fps');f.hidden=false;f.textContent=nQ+' FPS'}nQ=0;fpsT=t}}
   const dt=Math.min(.033,(t-antes)/1000||0);antes=t;
   // a mira é o centro da tela; com tela aberta o mouse fica solto
   if(em3d()&&p&&(estado==='jogo'||rodando())&&corrida.expedicao){if(estado==='jogo'&&tela.hidden)mira=R3D.miraCentro()}
@@ -762,7 +772,7 @@ function loop(t){
   else if(rodando()){if(impacto>0)impacto-=dt;else{reanimar(dt);atualizar(dt)}}
   desenhar();Sons.quadro();requestAnimationFrame(loop);
 }
-ligarVisual();menu();ajustarTela();requestAnimationFrame(loop);
+ligarVisual();aplicarOpcoes();menu();ajustarTela();requestAnimationFrame(loop);
 </script>
 </body>
 </html>

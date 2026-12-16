@@ -399,15 +399,17 @@ const R3D=(()=>{
     const cw=cvs.clientWidth||960,ch=cvs.clientHeight||600;
     const pedido=typeof arsenal!=='undefined'?arsenal.grafico:undefined;
     if(pedido==='leve')leve=true;else if(pedido==='alta')leve=false;
-    const chave=[cw,ch,cheia,leve,devicePixelRatio].join();if(chave===medida)return;medida=chave;
+    const resol=typeof opc==='function'?opc('resolucao'):1,sombras=typeof opc==='function'?opc('sombras'):true;
+    const chave=[cw,ch,cheia,leve,devicePixelRatio,resol,sombras].join();if(chave===medida)return;medida=chave;
     if(!cheia){VW=W;VH=H}
     else if(cw/ch>=1.15){VH=ch<500?520:600;VW=Math.round(VH*cw/ch)}
     else{VW=cw<600?500:760;VH=Math.round(VW*ch/cw)}
     let pr=leve?1:Math.min(devicePixelRatio||1,fino?1.5:1.75);
     pr=Math.min(pr,Math.sqrt((leve?900e3:fino?2.4e6:1.3e6)/(cw*ch)));
+    pr*=resol; // resolução interna escolhida nas configurações
     BW=Math.round(cw*pr);BH=Math.round(ch*pr);
     ren.setPixelRatio(1);ren.setSize(BW,BH,false);cam.aspect=cw/ch;cam.updateProjectionMatrix();
-    luzSol.castShadow=!leve;const lado=fino?2048:1024;if(luzSol.shadow.mapSize.x!==lado){luzSol.shadow.mapSize.set(lado,lado)}
+    luzSol.castShadow=!leve&&sombras;const lado=fino?2048:1024;if(luzSol.shadow.mapSize.x!==lado){luzSol.shadow.mapSize.set(lado,lado)}
   }
   // aparelho que não dá conta passa para o modo leve sozinho (só quando a qualidade é automática)
   function vigiar(){
@@ -421,12 +423,12 @@ const R3D=(()=>{
   function posicionarMenu(){cam.fov=30;cam.updateProjectionMatrix();cam.position.set(0,140,420);cam.lookAt(0,40,60);cam.updateMatrixWorld()}
   const olharV=()=>clamp((cam3p.pitch-.35)*1.5,-.55,.95); // ângulo para baixo (negativo = para cima)
   function cameraPrimeira(dt,treme){
-    if(cam.fov!==74){cam.fov=74;cam.near=2;cam.updateProjectionMatrix()}
+    const fov=opc('fov');if(cam.fov!==fov){cam.fov=fov;cam.near=2;cam.updateProjectionMatrix()}
     const a=cam3p.yaw,v=olharV(),hx=p.x-W/2,hz=p.y-H/2;
     // balanço leve ao andar (desligado para quem pede menos movimento)
     const anda=ultimoCam?Math.hypot(p.x-ultimoCam.x,p.y-ultimoCam.y):0;ultimoCam={x:p.x,y:p.y};
     if(anda<40){passada+=anda;balanco+=((anda>.3?1:0)-balanco)*Math.min(1,dt*8)}
-    const bob=MENOS_MOV?0:Math.sin(passada*.09)*2.2*balanco,tr=treme?rnd(-3,3):0;
+    const bob=MENOS_MOV||!opc('balanco')?0:Math.sin(passada*.09)*2.2*balanco,tr=treme&&opc('tremor')?rnd(-3,3):0;
     cam.position.set(hx+tr,OLHO+bob+(p.esq>0?-10:0),hz+tr);
     cam.lookAt(hx+Math.cos(a)*Math.cos(v)*100,OLHO+bob-Math.sin(v)*100,hz+Math.sin(a)*Math.cos(v)*100);cam.updateMatrixWorld();
   }
@@ -448,7 +450,7 @@ const R3D=(()=>{
       cenaVM.add(raiz);vm={chave,raiz,u};
     }
     const u=vm.u,bate=p.corte>0?p.corte/.16:0,arco=cls==='arqueiro'||NOVAS[cls]?.atk.k==='arco',duas=NOVAS[cls]?.duas||cls==='monge';
-    const anda=balanco*(MENOS_MOV?0:1),bob=Math.sin(passada*.09),resp=Math.sin(t*2.2)*.03;
+    const anda=balanco*(MENOS_MOV||!opc('balanco')?0:1),bob=Math.sin(passada*.09),resp=Math.sin(t*2.2)*.03;
     // câmera nos olhos do boneco (o boneco olha para +z)
     camVM.aspect=cam.aspect;camVM.updateProjectionMatrix();camVM.position.set(0,60,-34);camVM.lookAt(0,38,100);
     if(arco){const r_=[-1.5,0,1.57];u.outro.rotation.set(r_[0]+resp,r_[1],r_[2]);u.braco.rotation.set(-1.1-bate*.3,-.2,.4*bate)}
@@ -767,10 +769,10 @@ const R3D=(()=>{
         if(!e.inquebravel&&e.hp<e.max&&e.hp<1e8)vida(e.x,e.y,70,36,e.hp/e.max,'#e5586e');
         if(e.tipo==='ovo')vida(e.x,e.y+20,0,24,e.choca/5,'#c77dff',3);
         if(e.tipo==='braseiro'&&!e.aceso)diz('golpeie',e.x,e.y+38,0,12,'#c9c0e8');
-      }else if(!(e.nasce>0)&&(e.hp<e.max||dist(e,p)<700))vida(e.x,e.y,e.r*3.4+10,Math.max(26,e.r*2),e.hp/e.max,'#e5586e'); // monstros perto sempre com barra
+      }else if(!(e.nasce>0)&&(e.hp<e.max||opc('barras')==='perto'&&dist(e,p)<700))vida(e.x,e.y,e.r*3.4+10,Math.max(26,e.r*2),e.hp/e.max,'#e5586e'); // monstros perto sempre com barra
     }
     // perigo fora da vista: seta vermelha na borda da tela para monstro perto que está atrás ou do lado
-    if(p&&corrida.expedicao)for(const e of inimigos){
+    if(p&&corrida.expedicao&&opc('setaPerigo'))for(const e of inimigos){
       if(e.obj||e.nasce>0||e.hp<=0)continue;const d=dist(e,p);if(d>260)continue;
       const ang=Math.atan2(e.y-p.y,e.x-p.x)-cam3p.yaw,rel=Math.atan2(Math.sin(ang),Math.cos(ang));
       if(Math.abs(rel)<1.2)continue;

@@ -110,7 +110,7 @@ const Sons=(()=>{
     if(n.pocoes<a.pocoes)tocar('pocao_beber');
     if(n.nivel>a.nivel)tocar('subir_nivel');
     if(mesmo&&n.fontes>a.fontes)tocar('cura');
-    if(estado==='jogo'&&(Math.abs(joy.x)+Math.abs(joy.y)>.2||teclas.KeyW||teclas.KeyA||teclas.KeyS||teclas.KeyD||teclas.ArrowUp||teclas.ArrowDown||teclas.ArrowLeft||teclas.ArrowRight)&&agora-tPasso>.32){
+    if(estado==='jogo'&&(Math.abs(joy.x)+Math.abs(joy.y)>.2||apertado('frente')||apertado('tras')||apertado('esquerda')||apertado('direita'))&&agora-tPasso>.32){
       tPasso=agora;const s=m&&EXP.salaEm(p.x,p.y);
       variar(s?.tipo==='cripta'||s?.tipo==='prisao'?'passo_ossos':s?.tipo==='caverna'?'passo_terra':s?.tipo==='biblioteca'||s?.tipo==='mercador'?'passo_madeira':andar===8?'passo_neve':'passo_pedra',3,{volume:.4},.2);
     }

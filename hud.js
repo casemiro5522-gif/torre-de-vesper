@@ -21,8 +21,8 @@ const HUD=(()=>{
   function montar(){
     raiz=document.createElement('div');raiz.id='hud';raiz.hidden=true;
     const barra=(n,cl,icone)=>`<div class="linha-b">${ic(icone)}<div class="barra ${cl}"><i data-e="${n}"></i><span data-e="${n}T"></span></div></div>`;
-    const lado=(a,tecla,icone,nome)=>`<button class="lado" data-h="${a}">${tecla?`<kbd>${tecla}</kbd>`:''}<span class="bola">${ic(icone)}</span><em>${nome}</em></button>`;
-    const vaga=(a,tecla,cl='')=>`<button class="vaga ${cl}" data-a="${a}" data-e="v_${a}"><kbd>${tecla}</kbd><span class="ico" data-e="i_${a}"></span><em data-e="n_${a}"></em><u data-e="c_${a}"></u><b data-e="t_${a}"></b></button>`;
+    const lado=(a,tecla,icone,nome)=>`<button class="lado" data-h="${a}">${tecla?`<kbd data-k="${{inv:'inventario',habs:'arvore',pausa:'menu'}[a]||a}">${tecla}</kbd>`:''}<span class="bola">${ic(icone)}</span><em>${nome}</em></button>`;
+    const vaga=(a,tecla,cl='')=>`<button class="vaga ${cl}" data-a="${a}" data-e="v_${a}"><kbd data-k="${a}">${tecla}</kbd><span class="ico" data-e="i_${a}"></span><em data-e="n_${a}"></em><u data-e="c_${a}"></u><b data-e="t_${a}"></b></button>`;
     raiz.innerHTML=`
     <div class="eu"><div class="rosto" data-e="rosto"></div><div class="dados">
       <div class="nome"><strong data-e="nivel"></strong> <span data-e="classe"></span></div>
@@ -37,10 +37,10 @@ const HUD=(()=>{
     </div>
     <div class="quadro objetivo">${ic('scroll-quill')}<div><b>Objetivo</b><div data-e="obj"></div><small data-e="achados"></small></div></div>
     <div class="dica" data-e="dica"></div><div class="sala" data-e="sala"></div>
-    <div class="barra-hab">${vaga('arte','1')}${vaga('hab2','2')}${vaga('hab3','3')}${vaga('supr','R')}${vaga('hab','U')}${vaga('pocao','H','pocao')}<button class="vaga" data-h="mapa"><kbd>M</kbd><span class="ico">${ic('treasure-map')}</span><em>Mapa</em></button></div>
+    <div class="barra-hab">${vaga('arte','1')}${vaga('hab2','2')}${vaga('hab3','3')}${vaga('supr','R')}${vaga('hab','U')}${vaga('pocao','H','pocao')}<button class="vaga" data-h="mapa"><kbd data-k="mapa">M</kbd><span class="ico">${ic('treasure-map')}</span><em>Mapa</em></button></div>
     <button class="golpe" data-e="golpe">${ic('broadsword')}<em>Atacar</em></button>
     <button class="esquiva" data-a="esquiva" data-e="esq">${ic('sprint')}<em>Esquiva</em><u data-e="c_esquiva"></u></button>
-    <div class="quadro legenda"><span>Mouse</span><i>Olhar</i><span>Clique</span><i>Atacar</i><span>Botão direito</span><i data-e="leg"></i><span>Espaço</span><i>Esquivar</i><span>WASD</span><i>Mover</i><span>Esc</span><i>Menu</i></div>
+    <div class="quadro legenda"><span>Mouse</span><i>Olhar</i><span>Clique</span><i>Atacar</i><span>Botão direito</span><i data-e="leg"></i><span data-k="esquiva">Espaço</span><i>Esquivar</i><span data-k="mover">WASD</span><i>Mover</i><span>Esc</span><i>Menu</i></div>
     <div class="aviso-hud" data-e="aviso"></div>
     <div class="grande" data-e="grande"><canvas data-e="tudo" width="720" height="560"></canvas><p>${toque?'Toque':'Clique'} para fechar</p></div>`;
     const palco=$('palco');palco.insertBefore(raiz,tela);
@@ -58,8 +58,8 @@ const HUD=(()=>{
     aperta(el.grande,()=>EXP.alternarMapa());
     // segurar o botão de ataque continua atacando
     const g_=el.golpe;
-    aperta(g_,e=>{g_.setPointerCapture(e.pointerId);teclas.Space=true;agir('corte')});
-    for(const t of ['pointerup','pointercancel','lostpointercapture'])g_.addEventListener(t,()=>teclas.Space=false);
+    aperta(g_,e=>{g_.setPointerCapture(e.pointerId);teclas.__toque=true;agir('corte')});
+    for(const t of ['pointerup','pointercancel','lostpointercapture'])g_.addEventListener(t,()=>teclas.__toque=false);
     raiz.addEventListener('contextmenu',e=>e.preventDefault());
   }
 
@@ -134,7 +134,8 @@ const HUD=(()=>{
   function alternar(sim){
     ligado=sim;raiz.hidden=!sim;
     const stick=$('stick');if(sim)raiz.appendChild(stick);else $('toque').prepend(stick);
-    if(!sim){teclas.Space=false}
+    if(!sim){teclas.__toque=false}
+    rotular();
   }
   function quadro(cheio){
     if(!raiz){if(!cheio)return;montar()}
@@ -144,5 +145,8 @@ const HUD=(()=>{
   }
   let tAviso=0;
   function aviso(txt,cor){if(!raiz)return;el.aviso.textContent=txt;el.aviso.style.borderColor=cor||'';el.aviso.classList.add('ver');clearTimeout(tAviso);tAviso=setTimeout(()=>el.aviso.classList.remove('ver'),4500)}
-  return{quadro,aviso};
+  // rótulos das teclas conforme as configurações
+  function rotular(){if(!raiz)return;raiz.querySelectorAll('[data-k]').forEach(k=>{const a=k.dataset.k;
+    k.textContent=a==='mover'?['frente','esquerda','tras','direita'].map(x=>nomeTecla(teclasDe(x)[0])).join(''):nomeTecla(teclasDe(a)[0])})}
+  return{quadro,aviso,rotular};
 })();
