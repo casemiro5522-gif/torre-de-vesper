@@ -53,6 +53,7 @@ function mudarDefesa(h,quer){
 }
 // chamado por machucar(); devolve o dano que sobra (0 = nada acontece)
 function defender(d,causa,deBoss){
+  if(p.protegido>0)d*=.7;
   if(!p.defende||danoZona||p.esq>0)return d;
   if(tempo-(p.defIni??-9)<=COMBATE.janelaAparar){aparar();return 0}
   let red=corpoACorpo(p)?COMBATE.bloqueioPerto:COMBATE.bloqueioLonge;
@@ -103,10 +104,11 @@ function quebrar(e){
     texto(e.x,e.y-e.r-24,'CAMBALEIA','#ffd166');
   }
 }
-const multPostura=e=>e.camb>0?COMBATE.danoCambaleando:e.abertura>0?COMBATE.danoAberto:1;
+const multPostura=e=>(e.camb>0?COMBATE.danoCambaleando:e.abertura>0?COMBATE.danoAberto:1)*(e.marcado>0?1.25:1);
 function atualizarPosturas(dt){
   for(const e of inimigos){
     if(e.obj)continue;
+    if(e.preso>0)e.preso-=dt;if(e.marcado>0)e.marcado-=dt;
     if(e.post>0){e.postT=(e.postT||0)+dt;if(e.postT>2.2)e.post=Math.max(0,e.post-postMax(e)*.18*dt)}
     e.pf=e.post>0?Math.min(1,e.post/postMax(e)):0;
   }
@@ -134,7 +136,7 @@ function golpeCarregado(nv){
     if(typeof rachaPerto==='function')rachaPerto(p,alc+10);
     p.recup=.2+.1*nv;
   }else{
-    magias.push({dono:p,k:'carga',x:p.x+Math.cos(p.dir)*18,y:p.y+Math.sin(p.dir)*18,vx:Math.cos(p.dir)*720,vy:Math.sin(p.dir)*720,ox:p.x,oy:p.y,r:7+3*nv,resta:(a.alc||340)*1.25,dano:a.dano*mult});
+    cargaLonge(nv,a,mult);
     p.recup=.12+.06*nv;
   }
   golpeForte=false;
@@ -145,15 +147,17 @@ function golpeCarregado(nv){
 function combateHeroi(dt){
   if(p.recup>0)p.recup=Math.max(0,p.recup-dt);
   if(p.semGuarda>0)p.semGuarda=Math.max(0,p.semGuarda-dt);
+  acaoArma(dt);
   if(p.folego==null)p.folego=100;
   p.folT=(p.folT||0)+dt;
   if(p.folT>.6&&p.folego<100)p.folego=Math.min(100,p.folego+(p.defende?15:45)*dt);
 }
-const fatorVelCombate=()=>COMBATE.velMarcha*(p.defende?COMBATE.velDefesa:1)*(p.recup>0?.35:1);
+const fatorVelCombate=()=>COMBATE.velMarcha*(p.defende?COMBATE.velDefesa:1)*(p.recup>0?.35:1)*(p.mira?.55:1);
 
 // ---------- entrada local (mouse e teclado) ----------
 let mouseDir=false,cargaIni=0,carregando=false,nivelCarga=0,cargaVisual=0;
-const querDefender=()=>estado==='jogo'&&(mouseDir||apertado('defesa'));
+const querDefender=()=>estado==='jogo'&&(apertado('defesa')||mouseDir&&!(p&&acaoDe(p)));
+const querAcao=()=>estado==='jogo'&&mouseDir&&!!(p&&acaoDe(p));
 // chamado por atacarSegurando(); devolve true quando o segurar vira carga (sem repetir ataques)
 function cargaSegurando(agora,segura){
   if(opc('segurarAtaque')==='repetir'||estado!=='jogo'){cargaIni=0;carregando=false;nivelCarga=0;return false}
@@ -169,8 +173,10 @@ function cargaSegurando(agora,segura){
 }
 function entradaCombate(){
   const quer=querDefender();
-  if(coop.papel==='convidado'){if(!!meu.df!==quer){meu.df=quer;mandarComandos()}meu.cn=nivelCarga}
-  else if(p)mudarDefesa(p,quer);
+  const qa=querAcao();
+  if(coop.papel==='convidado'){if(!!meu.df!==quer||!!meu.aa!==qa){meu.df=quer;meu.aa=qa;mandarComandos()}meu.cn=nivelCarga}
+  else if(p){mudarDefesa(p,quer);p.acao=qa}
+  zoomMira+=((p&&(p.mira||coop.papel==='convidado'&&qa&&acaoDe(p)==='mirar')?.72:1)-zoomMira)*.25;
   if(!carregando)cargaVisual=0;else cargaVisual=Math.min(1,((performance.now()-cargaIni)/1000-COMBATE.inicioCarga)/(COMBATE.carga2-COMBATE.inicioCarga));
 }
 addEventListener('mousedown',e=>{if(e.button===2&&estado==='jogo'&&opc('botaoDireito')!=='arte'){mouseDir=true;e.preventDefault()}});
@@ -344,3 +350,102 @@ function corAviso(e,t){
   if(e.abertura>0||e.ab)return 0x1c2f66;
   return null;
 }
+
+// ================= etapa 4: armas à distância e magia =================
+// família da arma de longe; cada uma tem sequência, carregado e clique direito próprios
+function familia(h=p){
+  if(!h||corpoACorpo(h))return null;
+  const c=h.classe;
+  if(c==='mago')return 'fogo';
+  if(c==='arqueiro')return h.besta?'besta':'arco';
+  if(c==='necromante'||c==='bruxo')return 'sombra';
+  if(c==='druida')return 'vivo';
+  if(c==='invocador')return 'cetro';
+  return null;
+}
+const ACAO_DIREITO={fogo:'canalizar',arco:'mirar',besta:'mirar',sombra:'ceifar',cetro:'chamar',vivo:null};
+const NOME_ACAO={canalizar:'Chama contínua',mirar:'Mirar',ceifar:'Ceifar',chamar:'Chamar servos'};
+const acaoDe=(h=p)=>opc('botaoDireito')==='arte'?null:ACAO_DIREITO[familia(h)]||null;
+const recargaBase=()=>p.novo?ataqueDe().rec:(BASICOS[p.classe]?.recarga||.4);
+function lancar_(k,a,extra={}){ // projétil reto a partir do herói, na direção da mira
+  const v=extra.vel||a.vel||520,dir=p.dir+(extra.desvio||0);
+  const m={dono:p,k,x:p.x+Math.cos(dir)*18,y:p.y+Math.sin(dir)*18,vx:Math.cos(dir)*v,vy:Math.sin(dir)*v,ox:p.x,oy:p.y,r:6,resta:(a.alc||340),...extra};
+  delete m.vel;delete m.desvio;magias.push(m);return m;
+}
+// golpe básico das armas de longe; devolve true quando tratou o disparo
+function tiroSequencia(){
+  const f=familia();if(!f)return false;
+  if(p.cdCorte>0||p.recup>0||p.defende)return true;
+  const corte=ACOES_CLASSE[p.classe]?.corte||ACOES_CLASSE[p.novo]?.corte;if(!corte)return false;
+  const ultimo=magias.length;
+  if(f==='besta'){ // virote pesado: um disparo forte e lento
+    corte();if(p.cdCorte>0){p.cdCorte=Math.max(p.cdCorte,.9*(1-(p.ritmo||0)));for(const m of magias.slice(ultimo))if(m.dono===p){m.dano*=2.8*(p.mira?1.25:1);m.r=7;m.virote=true}}
+    return true;
+  }
+  if(f==='arco'){ // flechas rápidas; mirando, acertam mais forte
+    corte();if(p.mira)for(const m of magias.slice(ultimo))if(m.dono===p)m.dano*=1.25;
+    return true;
+  }
+  if(tempo-(p.seqT??-9)>1.1)p.seqI=0;
+  const i=(p.seqI||0)%3,a=ataqueBase();
+  if(i<2){corte();if(p.cdCorte>0){p.seqI=i+1;p.seqT=tempo}return true}
+  // terceiro disparo: cada família tem o seu
+  p.seqI=0;p.seqT=tempo;p.corte=.16;p.ultima='corte';
+  if(f==='fogo'){corte();const base=magias[magias.length-1];if(base&&base.dono===p)for(const d of [-.22,.22]){const m={...base,vx:Math.cos(p.dir+d)*Math.hypot(base.vx,base.vy),vy:Math.sin(p.dir+d)*Math.hypot(base.vx,base.vy)};magias.push(m)}return true}
+  p.cdCorte=recargaBase()*1.2*(1-(p.ritmo||0));
+  if(f==='sombra'){lancar_('salto',a,{dano:a.dano*1.3,r:8,efeito:'salta'});bip(260,.08,'sine',.05)}
+  else if(f==='vivo'){lancar_('raiz',a,{dano:a.dano*1.2,r:8,efeito:'prende'});bip(330,.07,'triangle',.05)}
+  else if(f==='cetro'){lancar_('marca',a,{dano:a.dano*1.1,r:8,efeito:'marca'});bip(700,.07,'triangle',.05)}
+  return true;
+}
+// golpe carregado das armas de longe
+function cargaLonge(nv,a,mult){
+  const f=familia(),alc=(a.alc||340);
+  if(f==='fogo'){magias.push({dono:p,k:'bola',x:p.x,y:p.y,vx:Math.cos(p.dir)*460,vy:Math.sin(p.dir)*460,r:12+3*nv,resta:alc*1.3,dano:a.dano*mult*1.1});if(p.calor!=null&&typeof aquecer==='function')aquecer(10*nv)}
+  else if(f==='arco')lancar_('perfurante',a,{vel:900,r:6+2*nv,resta:alc*1.5,dano:a.dano*mult*(p.mira?1.25:1),perfura:new Set()});
+  else if(f==='besta')lancar_('explosiva',a,{vel:800,r:9,resta:alc*1.3,dano:a.dano*mult*1.6});
+  else if(f==='sombra')lancar_('carga',a,{vel:640,r:8+3*nv,resta:alc*1.2,dano:a.dano*mult,efeito:'drena'});
+  else if(f==='vivo')lancar_('raiz',a,{vel:560,r:9+2*nv,resta:alc*1.1,dano:a.dano*mult,efeito:'espinheiro'});
+  else if(f==='cetro')lancar_('marca',a,{vel:640,r:8+2*nv,resta:alc*1.2,dano:a.dano*mult,efeito:'ordem'});
+  else lancar_('carga',a,{vel:720,r:7+3*nv,resta:alc*1.25,dano:a.dano*mult});
+}
+// efeito especial quando o projétil acerta (chamado por classes.js, antes do dano)
+function efeitoTiro(m,alvo,d){
+  const ef=m.efeito||(m.virote?'virote':null);if(!ef)return;
+  if(ef==='salta'){
+    const outro=vivos().filter(e=>e!==alvo&&!e.voando&&Math.hypot(e.x-alvo.x,e.y-alvo.y)<170).sort((a,b)=>Math.hypot(a.x-alvo.x,a.y-alvo.y)-Math.hypot(b.x-alvo.x,b.y-alvo.y))[0];
+    if(outro){for(let i=0;i<8;i++){const u=i/7;parts.push({x:alvo.x+(outro.x-alvo.x)*u,y:alvo.y+(outro.y-alvo.y)*u,vx:0,vy:0,v:.25,cor:'#b98cff'})}ferir(outro,d*.6,'corte')}
+  }else if(ef==='prende'){alvo.preso=Math.max(alvo.preso||0,.7);texto(alvo.x,alvo.y-alvo.r-16,'PRESO','#8ed16a')}
+  else if(ef==='marca'){alvo.marcado=Math.max(alvo.marcado||0,5);texto(alvo.x,alvo.y-alvo.r-16,'MARCADO','#5fd0c0')}
+  else if(ef==='drena'){const c=Math.round(d*.2);p.hp=Math.min(p.max,p.hp+c);if(p.classe==='necromante')p.almas=Math.min(100,(p.almas||0)+8);texto(p.x,p.y-26,'+'+c,'#5fd0c0')}
+  else if(ef==='espinheiro'){acertar(alvo.x,alvo.y,85,d*.5,{cor:'#8ed16a'});for(const e of vivos())if(Math.hypot(e.x-alvo.x,e.y-alvo.y)<85+e.r)e.preso=Math.max(e.preso||0,1.2)}
+  else if(ef==='ordem'){for(const e of vivos())if(Math.hypot(e.x-alvo.x,e.y-alvo.y)<90+e.r)e.marcado=Math.max(e.marcado||0,8);texto(alvo.x,alvo.y-alvo.r-16,'ATAQUEM!','#5fd0c0')}
+  else if(ef==='virote'&&!alvo.obj)ganharPostura(alvo,d*.8,'corte');
+}
+// clique direito das armas de longe (segurar ou apertar)
+function acaoArma(dt){
+  if(p.cdCeifa>0)p.cdCeifa-=dt;if(p.cdChamar>0)p.cdChamar-=dt;if(p.protegido>0)p.protegido-=dt;
+  const ac=acaoDe(),ativo=!!(p.acao&&ac&&!(p.recup>0)&&p.hp>0&&!(p.esq>0));
+  p.mira=ativo&&ac==='mirar';
+  if(!ativo){p.acaoAntes=false;return}
+  const borda=!p.acaoAntes;p.acaoAntes=true;const a=ataqueBase();
+  if(ac==='canalizar'){
+    if(p.superq>0)return;
+    p.tCanal=(p.tCanal||0)-dt;if(p.tCanal>0)return;p.tCanal=.12;
+    for(const e of [...inimigos]){const d=dist(p,e);if(d>140+e.r)continue;let g_=Math.atan2(e.y-p.y,e.x-p.x)-p.dir;g_=Math.atan2(Math.sin(g_),Math.cos(g_));if(Math.abs(g_)<.5)ferir(e,a.dano*.32,'arte')}
+    for(let i=0;i<5;i++){const g2=p.dir+rnd(-.45,.45),v=rnd(260,420);parts.push({x:p.x+Math.cos(g2)*20,y:p.y+Math.sin(g2)*20,vx:Math.cos(g2)*v,vy:Math.sin(g2)*v,v:.32,cor:i%2?'#ffb04d':'#ff6a3d'})}
+    if(p.classe==='mago'&&typeof aquecer==='function')aquecer(3.5);
+    p.corte=.1;
+  }else if(ac==='ceifar'&&borda&&!(p.cdCeifa>0)){
+    p.cdCeifa=.7;p.corte=.16;p.ultima='corte';let n_=0;
+    for(const e of [...inimigos]){const d=dist(p,e);if(d>76+e.r)continue;let g_=Math.atan2(e.y-p.y,e.x-p.x)-p.dir;g_=Math.atan2(Math.sin(g_),Math.cos(g_));if(Math.abs(g_)<1.2||d<e.r+p.r+6){ferir(e,a.dano*.9,'corte');n_++}}
+    if(n_){if(p.classe==='necromante')p.almas=Math.min(100,(p.almas||0)+5*n_);else{const c=Math.round(p.max*.03*n_);p.hp=Math.min(p.max,p.hp+c);texto(p.x,p.y-26,'+'+c,'#c77dff')}}
+    for(let i=0;i<12;i++){const g2=p.dir-1.2+i/11*2.4;parts.push({x:p.x+Math.cos(g2)*60,y:p.y+Math.sin(g2)*60,vx:-Math.sin(g2)*80,vy:Math.cos(g2)*80,v:.2,cor:'#b98cff'})}
+    bip(200,.08,'sawtooth',.05);
+  }else if(ac==='chamar'&&borda&&!(p.cdChamar>0)){
+    p.cdChamar=6;p.protegido=3;
+    (p.servos||[]).forEach((q,i,l)=>{const g2=i/Math.max(1,l.length)*TAU;q.x=p.x+Math.cos(g2)*40;q.y=p.y+Math.sin(g2)*40;faiscas(q.x,q.y,'#5fd0c0',6)});
+    texto(p.x,p.y-34,'AO MEU LADO!','#5fd0c0');bip(620,.15,'triangle',.06);
+  }
+}
+let zoomMira=1;

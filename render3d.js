@@ -423,7 +423,7 @@ const R3D=(()=>{
   function posicionarMenu(){cam.fov=30;cam.updateProjectionMatrix();cam.position.set(0,140,420);cam.lookAt(0,40,60);cam.updateMatrixWorld()}
   const olharV=()=>clamp((cam3p.pitch-.35)*1.5,-.55,.95); // ângulo para baixo (negativo = para cima)
   function cameraPrimeira(dt,treme){
-    const fov=opc('fov');if(cam.fov!==fov){cam.fov=fov;cam.near=2;cam.updateProjectionMatrix()}
+    const fov=opc('fov')*(typeof zoomMira==='number'?zoomMira:1);if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.near=2;cam.updateProjectionMatrix()}
     const a=cam3p.yaw,v=olharV(),hx=p.x-W/2,hz=p.y-H/2;
     // balanço leve ao andar (desligado para quem pede menos movimento)
     const anda=ultimoCam?Math.hypot(p.x-ultimoCam.x,p.y-ultimoCam.y):0;ultimoCam={x:p.x,y:p.y};
@@ -461,7 +461,8 @@ const R3D=(()=>{
       u.outro.rotation.set(duas?(bate?-1.6:-.9+resp):-.35,duas?-(bate-.5)*2:0,-.1);
     }else{u.braco.rotation.set(-.22-bate*.9+resp+bob*.04*anda,-.1,.18);u.outro.rotation.set(-.45,0,-.1)} // cajado de pé, ergue no ataque
     {const defe=p.defende||querDefender(),carg=carregando?cargaVisual:0; // defesa: arma atravessada à frente; carga: arma puxada para trás
-      if(defe){if(arco)u.braco.rotation.set(-.75,.5,.6);else{u.braco.rotation.set(-1.5,.9,1.15);u.outro.rotation.set(duas?-1.35:-.85,duas?-.7:-.25,-.4)}}
+      if(p.mira&&arco){u.outro.rotation.set(-1.45,-.25,.15);u.braco.rotation.set(-1.3,.3,.2)} // mirando: arco erguido no centro
+      else if(defe){if(arco)u.braco.rotation.set(-.75,.5,.6);else{u.braco.rotation.set(-1.5,.9,1.15);u.outro.rotation.set(duas?-1.35:-.85,duas?-.7:-.25,-.4)}}
       else if(carg>0&&!bate){const tr=nivelCarga>=2?Math.sin(t*55)*.035:0;u.braco.rotation.set(-1.05+carg*.75+tr,-.55*carg,-.45*carg)}
       else if(bate&&p.sf&&!arco){const f=p.sf,k=bate; // cada passo da sequência tem um movimento próprio
         if(f==='reverso'){u.braco.rotation.set(-1.75,-(k-.5)*2.6,.3);if(duas)u.outro.rotation.set(-1.6,(k-.5)*2,-.1)}
@@ -736,7 +737,7 @@ const R3D=(()=>{
       }else if(m.k==='novo'){const o=pegar('nv'+m.cor,cubo(m.cor,1,m.cor));no(o,m.x,m.y,24);o.scale.setScalar(m.r*1.6);o.rotation.set(t*9,t*6,0)
       }else if(m.k==='sombra'){const o=pegar('sombra',cubo('#140e28',26,'#8ed16a'));no(o,m.x,m.y,26);o.rotation.y=t*6}
       else if(m.k==='explosiva'){const o=pegar('explosiva',cubo('#ffb04d',14,'#ff4a2a'));no(o,m.x,m.y,24);o.rotation.set(t*9,t*6,0)}
-      else{const [cor,halo]=m.k==='raio'?['#3ddc84','#5b3f8f']:m.k==='fagulha'?['#ffd166','#ff6b4a']:['#ffb04d','#ff4a2a'];const o=pegar('mg'+m.k,cubo(cor,1,halo));no(o,m.x,m.y,24);o.scale.setScalar(m.r*1.6);o.rotation.set(t*9,t*6,0)}
+      else{const [cor,halo]=m.k==='raio'?['#3ddc84','#5b3f8f']:m.k==='fagulha'?['#ffd166','#ff6b4a']:m.k==='salto'?['#d8c0ff','#8a4dff']:m.k==='raiz'?['#c8f0a0','#4f8a2f']:m.k==='marca'?['#c8fff4','#2f9c92']:m.efeito==='drena'?['#e0c8ff','#5b2f8f']:['#ffb04d','#ff4a2a'];const o=pegar('mg'+m.k,cubo(cor,1,halo));no(o,m.x,m.y,24);o.scale.setScalar(m.r*1.6);o.rotation.set(t*9,t*6,0)}
     }
     for(const q of explosoes){
       const f=1-q.v/q.max;

@@ -164,7 +164,7 @@ function atualizarServos(dt){
   const s=NECRO.esqueleto,alvos=vivos().filter(e=>!e.voando);
   for(const q of p.servos){
     if(q.temp){q.temp-=dt;if(q.temp<=0){q.hp=0;faiscas(q.x,q.y,'#e8e2d0',10);continue}}
-    const e=alvos.filter(e=>e.hp>0).sort((a,b)=>dist(q,a)-a.r-(dist(q,b)-b.r))[0];
+    const e=alvos.find(e=>e.marcado>0&&e.hp>0&&dist(q,e)<500)||alvos.filter(e=>e.hp>0).sort((a,b)=>dist(q,a)-a.r-(dist(q,b)-b.r))[0];
     const dest=e||{x:p.x,y:p.y,r:34},d=dist(q,dest),longe=q.tipo==='arqueiro'&&e&&d<260;
     if(d>dest.r+q.r+2&&!longe){const v=s.vel*(q.evoluiu?1.15:1);q.x+=(dest.x-q.x)/d*v*dt;q.y+=(dest.y-q.y)/d*v*dt}
     q.t-=dt;
@@ -236,6 +236,7 @@ function atualizarClasse(dt){
         }
         if(m.k==='raio'&&alvo.boss)p.almas=Math.min(100,p.almas+NECRO.almaBoss);
         if(m.k==='raio'&&n('praga'))for(const o of vivos())if(!o.boss&&!o.obj&&dist(o,alvo)<40+20*n('praga'))o.veneno=3;
+        if(m.efeito||m.virote)efeitoTiro(m,alvo,d);
         ferir(alvo,d,'corte');
       }else if(fim)m.fora=true;
     }
@@ -351,7 +352,7 @@ const INTERROMPE=['explosao','lanca','meteoros','apocalipse','perfurante','preci
 const dicaInterromper=()=>{if(!temClasse())return ': interrompa com a Arte!';const id=(p.slots||[]).find(i=>INTERROMPE.includes(i));return id?`: interrompa com ${HAB[id].curto}!`:''};
 const dicaParede=()=>temClasse()?'parede rachada: use uma habilidade':'parede rachada: use a Arte';
 const melhoriaTexto=(i,m)=>temClasse()&&i===3?['Foco longo','O ataque básico alcança mais longe']:temClasse()&&i===4?['Mente afiada','Habilidades recarregam 20% mais rápido']:[m[0],m[1]];
-const controlesDe=k=>{const c=CLASSES[k];return k==='espadachim'?'Corte: J ou clique (segure para carregar). Arte: 1 ou K. Defesa: botão direito ou Q.':`${c.basico}: J, espaço ou clique. Habilidades: 1 (ou K), 2 e 3. Defesa: botão direito ou Q. Suprema: R.`};
+const controlesDe=k=>{const c=CLASSES[k];return k==='espadachim'?'Corte: J ou clique (segure para carregar). Arte: 1 ou K. Defesa: botão direito ou Q.':`${c.basico}: J, espaço ou clique. Habilidades: 1 (ou K), 2 e 3. Botão direito: ação da arma. Defesa: Q. Suprema: R.`};
 function ajustarControles(){
   const c=temClasse()?CLASSES[p.classe]:null,n=a=>document.querySelector(`#botoes [data-a="${a}"]`);
   n('corte').textContent=c?c.basico.split(' ')[0]:'Corte';n('arte').textContent=c?(HAB[p.slots?.[0]]?.curto||'—'):'Arte';

@@ -63,9 +63,9 @@ function telaConfig(voltar){
     ${faixa('sens','Sensibilidade do mouse',.1,5,.05,opc('sensMouse'),v=>(+v).toFixed(2))}
     ${chave('invY','Inverter o eixo vertical',opc('inverterY'))}
     ${faixa('fov','Campo de visão',60,100,1,opc('fov'),v=>v+'°')}
-    ${escolha('bDir','Botão direito do mouse',[['defesa','Defender e aparar'],['arte','Arte da classe (antigo)']],opc('botaoDireito'))}
+    ${escolha('bDir','Botão direito do mouse',[['defesa','Defender (perto) / ação da arma (longe)'],['arte','Arte da classe (antigo)']],opc('botaoDireito'))}
     ${escolha('segura','Segurar o ataque',[['carregar','Carrega um golpe forte'],['repetir','Ataca sem parar (antigo)']],opc('segurarAtaque'))}
-    <p class="nota">Clique na tela para prender o cursor; Esc solta e abre o menu. Defender reduz o dano; erguer a defesa logo antes do golpe apara, e o inimigo cambaleia.</p>`;
+    <p class="nota">Clique na tela para prender o cursor; Esc solta e abre o menu. Defender reduz o dano; erguer a defesa logo antes do golpe apara, e o inimigo cambaleia. Nas classes de longe o botão direito usa a ação da arma (mirar, chama contínua, ceifar, chamar servos) e a defesa fica na tecla de defesa.</p>`;
   else if(abaConfig==='teclas')corpo=`
     <p class="nota">Clique numa tecla e aperte a nova. Esc cancela, Apagar limpa. Esc sempre abre o menu.</p>
     <div class="teclas-cfg">${ACOES_CFG.map(([grupo,l])=>`<h3>${grupo}</h3>${l.map(([a,n])=>`<div class="opc"><span>${n}</span><div class="segm">${[0,1].map(i=>`<button class="tecla" data-tecla="${a}" data-i="${i}">${nomeTecla(((arsenal.teclas||{})[a]||TECLAS_PADRAO[a])[i])}</button>`).join('')}</div></div>`).join('')}`).join('')}</div>

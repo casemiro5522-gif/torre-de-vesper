@@ -102,7 +102,7 @@ const HUD=(()=>{
     habilidade('hab',null,'cdHab',p.habCd||20,p.hab?'Item':'');
     habilidade('pocao',null,'cdPocao',1,'Poção');por('i_pocao','health-potion',(e,x)=>e.innerHTML=ic(x));texto('t_pocao',String(p.pocoes));
     por('c_esquiva',Math.round(clamp((p.cdEsq||0)/.9,0,1)*20)*5,(e,x)=>e.style.height=x+'%');
-    texto('leg',opc('botaoDireito')!=='arte'?'Defender':c?(HAB[p.slots?.[0]]?.curto||'Habilidade'):'Arte');
+    texto('leg',typeof acaoDe==='function'&&acaoDe(p)?NOME_ACAO[acaoDe(p)]:opc('botaoDireito')!=='arte'?'Defender':c?(HAB[p.slots?.[0]]?.curto||'Habilidade'):'Arte');
 
     const chefe=inimigos.find(e=>e.boss),o=corrida.exp?EXP.objetivo():null;
     mostra('bussola',!chefe);mostra('chefe',chefe);raiz.classList.toggle('com-chefe',!!chefe);

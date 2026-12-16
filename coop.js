@@ -109,7 +109,7 @@ function lerConvidados(){ // anfitrião: comandos de cada convidado
     if(!par){texto(h.x,h.y-30,'saiu da partida','#a89fc4');coop.herois.splice(coop.herois.indexOf(h),1);continue}
     if(!d)continue;
     h.entrada={mx:num(d.mx,-1,1),my:num(d.my,-1,1)};
-    mudarDefesa(h,!!d.df);h.cargaNv=clamp(d.cn|0,1,2);
+    mudarDefesa(h,!!d.df);h.acao=!!d.aa;h.cargaNv=clamp(d.cn|0,1,2);
     h.mira=Array.isArray(d.m)?{x:num(d.m[0],0,MW),y:num(d.m[1],0,MH)}:null;
     if(corrida.exp&&typeof d.x==='number'&&typeof d.y==='number'&&!(h.esq>0)&&h.hp>0&&Math.hypot(d.x-h.x,d.y-h.y)<260){h.x=num(d.x,0,MW);h.y=num(d.y,0,MH);if(!h.mira&&typeof d.dr==='number')h.dir=d.dr}
     if(Array.isArray(d.cp)){h.compra=h.compra||[d.cp[0]|0,d.cp[1]|0];const np=Math.max(0,(d.cp[0]|0)-h.compra[0]),na=Math.max(0,(d.cp[1]|0)-h.compra[1]);if(np+na<=5){h.pocoes+=np;h.dano+=na*4}h.compra=[d.cp[0]|0,d.cp[1]|0]}
@@ -269,7 +269,7 @@ function telaDoConvidado(f){
 function mandarComandos(){
   if(coop.papel!=='convidado')return;
   const [mx,my]=direcaoDe({}); // já vem girado pela câmera
-  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,df:meu.df?1:0,cn:meu.cn|0,ch:meu.ch,cp:meu.cp,ar:meu.ar||[],br:meu.br||null,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
+  enviar({h:null,f:null,j:coop.sala,d:coop.heroi,c:{mx:+mx.toFixed(2),my:+my.toFixed(2),m:mira?[R(mira.x),R(mira.y)]:null,a:meu.a,df:meu.df?1:0,aa:meu.aa?1:0,cn:meu.cn|0,ch:meu.ch,cp:meu.cp,ar:meu.ar||[],br:meu.br||null,...(local?{x:R(local.x),y:R(local.y),dr:+(p?.dir||0).toFixed(2)}:{})}});
 }
 function acaoConvidado(n){const i=ACOES.indexOf(n);if(i<0)return;meu.a[i]++;mandarComandos()}
 

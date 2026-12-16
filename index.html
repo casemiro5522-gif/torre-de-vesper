@@ -282,7 +282,7 @@ function machucar(d,causa='golpe',deBoss){
 const acoes={
   corte(){
     if(p.defende||p.recup>0)return;
-    if(temClasse())return ACOES_CLASSE[p.classe].corte();
+    if(temClasse()){if(tiroSequencia())return;return ACOES_CLASSE[p.classe].corte()}
     if(golpeSequencia())return;
     if(p.cdCorte>0)return;p.cdCorte=.32*(1-(p.ritmo||0));p.corte=.16;p.ultima='corte';bip(420,.05);const forte=p.combo&&(p.n3=(p.n3||0)+1)%3===0?1.6:1;
     for(const e of inimigos){
@@ -458,6 +458,7 @@ function atualizar(dt){
     }
     if(e.frio>0){e.x=x0+(e.x-x0)*.45;e.y=y0+(e.y-y0)*.45}
     if(e.abertura>0){e.abertura-=dt;e.x=x0+(e.x-x0)*.3;e.y=y0+(e.y-y0)*.3}
+    if(e.preso>0){e.x=x0;e.y=y0}
     e.x=clamp(e.x,e.r+15,MW-e.r-15);e.y=clamp(e.y,e.r+40,MH-e.r-15);
     // golpe com preparo: o monstro para, cresce e fica vermelho (~0,4 s) e só então bate; dá para recuar ou esquivar
     if(e.hp>0&&!(e.voando>0)){
