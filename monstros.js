@@ -18,21 +18,21 @@ function atualizarMonstro(e,dt,a,d){
   const andarPara=(dir,v=e.vel)=>{e.x+=Math.cos(dir)*v*dt;e.y+=Math.sin(dir)*v*dt};
   switch(e.tipo){
     case 'saltador':
-      if(e.pulo>0){e.pulo-=dt;if(e.pulo<=0){e.x=e.alvo.x;e.y=e.alvo.y}}
-      else if(e.t<=0){e.alvo={x:p.x,y:p.y};e.pulo=.8;zona(null,{x:p.x,y:p.y,r:42,av:.8,dano:e.dano,nome:'salto de palha'});e.t=rnd(2.2,3)}
+      if(e.pulo>0){e.pulo-=dt;if(e.pulo<=0){e.x=e.alvo.x;e.y=e.alvo.y;if(e.furioso&&!e.encadeou){e.encadeou=true;e.t=.35}else e.encadeou=false}}
+      else if(e.t<=0){e.alvo={x:p.x,y:p.y};e.pulo=.8;zona(null,{x:p.x,y:p.y,r:42,av:.8,dano:e.dano,nome:'salto de palha'});e.t=2.6}
       else andarPara(a,e.vel*.6);break;
     case 'sanguessuga':andarPara(a);if(d<p.r+e.r+2)e.hp=Math.min(e.max,e.hp+10*dt);break;
-    case 'badalo':andarPara(a);if(e.t<=0&&d<170){zona(null,{x:e.x,y:e.y,r:90,av:.8,dano:e.dano,nome:'anel de choque',cor:'#c99a55'});e.t=rnd(2.4,3.2)}break;
-    case 'cristal':andarPara(a+Math.sin(tempo+e.y)*1.2);if(e.t<=0){atirar(e,a,200,e.dano);e.t=rnd(2.2,3)}break;
-    case 'roseira':if(e.t<=0){const o=rnd(0,1);for(let i=0;i<8;i++)atirar(e,o+i/8*TAU,150,e.dano);e.t=rnd(2.6,3.4)}break;
-    case 'fole':if(d>130)andarPara(a);if(e.t<=0&&d<230){zona(null,{k:'cone',x:e.x,y:e.y,a,ab:.5,r:190,av:.8,dur:.4,dano:e.dano,lento:true,nome:'sopro de geada',cor:'#8fd3ff'});e.t=rnd(2.6,3.4)}break;
+    case 'badalo':andarPara(a);if(e.t<=0&&d<170){zona(null,{x:e.x,y:e.y,r:90,av:.8,dano:e.dano,nome:'anel de choque',cor:'#c99a55'});e.t=2.8}break;
+    case 'cristal':andarPara(a+Math.sin(tempo+e.y)*1.2);if(e.t<=0){for(const g_ of e.furioso?[-.25,0,.25]:[0])atirar(e,a+g_,200,e.dano);e.t=2.6}break;
+    case 'roseira':if(e.t<=0){const o=rnd(0,1);const n_=e.furioso?16:8;for(let i=0;i<n_;i++)atirar(e,o+i/n_*TAU,150,e.dano);e.t=3.0}break;
+    case 'fole':if(d>130)andarPara(a);if(e.t<=0&&d<230){zona(null,{k:'cone',x:e.x,y:e.y,a,ab:.5,r:190,av:.8,dur:.4,dano:e.dano,lento:true,nome:'sopro de geada',cor:'#8fd3ff'});e.t=3.0}break;
     case 'livro':andarPara(a+Math.sin(tempo*5+e.max+e.x*.02)*1.1);break;
     case 'ventania':andarPara(a+1.3,e.vel);if(d<200){const fora=corrida.exp?Math.atan2(p.y-e.y,p.x-e.x):Math.atan2(p.y-H/2,p.x-W/2);p.x=clamp(p.x+Math.cos(fora)*55*dt,30,MW-30);p.y=clamp(p.y+Math.sin(fora)*55*dt,55,MH-30)}break;
     case 'fenda':andarPara(a);if(e.t<=0){
         if(e.invoca&&inimigos.filter(q=>q.invocado).length<3){const q=criar('brasa',e.x+30,e.y);q.invocado=true;q.xp=0;inimigos.push(q)}
         else{e.x=clamp(p.x+rnd(-150,150),40,MW-40);e.y=clamp(p.y+rnd(-150,150),60,MH-40);e.nasce=.6}
-        e.invoca=!e.invoca;e.t=rnd(2.5,3.5)}break;
-    case 'arauto':if(d<220)andarPara(a+Math.PI);else andarPara(a,e.vel*.5);if(e.t<=0){atirar(e,a,190,e.dano);e.t=rnd(2.4,3)}break;
+        e.invoca=!e.invoca;e.t=3.0}break;
+    case 'arauto':if(d<220)andarPara(a+Math.PI);else andarPara(a,e.vel*.5);if(e.t<=0){atirar(e,a,190,e.dano);e.t=2.7}break;
   }
 }
 const protegido=e=>e.tipo!=='arauto'&&!e.boss&&!e.obj&&inimigos.some(q=>q.tipo==='arauto'&&q.hp>0&&q!==e&&dist(q,e)<160);

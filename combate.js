@@ -16,6 +16,7 @@ const COMBATE={
   cambaleia:1.5,danoCambaleando:1.5,
   velMarcha:.8,         // passo do herói (pedido: andar mais devagar); a esquiva não muda
   // etapa 3: golpes pesados
+  filaMax:2,avisoTiro:.3,vidaFuria:.4,
   preparoPesado:.65,multPesado:2.2,abertura:1,danoAberto:1.25,bloqueioPesado:.5,semGuarda:.6
 };
 let danoZona=false,atacante=null,golpeForte=false,golpePesado=false;
@@ -322,7 +323,9 @@ function atualizarRunas(dt){
 // ================= etapa 3: golpes pesados, abertura e investida =================
 // a cada quantos golpes o monstro solta um pesado (0 = nunca); elite solta mais
 const PESADO_A_CADA={couraca:3,badalo:2,gosma:3,escudeiro:2,fole:3,toupeira:3,roseira:3,saltador:4,sanguessuga:4,arauto:0,brasa:0,vespa:0,cristal:0,livro:0,ventania:0,fenda:0,bombardeiro:0};
-function prepararGolpe(e){
+function prepararGolpe(e,h){
+  // fila de ataque: no máximo dois monstros preparando golpe contra o mesmo herói
+  if(h){let n_=0;for(const o of inimigos)if(o!==e&&o.golpe>0&&!o.obj&&o.hp>0&&dist(o,h)<o.r+h.r+40)n_++;if(n_>=COMBATE.filaMax){e.recarga=.25;return}}
   e.golpes=(e.golpes||0)+1;
   let n_=PESADO_A_CADA[e.tipo]??0;if(e.elite&&n_)n_=Math.max(2,n_-1);
   e.pesado=n_>0&&e.golpes%n_===0;
@@ -347,6 +350,7 @@ function corAviso(e,t){
     return e.pesado?(Math.floor(t*7)%2?0xd8620e:0x9a3c06):(Math.floor(t*14)%2?0xc01020:0x801018);
   }
   if(e.carga>0)return Math.floor(t*20)%2?0xd8620e:0x9a3c06;
+  if(e.tiroT>0||e.ta)return Math.floor(t*24)%2?0xffe08a:0xb89038; // brilho amarelo: vai atirar
   if(e.abertura>0||e.ab)return 0x1c2f66;
   return null;
 }
@@ -449,3 +453,39 @@ function acaoArma(dt){
   }
 }
 let zoomMira=1;
+
+// ================= etapa 5: inimigos comuns =================
+const DE_LONGE=new Set(['vespa','cristal','roseira','arauto','bombardeiro','fenda']);
+// projéteis de monstro saem 0,3 s depois de um brilho amarelo; cambalear cancela o disparo
+function avisarTiro(e,fn){
+  if(!e||e.hp<=0)return;(e.disparos=e.disparos||[]).push(fn);
+  if(!(e.tiroT>0))e.tiroT=COMBATE.avisoTiro;
+}
+function aoMorrerInimigo(e){
+  if(e.tipo==='brasa'&&!e.obj)zona(null,{x:e.x,y:e.y,r:44,av:.6,dano:e.dano,nome:'brasa estourando',cor:'#ff6a3d'});
+}
+// por quadro: disparos avisados, fúria com pouca vida e cerco ao redor do herói
+function atualizarInimigos(dt){
+  for(const e of inimigos){
+    if(e.obj||e.boss||e.hp<=0)continue;
+    if(e.tiroT>0){e.tiroT-=dt;if(e.tiroT<=0){const l=e.disparos||[];e.disparos=[];if(!(e.camb>0)&&e.hp>0)for(const f of l)f()}}
+    if(!e.furioso&&e.max>0&&e.hp<e.max*COMBATE.vidaFuria&&!(e.nasce>0)){e.furioso=true;e.vel*=1.2;texto(e.x,e.y-e.r-22,'ENFURECIDO','#ff6a5a')}
+    if(e.furioso&&e.t>0)e.t-=dt*.35; // ataques especiais um pouco mais frequentes
+  }
+  // cerco: com 3 ou mais monstros de perto em volta, cada um procura um lado diferente do herói
+  for(const h of vivosH()){
+    const perto=inimigos.filter(e=>!e.obj&&!e.boss&&e.hp>0&&!DE_LONGE.has(e.tipo)&&!(e.nasce>0)&&!(e.camb>0)&&!(e.preso>0)&&!(e.golpe>0)&&!(e.carga>0)&&dist(e,h)<220);
+    if(perto.length<3)continue;
+    const ang=e=>Math.atan2(e.y-h.y,e.x-h.x),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+    let sx=0,sy=0;for(const e of perto){sx+=Math.cos(ang(e));sy+=Math.sin(ang(e))}
+    const meio_=Math.atan2(sy,sx),rel=e=>wrap(ang(e)-meio_),n_=perto.length,vao=TAU/n_*.9;
+    perto.sort((a,b)=>rel(a)-rel(b));
+    perto.forEach((e,k)=>{
+      const dif=(k-(n_-1)/2)*vao-rel(e);if(Math.abs(dif)<.05)return;
+      const d=dist(e,h),v=Math.min(1,Math.abs(dif))*70*dt*Math.sign(dif),a=ang(e)+Math.PI/2;
+      const nx=e.x+Math.cos(a)*v,ny=e.y+Math.sin(a)*v;
+      if(!corrida.exp||EXP.livre(nx,ny,e.r)){e.x=nx;e.y=ny}
+    });
+  }
+  principal();
+}

@@ -259,7 +259,7 @@ let impacto=0; // pausa curta no acerto: dá peso ao golpe
 function morrer(e){
   if(e.morto)return;e.morto=true;e.hp=0;
   faiscas(e.x,e.y,'#5fd0c0',e.boss?60:14);bip(e.boss?90:180,.2,'sawtooth');
-  const autor=p;aoMorrerArvore(e);dividir(e);darXp(e);usar(autor);
+  const autor=p;aoMorrerArvore(e);dividir(e);aoMorrerInimigo(e);darXp(e);usar(autor);
   if(Math.random()<.045&&p.pocoes<5){p.pocoes++;texto(e.x,e.y,'+1 poção','#5fd0c0')}
   if(e.boss){for(const q of inimigos)q.hp=0;tiros=[];zonas=[];tremor=.6;corrida.venceuBoss=e}
 }
@@ -390,7 +390,7 @@ function soltar(e){if(e.pointerId!==idJoy)return;idJoy=null;joy.x=joy.y=0;pino.s
 stick.addEventListener('pointerdown',e=>{idJoy=e.pointerId;stick.setPointerCapture(idJoy);mover(e)});
 stick.addEventListener('pointermove',mover);stick.addEventListener('pointerup',soltar);stick.addEventListener('pointercancel',soltar);
 
-function atirar(e,a,v,d){tiros.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v,r:6,dano:d,nome:'tiro de vespa'})}
+function atirar(e,a,v,d){avisarTiro(e,()=>tiros.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v,r:6,dano:d,nome:'tiro de vespa'}))} // brilho de 0,3 s antes de sair
 let tRastro=0;
 const heroisVisiveis=()=>coop.papel&&coop.herois.length?coop.herois:[p];
 // câmera em 3ª pessoa: o mouse gira (yaw) e inclina (pitch, 0 a 1)
@@ -447,13 +447,13 @@ function atualizar(dt){
     else if(e.tipo==='vespa'){
       const s=d>260?1:d<170?-1:0;
       e.x+=(Math.cos(a)*s+Math.cos(a+1.57)*.5)*v*dt;e.y+=(Math.sin(a)*s+Math.sin(a+1.57)*.5)*v*dt;
-      if(e.t<=0){atirar(e,a,230,e.dano);e.t=rnd(1.6,2.6)}
+      if(e.t<=0){atirar(e,a,230,e.dano);e.t=2.1}
     }else if(atualizarExtra(e,dt,a,d)){}
     else if(MONSTROS[e.tipo])atualizarMonstro(e,dt,a,d);
     else{ // couraça: investida com aviso
-      if(e.carga>0){e.carga-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(!e.bateu)investidaAcerta(e);if(e.carga<=0&&!(e.camb>0))e.abertura=.8}
+      if(e.carga>0){e.carga-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(!e.bateu)investidaAcerta(e);if(e.carga<=0&&!(e.camb>0)){if(e.furioso&&!e.segunda&&!e.bateu){e.segunda=true;e.t=.56}else{e.segunda=false;e.abertura=.8}}}
       else if(e.t<=.55&&e.t>0){ if(!e.mirando){e.mirando=true;e.ang=a} }
-      else if(e.t<=0){e.mirando=false;e.bateu=false;e.vx=Math.cos(e.ang)*460;e.vy=Math.sin(e.ang)*460;e.carga=.55;e.t=rnd(2,3.2)}
+      else if(e.t<=0){e.mirando=false;e.bateu=false;e.vx=Math.cos(e.ang)*460;e.vy=Math.sin(e.ang)*460;e.carga=.55;e.t=2.6}
       else{e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
     }
     if(e.frio>0){e.x=x0+(e.x-x0)*.45;e.y=y0+(e.y-y0)*.45}
@@ -468,13 +468,13 @@ function atualizar(dt){
           for(const h of vivosH()){usar(h);atacante=e;golpePesado=pes;if(dist(p,e)<alcance(p)+10)machucar(e.dano*(e.maldito>0?.7:1)*(pes?COMBATE.multPesado:1.25),pes?'golpe pesado':'golpe de criatura');golpePesado=false;atacante=null}
           if(pes&&!(e.camb>0)){e.abertura=COMBATE.abertura;texto(e.x,e.y-e.r-20,'ABERTO','#8fb8ff')}e.pesado=false}
       }else{e.recarga=(e.recarga||0)-dt;
-        if(e.recarga<=0&&!(e.dorme>0)&&!(e.abertura>0))for(const h of vivosH())if(dist(h,e)<alcance(h)){prepararGolpe(e);break}}
+        if(e.recarga<=0&&!(e.dorme>0)&&!(e.abertura>0))for(const h of vivosH())if(dist(h,e)<alcance(h)){prepararGolpe(e,h);break}}
       if(e.estocada>0)e.estocada-=dt;
     }
   }
   principal();
   if(!rodando())return;
-  atualizarPosturas(dt);atualizarRunas(dt);atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);atualizarPerigos(dt);
+  atualizarPosturas(dt);atualizarInimigos(dt);atualizarRunas(dt);atualizarClasse(dt);atualizarObjetos(dt);atualizarZonas(dt);atualizarPerigos(dt);
   for(const a of inimigos)for(const b of inimigos){if(a===b||a.boss||a.obj||b.obj)continue;const d=dist(a,b),min=a.r+b.r;if(d>0&&d<min){a.x+=(a.x-b.x)/d*(min-d)*.5;a.y+=(a.y-b.y)/d*(min-d)*.5}}
   inimigos=inimigos.filter(e=>e.hp>0);
   for(const t of tiros){

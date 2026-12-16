@@ -69,7 +69,7 @@ function atualizarExtra(e,dt,a,d){
     case 'gosma':andarPara(a,e.vel*(1+Math.max(0,Math.sin(tempo*5+e.max))*.9));return true;
     case 'bombardeiro':
       if(d<210)andarPara(a+Math.PI);else if(d>320)andarPara(a);
-      if(e.t<=0){const al={x:p.x,y:p.y};zona(null,{x:al.x,y:al.y,r:55,av:1.1,dano:e.dano,nome:'bomba',cor:'#f08a4b'});e.t=rnd(2.6,3.4)}
+      if(e.t<=0){const al={x:p.x,y:p.y};zona(null,{x:al.x,y:al.y,r:55,av:1.1,dano:e.dano,nome:'bomba',cor:'#f08a4b'});e.t=3.0}
       return true;
     case 'escudeiro':{
       // vira devagar: dá para contornar o escudo
