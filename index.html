@@ -459,6 +459,7 @@ function atualizar(dt){
     if(e.frio>0){e.x=x0+(e.x-x0)*.45;e.y=y0+(e.y-y0)*.45}
     if(e.abertura>0){e.abertura-=dt;e.x=x0+(e.x-x0)*.3;e.y=y0+(e.y-y0)*.3}
     if(e.preso>0){e.x=x0;e.y=y0}
+    if(e.medo>0){const nx=x0-Math.cos(a)*e.vel*1.1*dt,ny=y0-Math.sin(a)*e.vel*1.1*dt;if(!corrida.exp||EXP.livre(nx,ny,e.r)){e.x=nx;e.y=ny}else{e.x=x0;e.y=y0}}
     e.x=clamp(e.x,e.r+15,MW-e.r-15);e.y=clamp(e.y,e.r+40,MH-e.r-15);
     // golpe com preparo: o monstro para, cresce e fica vermelho (~0,4 s) e só então bate; dá para recuar ou esquivar
     if(e.hp>0&&!(e.voando>0)){

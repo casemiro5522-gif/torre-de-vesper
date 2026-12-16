@@ -109,7 +109,7 @@ const multPostura=e=>(e.camb>0?COMBATE.danoCambaleando:e.abertura>0?COMBATE.dano
 function atualizarPosturas(dt){
   for(const e of inimigos){
     if(e.obj)continue;
-    if(e.preso>0)e.preso-=dt;if(e.marcado>0)e.marcado-=dt;
+    if(e.preso>0)e.preso-=dt;if(e.marcado>0)e.marcado-=dt;if(e.cego>0)e.cego-=dt;if(e.medo>0)e.medo-=dt;
     if(e.post>0){e.postT=(e.postT||0)+dt;if(e.postT>2.2)e.post=Math.max(0,e.post-postMax(e)*.18*dt)}
     e.pf=e.post>0?Math.min(1,e.post/postMax(e)):0;
   }
@@ -148,7 +148,7 @@ function golpeCarregado(nv){
 function combateHeroi(dt){
   if(p.recup>0)p.recup=Math.max(0,p.recup-dt);
   if(p.semGuarda>0)p.semGuarda=Math.max(0,p.semGuarda-dt);
-  acaoArma(dt);
+  acaoArma(dt);efeitosUnicas(dt);
   if(p.folego==null)p.folego=100;
   p.folT=(p.folT||0)+dt;
   if(p.folT>.6&&p.folego<100)p.folego=Math.min(100,p.folego+(p.defende?15:45)*dt);
@@ -296,7 +296,8 @@ function golpeSequencia(){
   const cor=p.el==='fogo'?'#ff8a3d':p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f4ecdc';
   if(passo.post)golpeForte=passo.post>=1.5;
   const acertou=areaDoGolpe(passo,alc,e=>{
-    ferir(e,base.dano*mult,'corte');
+    const crit_=p.critCerto>0?2:1;if(crit_>1){p.critCerto=0;texto(e.x,e.y-e.r-18,'CRÍTICO','#ffd166')}
+    ferir(e,base.dano*mult*crit_,'corte');aoGolpeBasico(e,base.dano*mult*crit_);
     if(passo.duplo&&e.hp>0)ferir(e,base.dano*mult*.3,'corte');
     if(passo.post&&e.hp>0&&!e.obj)ganharPostura(e,base.dano*mult*(passo.post-1),'corte');
     empurrar(e,passo.emp);
@@ -324,6 +325,7 @@ function atualizarRunas(dt){
 // a cada quantos golpes o monstro solta um pesado (0 = nunca); elite solta mais
 const PESADO_A_CADA={couraca:3,badalo:2,gosma:3,escudeiro:2,fole:3,toupeira:3,roseira:3,saltador:4,sanguessuga:4,arauto:0,brasa:0,vespa:0,cristal:0,livro:0,ventania:0,fenda:0,bombardeiro:0};
 function prepararGolpe(e,h){
+  if(e.cego>0||e.medo>0||h&&h.oculto>0){e.recarga=.25;return}
   // fila de ataque: no máximo dois monstros preparando golpe contra o mesmo herói
   if(h){let n_=0;for(const o of inimigos)if(o!==e&&o.golpe>0&&!o.obj&&o.hp>0&&dist(o,h)<o.r+h.r+40)n_++;if(n_>=COMBATE.filaMax){e.recarga=.25;return}}
   e.golpes=(e.golpes||0)+1;
@@ -458,7 +460,7 @@ let zoomMira=1;
 const DE_LONGE=new Set(['vespa','cristal','roseira','arauto','bombardeiro','fenda']);
 // projéteis de monstro saem 0,3 s depois de um brilho amarelo; cambalear cancela o disparo
 function avisarTiro(e,fn){
-  if(!e||e.hp<=0)return;(e.disparos=e.disparos||[]).push(fn);
+  if(!e||e.hp<=0||e.cego>0||e.medo>0||vivosH().every(h=>h.oculto>0))return;(e.disparos=e.disparos||[]).push(fn);
   if(!(e.tiroT>0))e.tiroT=COMBATE.avisoTiro;
 }
 function aoMorrerInimigo(e){
@@ -488,4 +490,105 @@ function atualizarInimigos(dt){
     });
   }
   principal();
+}
+
+// ================= etapa 6: habilidades que eram repetidas =================
+// Mesmos nomes, lugar na árvore, recarga e custo; o que muda é o que fazem.
+// Cada função recebe (q, dano, cor); devolver false deixa o motor antigo agir também (usado nos poderes temporários).
+function noCone(raio,ang,cb){for(const e of [...inimigos]){const d=dist(p,e);if(d>raio+e.r)continue;let g_=Math.atan2(e.y-p.y,e.x-p.x)-p.dir;g_=Math.atan2(Math.sin(g_),Math.cos(g_));if(Math.abs(g_)<ang||d<e.r+p.r+6)cb(e,d)}}
+function anelVisual(x,y,r,cor){explosoes.push({x,y,r,v:.3,max:.3,cor})}
+function moverAte(al,passo_){ // anda em linha até o ponto, parando na parede; passo_ é chamado a cada pedaço
+  const g_=Math.atan2(al.y-p.y,al.x-p.x);let resta=Math.hypot(al.x-p.x,al.y-p.y);
+  while(resta>0){const s=Math.min(8,resta),x=p.x+Math.cos(g_)*s,y=p.y+Math.sin(g_)*s;if(corrida.exp&&!EXP.livre(x,y,p.r))break;p.x=x;p.y=y;resta-=s;if(passo_)passo_(g_)}
+  return g_;
+}
+const UNICAS={
+  // ---- ondas ----
+  'Clarão Sagrado'(q,dano,cor){mirar();const r=raioNovo(q.r)*1.35;noCone(r,.9,e=>{ferir(e,dano,'arte');if(!e.boss&&!e.obj){e.cego=Math.max(e.cego||0,1.4);e.golpe=0}});
+    for(let i=0;i<20;i++){const g2=p.dir+rnd(-.85,.85),v=rnd(250,420);parts.push({x:p.x,y:p.y,vx:Math.cos(g2)*v,vy:Math.sin(g2)*v,v:.35,cor:'#fff2b0'})}texto(p.x,p.y-34,'CEGOS','#ffd166')},
+  'Redemoinho'(q,dano,cor){p.giro=1.6;p.giroT=0;p.giroD=dano*.45;p.giroR=raioNovo(q.r);p.giroC=cor;texto(p.x,p.y-34,'RODOPIO','#e5586e')},
+  'Brado'(q,dano,cor){const r=raioNovo(q.r)*1.3;anelVisual(p.x,p.y,r,cor);tremor=Math.max(tremor,.2);
+    for(const e of [...inimigos])if(!e.obj&&dist(p,e)<r+e.r){ferir(e,dano*.4,'arte');if(!e.boss&&!e.elite){e.medo=2.5;e.golpe=0}}texto(p.x,p.y-34,'FUJAM!','#e5586e')},
+  'Explosão de Chi'(q,dano,cor){const f=.5+1.5*clamp((p.rec||0)/100,0,1),r=raioNovo(q.r);p.rec=0;anelVisual(p.x,p.y,r,cor);if(q.limpa)tiros=tiros.filter(t=>t.meu||dist(p,t)>r);
+    for(const e of [...inimigos])if(dist(p,e)<r+e.r)ferir(e,dano*f,'arte');texto(p.x,p.y-34,`CHI ×${f.toFixed(1)}`,cor)},
+  'Chute Giratório'(q,dano,cor){const r=raioNovo(q.r);anelVisual(p.x,p.y,r,cor);golpeForte=true;
+    for(const e of [...inimigos])if(dist(p,e)<r+e.r){ferir(e,dano,'arte');if(e.hp>0&&!e.obj){ganharPostura(e,dano*1.2,'arte');empurrar(e,70);if(q.lento)lentear(e,durNova(q.lento))}}golpeForte=false},
+  'Repulsão'(q,dano,cor){const r=raioNovo(q.r)*1.2;anelVisual(p.x,p.y,r,cor);let n_=0;
+    for(const t of tiros)if(!t.meu&&dist(p,t)<r){const alvo=vivos().sort((a,b)=>dist(t,a)-dist(t,b))[0];if(alvo){Object.assign(t,{meu:true,dono:p,alvo,v:480,dano:Math.max(t.dano,dano*.6),volta:undefined,cor:'#8fb8ff'});n_++}else t.fora=true}
+    for(const e of [...inimigos])if(!e.obj&&dist(p,e)<r+e.r){ferir(e,dano*.3,'arte');empurrar(e,60)}texto(p.x,p.y-34,n_?`DEVOLVIDOS ${n_}`:'REPULSÃO','#8fb8ff')},
+  'Pulso de Pedra'(q,dano,cor){const g=(p.servos||[]).find(s=>s.tipo==='golem'),c=g||p,r=raioNovo(q.r);anelVisual(c.x,c.y,r,'#aab2c2');tremor=Math.max(tremor,.18);
+    if(g)faiscas(g.x,g.y,'#aab2c2',18);for(const e of [...inimigos])if(Math.hypot(e.x-c.x,e.y-c.y)<r+e.r){if(q.para&&e.boss&&e.canal)atordoar(e);ferir(e,dano,'arte');if(!e.obj)e.preso=Math.max(e.preso||0,1)}},
+  'Bomba de Fumaça'(q,dano,cor){const r=raioNovo(q.r);anelVisual(p.x,p.y,r,'#8a8598');if(q.limpa)tiros=tiros.filter(t=>t.meu||dist(p,t)>r);
+    for(const e of [...inimigos])if(dist(p,e)<r+e.r){ferir(e,dano,'arte');if(q.lento)lentear(e,durNova(q.lento));e.golpe=0}
+    p.oculto=3;for(let i=0;i<30;i++)parts.push({x:p.x+rnd(-r,r)*.6,y:p.y+rnd(-r,r)*.6,vx:rnd(-30,30),vy:rnd(-30,30),v:1.2,cor:'#8a8598'});texto(p.x,p.y-34,'SUMIU NA FUMAÇA','#c9c0e8')},
+  // ---- poderes temporários: o motor antigo aplica os números; aqui entra o efeito próprio ----
+  'Cem Punhos'(q){p.efCem=durNova(q.dur);return false},
+  'Frenesi'(q){p.efFrenesi=durNova(q.dur);p.frenesiN=0;return false},
+  'Sede de Sangue'(q){p.efSede=durNova(q.dur);return false},
+  'Fúria Celeste'(q){p.efCeleste=durNova(q.dur);return false},
+  'Acelerar'(q){p.efAcelerar=durNova(q.dur);return false},
+  'Pacto de Poder'(q){const c=Math.round(p.hp*.15);if(p.hp-c>1){p.hp-=c;texto(p.x,p.y-26,'-'+c,'#c77dff')}return false},
+  // ---- saltos ----
+  'Investida com Escudo'(q,dano,cor){const al=mirado(q.alc);p.inv=Math.max(p.inv,.5);const levados=new Set();
+    moverAte(al,g_=>{for(const e of inimigos)if(!e.obj&&!e.boss&&dist(p,e)<p.r+e.r+14){levados.add(e);const nx=p.x+Math.cos(g_)*(p.r+e.r+10),ny=p.y+Math.sin(g_)*(p.r+e.r+10);if(!corrida.exp||EXP.livre(nx,ny,e.r)){e.x=nx;e.y=ny}}});
+    golpeForte=true;for(const e of levados){ferir(e,dano,'arte');if(e.hp>0)ganharPostura(e,dano,'arte')}golpeForte=false;faiscas(p.x,p.y,cor,16);tremor=Math.max(tremor,.2)},
+  'Salto Esmagador'(q,dano,cor){const al=mirado(q.alc);p.inv=Math.max(p.inv,.45);moverAte(al);const r=raioNovo(q.r);anelVisual(p.x,p.y,r,cor);golpeForte=true;
+    for(const e of [...inimigos])if(dist(p,e)<r+e.r){ferir(e,dano,'arte');if(e.hp>0&&!e.obj)ganharPostura(e,dano*.8,'arte')}golpeForte=false;tremor=Math.max(tremor,.25)},
+  'Dragão Ascendente'(q,dano,cor){const r=raioNovo(q.r);mirar();
+    noCone(r,1.1,e=>{if(q.para&&e.boss&&e.canal)atordoar(e);ferir(e,dano,'arte');if(e.hp>0&&!e.boss&&!e.obj){e.camb=Math.max(e.camb||0,1);e.golpe=0}});
+    for(let i=0;i<18;i++)parts.push({x:p.x+Math.cos(p.dir)*30+rnd(-10,10),y:p.y+Math.sin(p.dir)*30+rnd(-10,10),vx:rnd(-20,20),vy:rnd(-20,20),v:.5,cor});texto(p.x,p.y-34,'DRAGÃO!','#f2a65a')},
+  'Passo do Vento'(q,dano,cor){const al=mirado(q.alc);p.inv=Math.max(p.inv,.4);const cortados=new Set();
+    moverAte(al,()=>{for(const e of inimigos)if(!e.obj&&dist(p,e)<p.r+e.r+10&&!cortados.has(e)){cortados.add(e);ferir(e,dano,'arte')}parts.push({x:p.x,y:p.y,vx:0,vy:0,v:.3,cor:'#d8f0e8'})})},
+  'Salto Arcano'(q,dano,cor){const ox=p.x,oy=p.y,al=mirado(q.alc);p.inv=Math.max(p.inv,.3);moverAte(al);faiscas(ox,oy,cor,12);faiscas(p.x,p.y,cor,12);
+    runas.push({x:ox,y:oy,t:.6,r:raioNovo(q.r)*1.2,dano:dano*1.2,dono:p});texto(ox,oy-20,'RUNA','#8fb8ff')},
+  'Investida Bruta'(q,dano,cor){const al=mirado(q.alc);p.inv=Math.max(p.inv,.45);const batidos=new Set();
+    moverAte(al,()=>{for(const e of inimigos)if(!e.obj&&dist(p,e)<p.r+e.r+12&&!batidos.has(e)){batidos.add(e);ferir(e,dano,'arte');empurrar(e,90)}});tremor=Math.max(tremor,.2)},
+  'Passo das Sombras'(q,dano,cor){const e=vivos().filter(e=>!e.obj&&dist(p,e)<q.alc+60).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+    faiscas(p.x,p.y,'#6b5a8a',14);
+    if(e){const g_=Math.atan2(p.y-e.y,p.x-e.x)+Math.PI,nx=e.x+Math.cos(g_)*(e.r+p.r+8),ny=e.y+Math.sin(g_)*(e.r+p.r+8);if(!corrida.exp||EXP.livre(nx,ny,p.r)){p.x=nx;p.y=ny}p.dir=Math.atan2(e.y-p.y,e.x-p.x);ferir(e,dano,'arte')}
+    else moverAte(mirado(q.alc));
+    p.critCerto=2.5;p.inv=Math.max(p.inv,.3);faiscas(p.x,p.y,'#6b5a8a',14);texto(p.x,p.y-34,'PRÓXIMO GOLPE CRÍTICO','#b9a4ff')}
+};
+const DESC_UNICAS={
+  'Clarão Sagrado':'Cone de luz à frente: causa dano e cega os monstros por 1,4 s (não atacam).',
+  'Redemoinho':'Rodopia por 1,6 s acertando tudo ao redor várias vezes, andando livremente.',
+  'Brado':'Grito que causa pouco dano e faz os monstros comuns fugirem por 2,5 s.',
+  'Explosão de Chi':'Gasta todo o Chi: quanto mais Chi, mais forte a explosão (até 2×).',
+  'Chute Giratório':'Chute em volta que empurra longe e enche bastante a postura.',
+  'Repulsão':'Devolve os projéteis inimigos próximos contra eles e empurra quem está perto.',
+  'Pulso de Pedra':'O guardião de pedra esmaga o chão onde está (ou você, sem guardião) e prende quem estiver em volta por 1 s.',
+  'Bomba de Fumaça':'Fumaça que deixa lento e some com você por 3 s: os monstros não conseguem te atacar.',
+  'Cem Punhos':'Por um tempo, cada golpe básico acerta duas vezes.',
+  'Frenesi':'Por um tempo, cada golpe básico deixa o próximo mais rápido (até +40%).',
+  'Sede de Sangue':'Por um tempo, os golpes básicos curam 15% do dano causado.',
+  'Fúria Celeste':'Por um tempo, cada golpe básico chama um raio de luz sobre o alvo.',
+  'Acelerar':'Por um tempo, as habilidades recarregam no dobro da velocidade.',
+  'Pacto de Poder':'Custa 15% da vida atual em troca de muito dano por um tempo.',
+  'Investida com Escudo':'Avança empurrando os monstros à frente; no fim, todos levam dano e perdem postura.',
+  'Salto Esmagador':'Salta até o ponto e esmaga o chão: dano em área e muita postura.',
+  'Dragão Ascendente':'Gancho à frente: os monstros atingidos cambaleiam por 1 s.',
+  'Passo do Vento':'Corrida rápida que corta tudo pelo caminho.',
+  'Salto Arcano':'Teleporta até o ponto e deixa uma runa onde estava, que explode logo depois.',
+  'Investida Bruta':'Investida do urso que atropela e empurra longe quem estiver no caminho.',
+  'Passo das Sombras':'Aparece atrás do monstro mais próximo e o fere; o próximo golpe é crítico garantido.'
+};
+// troca a descrição na árvore (o motor gera o texto antigo a partir dos números)
+for(const no of Object.values(typeof NOS!=='undefined'?NOS:{}))if(DESC_UNICAS[no.nome]&&NOVAS[no.cls]){
+  no.desc=DESC_UNICAS[no.nome];
+  for(const l of Object.values(ARVORES[no.cls]))for(const it of l)if(it[0]===no.id)it[4]=no.desc;
+}
+// efeitos por quadro dessas habilidades (p é o herói)
+function efeitosUnicas(dt){
+  for(const k of ['efCem','efFrenesi','efSede','efCeleste','efAcelerar','oculto','critCerto'])if(p[k]>0)p[k]-=dt;
+  if(!(p.efFrenesi>0)&&p.frenesiN){p.ritmo=(p.ritmo||0)-p.frenesiN*.04;p.frenesiN=0}
+  if(p.efAcelerar>0)for(const k of ['cdArte','cdEsp','cdS3','cdSup'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
+  if(p.giro>0){p.giro-=dt;p.giroT-=dt;if(p.giroT<=0){p.giroT=.25;anelVisual(p.x,p.y,p.giroR,p.giroC);for(const e of [...inimigos])if(dist(p,e)<p.giroR+e.r)ferir(e,p.giroD,'arte')}}
+}
+// cada acerto do golpe básico de perto passa por aqui
+function aoGolpeBasico(e,d){
+  if(e.obj)return;
+  if(p.efCem>0&&e.hp>0)ferir(e,d*.5,'corte');
+  if(p.efFrenesi>0&&(p.frenesiN||0)<10){p.frenesiN=(p.frenesiN||0)+1;p.ritmo=(p.ritmo||0)+.04}
+  if(p.efSede>0){const c=Math.max(1,Math.round(d*.15));p.hp=Math.min(p.max,p.hp+c)}
+  if(p.efCeleste>0){explosoes.push({x:e.x,y:e.y,r:40,v:.25,max:.25,cor:'#ffe9a8'});for(const o of [...inimigos])if(Math.hypot(o.x-e.x,o.y-e.y)<40+o.r)ferir(o,d*.5,'arte')}
 }
