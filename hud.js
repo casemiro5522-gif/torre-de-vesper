@@ -94,7 +94,7 @@ const HUD=(()=>{
     if(c){const [f,cor]=RECURSO[p.classe]();largura('rec',f);texto('recT',`${Math.round(f*100)} / 100`);por('rec',guardado.get('rec'),()=>{});if(el.rec.dataset.cor!==cor){el.rec.dataset.cor=cor;el.rec.style.background=cor}}
     else{const f=1-(p.cdArte||0)/(p.arteCd||5);largura('rec',f);texto('recT',p.cdArte>0?`Arte em ${p.cdArte.toFixed(1)}s`:'Arte pronta')}
     largura('xp',p.xp/(p.nivel*40));
-    {const n=arvoreNaPartida(p)?Math.max(0,pontosPartida(p)):0;texto('pontos',n?'+'+n:'');el.pontos.classList.toggle('tem',n>0)}
+    {const n=arvoreNaPartida(p)||corrida.expedicao&&p&&!p.classe?Math.max(0,pontosPartida(p)):0;texto('pontos',n?'+'+n:'');el.pontos.classList.toggle('tem',n>0)}
     texto('estado',[p.escudo>0?`Escudo ${Math.ceil(p.escudo)}`:'',arsenal.titulo||'',corrida.asc?'Ascensão '+['','I','II','III','IV','V'][corrida.asc]:''].filter(Boolean).join(' · '));
 
     if(c){['arte','hab2','hab3','supr'].forEach((a,i)=>habilidade(a,i<3?p.slots?.[i]:p.sup,CD_SLOT[i]))}

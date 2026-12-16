@@ -214,7 +214,7 @@ function mirado(alc){
 
 // ---------- habilidades ----------
 function lancar(x){
-  const {k,q}=x,cor=q.cor||NOVAS[p.novo].cor,dano=forcaNova()*(q.d||0)*(1+M('hab'));
+  const k=x.k,q=grauUso>=3?grau3(x.k,x.q):x.q,cor=q.cor||NOVAS[p.novo].cor,dano=forcaNova()*(q.d||0)*(1+M('hab'));
   bip(k==='cura'||k==='escudo'?520:220,.25,'sawtooth',.05);
   if(q.inv)p.inv=Math.max(p.inv,q.inv);
   if(typeof UNICAS!=='undefined'&&UNICAS[x.nome]&&UNICAS[x.nome](q,dano,cor)!==false)return; // etapa 6: habilidade com efeito próprio

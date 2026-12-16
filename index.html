@@ -357,7 +357,7 @@ addEventListener('keydown',e=>{
     if(estado==='jogo'){pausaDeMenu();telaInventario(jogar)}else if(estado==='pausa')jogar();
     return;
   }
-  if(tem('arvore')&&!e.repeat&&typeof arvoreNaPartida==='function'&&arvoreNaPartida(p)){
+  if(tem('arvore')&&!e.repeat&&typeof arvoreNaPartida==='function'&&(arvoreNaPartida(p)||corrida.expedicao&&p&&!p.classe)){
     if(estado==='jogo'){telaArvorePartida();return}
     if(estado==='pausa'&&tela.querySelector('.arvore [data-no]')){jogar();return}
   }

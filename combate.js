@@ -9,9 +9,9 @@ const COMBATE={
   bloqueioPerto:.75,    // dano evitado ao bloquear (classes de perto)
   bloqueioLonge:.5,     // dano evitado ao bloquear (classes de longe)
   velDefesa:.5,         // velocidade enquanto defende
-  carga1:.6,carga2:1.2, // segundos segurando o ataque para cada nível
+  carga1:.6,carga2:1.2,carga3:1.8, // segundos segurando o ataque para cada nível
   inicioCarga:.25,      // antes disso, segurar ainda conta como clique
-  multCarga:[1,2,3],
+  multCarga:[1,2,3,4],
   custoEsquiva:22,custoCarga:20,
   cambaleia:1.5,danoCambaleando:1.5,
   velMarcha:.8,         // passo do herói (pedido: andar mais devagar); a esquiva não muda
@@ -81,6 +81,7 @@ function aparar(){
   bip(1250,.08,'triangle',.07);bip(880,.12,'triangle',.05);
   const e=atacante;
   if(e&&e.hp>0&&!e.obj){e.post=postMax(e);quebrar(e)}
+  if(tecnica('contra'))p.contraT=1.5;
   p.cdArte=Math.max(0,(p.cdArte||0)-.5); // aparar devolve um pouco do tempo da arte
 }
 
@@ -117,7 +118,7 @@ function atualizarPosturas(dt){
 
 // ---------- golpe carregado ----------
 function golpeCarregado(nv){
-  nv=clamp(nv|0,1,2);
+  nv=clamp(nv|0,1,tecnica('carga3')?3:2);
   if(p.recup>0||p.defende||p.hp<=0)return;
   if(!pagarFolego(COMBATE.custoCarga))nv=1;
   const a=ataqueBase(),mult=COMBATE.multCarga[nv];
@@ -169,7 +170,7 @@ function cargaSegurando(agora,segura){
   if(!cargaIni)cargaIni=agora;
   const t=(agora-cargaIni)/1000;
   if(t<COMBATE.inicioCarga)return false;
-  carregando=true;nivelCarga=t>=COMBATE.carga2?2:t>=COMBATE.carga1?1:0;
+  carregando=true;nivelCarga=tecnica('carga3')&&t>=COMBATE.carga3?3:t>=COMBATE.carga2?2:t>=COMBATE.carga1?1:0;
   return true;
 }
 function entradaCombate(){
@@ -178,7 +179,8 @@ function entradaCombate(){
   if(coop.papel==='convidado'){if(!!meu.df!==quer||!!meu.aa!==qa){meu.df=quer;meu.aa=qa;mandarComandos()}meu.cn=nivelCarga}
   else if(p){mudarDefesa(p,quer);p.acao=qa}
   zoomMira+=((p&&(p.mira||coop.papel==='convidado'&&qa&&acaoDe(p)==='mirar')?.72:1)-zoomMira)*.25;
-  if(!carregando)cargaVisual=0;else cargaVisual=Math.min(1,((performance.now()-cargaIni)/1000-COMBATE.inicioCarga)/(COMBATE.carga2-COMBATE.inicioCarga));
+  const fimCarga=tecnica('carga3')?COMBATE.carga3:COMBATE.carga2;
+  if(!carregando)cargaVisual=0;else cargaVisual=Math.min(1,((performance.now()-cargaIni)/1000-COMBATE.inicioCarga)/(fimCarga-COMBATE.inicioCarga));
 }
 addEventListener('mousedown',e=>{if(e.button===2&&estado==='jogo'&&opc('botaoDireito')!=='arte'){mouseDir=true;e.preventDefault()}});
 addEventListener('mouseup',e=>{if(e.button===2)mouseDir=false;if(e.button===0)mouseAtaca=false});
@@ -192,9 +194,9 @@ function desenharCombateHud(VW,VH){
   if(carregando&&cargaVisual>0){
     const nv=nivelCarga,ini=-Math.PI/2;
     g.lineWidth=4;g.strokeStyle='rgba(244,236,220,.25)';g.beginPath();g.arc(cx,cy,22,0,TAU);g.stroke();
-    g.strokeStyle=nv>=2?'#ffd166':nv>=1?'#f4ecdc':'rgba(244,236,220,.6)';g.beginPath();g.arc(cx,cy,22,ini,ini+TAU*cargaVisual);g.stroke();
+    g.strokeStyle=nv>=3?'#ff8a3d':nv>=2?'#ffd166':nv>=1?'#f4ecdc':'rgba(244,236,220,.6)';g.beginPath();g.arc(cx,cy,22,ini,ini+TAU*cargaVisual);g.stroke();
     const marca=f=>{const a=ini+TAU*f;g.fillStyle='#1c1835';g.fillRect(cx+Math.cos(a)*22-2,cy+Math.sin(a)*22-2,4,4)};
-    marca((COMBATE.carga1-COMBATE.inicioCarga)/(COMBATE.carga2-COMBATE.inicioCarga));
+    {const fim=tecnica('carga3')?COMBATE.carga3:COMBATE.carga2;marca((COMBATE.carga1-COMBATE.inicioCarga)/(fim-COMBATE.inicioCarga));if(tecnica('carga3'))marca((COMBATE.carga2-COMBATE.inicioCarga)/(fim-COMBATE.inicioCarga))}
   }
   const fo=p.folego??100;
   if(folegoLigado()&&fo<99.5){
@@ -285,7 +287,7 @@ function rastroDoGolpe(passo,alc,cor){
 function golpeSequencia(){
   const s=seqDe();if(!s||p.forma==='urso')return false;
   if(p.cdCorte>0)return true;
-  const base=ataqueBase(),seq=s.passos;
+  const base=ataqueBase(),seq=tecnica('quarto')?[...s.passos,PASSO_EXTRA]:s.passos;
   if(tempo-(p.seqT??-9)>.9)p.seqI=0;
   const i=(p.seqI||0)%seq.length,passo=seq[i],ultimo=i===seq.length-1;
   p.seqI=i+1;p.seqT=tempo;p.sf=passo.forma;p.sn=i;
@@ -296,7 +298,8 @@ function golpeSequencia(){
   const cor=p.el==='fogo'?'#ff8a3d':p.el==='geada'?'#8fd3ff':p.el==='luz'?'#ffd166':'#f4ecdc';
   if(passo.post)golpeForte=passo.post>=1.5;
   const acertou=areaDoGolpe(passo,alc,e=>{
-    const crit_=p.critCerto>0?2:1;if(crit_>1){p.critCerto=0;texto(e.x,e.y-e.r-18,'CRÍTICO','#ffd166')}
+    let crit_=p.critCerto>0?2:1;if(crit_>1){p.critCerto=0;texto(e.x,e.y-e.r-18,'CRÍTICO','#ffd166')}
+    if(p.contraT>0){crit_*=2;p.contraT=0;texto(e.x,e.y-e.r-30,'CONTRA-ATAQUE','#ffd166')}
     ferir(e,base.dano*mult*crit_,'corte');aoGolpeBasico(e,base.dano*mult*crit_);
     if(passo.duplo&&e.hp>0)ferir(e,base.dano*mult*.3,'corte');
     if(passo.post&&e.hp>0&&!e.obj)ganharPostura(e,base.dano*mult*(passo.post-1),'corte');
@@ -305,6 +308,7 @@ function golpeSequencia(){
   golpeForte=false;
   if(passo.runa){const q={x:p.x+Math.cos(p.dir)*Math.min(alc,70),y:p.y+Math.sin(p.dir)*Math.min(alc,70),t:.5,r:58,dano:base.dano*.9,dono:p};runas.push(q);parts.push({x:q.x,y:q.y,vx:0,vy:0,v:.5,cor:'#8fb8ff'})}
   if(passo.recup)p.recup=Math.max(p.recup||0,passo.recup);
+  if(ultimo)movimentoFinal(passo,alc,base.dano*mult);
   rastroDoGolpe(passo,alc,cor);
   if(passo.forma==='anel'||passo.forma==='vertical'){tremor=Math.max(tremor,.1);bip(90,.12,'sawtooth',.05)}
   else bip(ultimo?300:380+i*30,.045,'triangle');
@@ -393,16 +397,23 @@ function tiroSequencia(){
     return true;
   }
   if(tempo-(p.seqT??-9)>1.1)p.seqI=0;
-  const i=(p.seqI||0)%3,a=ataqueBase();
-  if(i<2){corte();if(p.cdCorte>0){p.seqI=i+1;p.seqT=tempo}return true}
+  const nSeq=tecnica('quarto')?2:3,i=(p.seqI||0)%nSeq,a=ataqueBase();
+  if(i<nSeq-1){corte();if(p.cdCorte>0){p.seqI=i+1;p.seqT=tempo}return true}
   // terceiro disparo: cada família tem o seu
   p.seqI=0;p.seqT=tempo;p.corte=.16;p.ultima='corte';
-  if(f==='fogo'){corte();const base=magias[magias.length-1];if(base&&base.dono===p)for(const d of [-.22,.22]){const m={...base,vx:Math.cos(p.dir+d)*Math.hypot(base.vx,base.vy),vy:Math.sin(p.dir+d)*Math.hypot(base.vx,base.vy)};magias.push(m)}return true}
+  const n0esp=magias.length;
+  if(f==='fogo'){corte();const base=magias[magias.length-1];if(base&&base.dono===p)for(const d of [-.22,.22]){const m={...base,vx:Math.cos(p.dir+d)*Math.hypot(base.vx,base.vy),vy:Math.sin(p.dir+d)*Math.hypot(base.vx,base.vy)};magias.push(m)}especialLonge(n0esp);return true}
   p.cdCorte=recargaBase()*1.2*(1-(p.ritmo||0));
   if(f==='sombra'){lancar_('salto',a,{dano:a.dano*1.3,r:8,efeito:'salta'});bip(260,.08,'sine',.05)}
   else if(f==='vivo'){lancar_('raiz',a,{dano:a.dano*1.2,r:8,efeito:'prende'});bip(330,.07,'triangle',.05)}
   else if(f==='cetro'){lancar_('marca',a,{dano:a.dano*1.1,r:8,efeito:'marca'});bip(700,.07,'triangle',.05)}
+  especialLonge(n0esp);
   return true;
+}
+function especialLonge(n0){ // contra-ataque e movimento da arma rara no disparo especial
+  const novos=magias.slice(n0).filter(m=>m.dono===p);
+  if(p.contraT>0){p.contraT=0;for(const m of novos)m.dano*=2;texto(p.x,p.y-40,'CONTRA-ATAQUE','#ffd166')}
+  if((p.movArma==='leque'||p.movArma==='onda')&&novos[0]){const m=novos[0],v=Math.hypot(m.vx,m.vy);for(const s of [-.3,.3]){const g_=Math.atan2(m.vy,m.vx)+s;magias.push({...m,vx:Math.cos(g_)*v,vy:Math.sin(g_)*v})}}
 }
 // golpe carregado das armas de longe
 function cargaLonge(nv,a,mult){
@@ -430,6 +441,7 @@ function efeitoTiro(m,alvo,d){
 }
 // clique direito das armas de longe (segurar ou apertar)
 function acaoArma(dt){
+  if(p.contraT>0)p.contraT-=dt;atualizarEco(dt);
   if(p.cdCeifa>0)p.cdCeifa-=dt;if(p.cdChamar>0)p.cdChamar-=dt;if(p.protegido>0)p.protegido-=dt;
   const ac=acaoDe(),ativo=!!(p.acao&&ac&&!(p.recup>0)&&p.hp>0&&!(p.esq>0));
   p.mira=ativo&&ac==='mirar';
@@ -656,4 +668,88 @@ const PERIGO_FASE={
 for(const [id,fn] of Object.entries(PERIGO_FASE)){
   const f=BOSSES[id]?.fases?.[1];if(!f)continue;const antes=f.entrar;
   f.entrar=b=>{if(antes)antes(b);fn(b);texto(b.x,b.y-b.r-40,'A ARENA MUDOU','#ffd166')};
+}
+
+// ================= etapa 8: evolução e equipamento =================
+// 1) habilidades ativas ganham graus 2 e 3 (mais dano e menos recarga; no grau 3 o comportamento muda)
+// 2) técnicas da arma compradas com pontos da partida (o Guerreiro também usa, pela tecla T)
+// 3) combinação entre ramos: usar habilidades de ramos diferentes em seguida dá +25% de dano
+// 4) armas raras trazem um movimento especial no golpe final
+const GRAU_MAX_ATIVA=3;
+let grauUso=1;
+const TXT_GRAU3={tiro:'dispara 2 projéteis a mais',onda:'fica 25% maior e deixa lento',golpe:'fica mais largo e mais longo',area:'dura 50% mais',salto:'alcança 30% mais longe',buff:'dura 50% mais',cura:'cura 30% mais',escudo:'protege 30% mais',servo:'chama uma criatura a mais',maldicao:'atinge uma área 30% maior',armadilha:'causa 30% mais dano',base:'dispara uma cópia a mais de cada projétil'};
+function grau3(k,q){
+  q={...q};
+  if(k==='tiro'){q.n=(q.n||1)+2;if(!q.abre||q.abre<.3)q.abre=.5}
+  else if(k==='onda'){q.r=q.r*1.25;q.lento=Math.max(q.lento||0,1.5)}
+  else if(k==='golpe'){q.ang=(q.ang||1)*1.3;q.r=q.r*1.15}
+  else if(k==='area'){if(q.dur)q.dur*=1.5;else q.r*=1.25}
+  else if(k==='salto')q.alc*=1.3;
+  else if(k==='buff')q.dur*=1.5;
+  else if(k==='cura'||k==='escudo')q.f*=1.3;
+  else if(k==='servo')q.n=(q.n||1)+1;
+  else if(k==='maldicao')q.r*=1.3;
+  else if(k==='armadilha')q.d*=1.3;
+  return q;
+}
+// graus nas ativas: sobe o máximo de 1 para 3 (saves antigos continuam válidos) e explica na árvore
+for(const no of Object.values(NOS)){
+  if(no.tipo!=='A')continue;
+  no.max=GRAU_MAX_ATIVA;
+  const k=HAB[no.id]?.novo?.k||'base';
+  no.desc+=` Graus 2 e 3: +20% de dano e −10% de recarga por grau; no grau 3 ${TXT_GRAU3[k]||TXT_GRAU3.base}.`;
+  for(const l of Object.values(ARVORES[no.cls]))for(const it of l)if(it[0]===no.id){it[2]=GRAU_MAX_ATIVA;it[4]=no.desc}
+}
+// chamado por usarHab no lugar de h.usar()
+function usarComGrau(id,h){
+  const g=Math.min(GRAU_MAX_ATIVA,p.arv?.[id]||1),no=NOS[id];
+  let mult=1+.2*(g-1);
+  if(no&&p.ramoAnt&&p.ramoAnt!==no.ramo&&tempo-(p.tRamo??-9)<4){mult*=1.25;texto(p.x,p.y-46,'COMBINAÇÃO','#ffd166')}
+  if(no){p.ramoAnt=no.ramo;p.tRamo=tempo}
+  const d0=p.dano,n0=magias.length;p.dano=d0*mult;grauUso=g;
+  try{h.usar()}finally{p.dano=d0;grauUso=1}
+  if(g>=3&&!p.novo)for(const m of magias.slice(n0))if(m.dono===p&&['bola','perfurante','flecha','raio','explosiva'].includes(m.k)&&!m.copia)
+    for(const s of [-.2,.2]){const v=Math.hypot(m.vx,m.vy),a=Math.atan2(m.vy,m.vx)+s;magias.push({...m,copia:true,vx:Math.cos(a)*v,vy:Math.sin(a)*v,perfura:m.perfura?new Set():m.perfura})}
+}
+const fatorRecargaGrau=id=>1-.1*(Math.min(GRAU_MAX_ATIVA,p.arv?.[id]||1)-1);
+
+// ---------- técnicas da arma ----------
+const TECNICAS={
+  quarto:{nome:'Golpe final extra',desc:'Perto: a sequência ganha um giro no fim. Longe: o disparo especial sai a cada 2 tiros.'},
+  carga3:{nome:'Carga máxima',desc:'Segurando 1,8 s, o golpe carregado chega ao nível 3 (4× o dano).'},
+  contra:{nome:'Contra-ataque',desc:'Depois de aparar, o próximo golpe em até 1,5 s causa o dobro.'}
+};
+const tecnica=(k,h=p)=>!!h?.tec?.[k];
+function comprarTecnica(h,k){
+  if(!TECNICAS[k]||tecnica(k,h)||pontosPartida(h)<1)return false;
+  h.tec={...(h.tec||{}),[k]:1};return true;
+}
+const PASSO_EXTRA={nome:'Giro final',m:1.3,rec:1.3,forma:'anel',post:1.3,emp:30};
+function telaTecnicas(){ // Guerreiro: sem árvore de classe, gasta os pontos da partida nas técnicas
+  if(estado==='jogo')pausaDeMenu();
+  const livres=Math.max(0,pontosPartida(p));
+  mostrar(`<h2>Técnicas da partida</h2><p>Guerreiro • nível ${p.nivel} da partida • <b style="color:#5fd0c0">${livres} ponto${livres===1?'':'s'}</b> • cada técnica custa 1 ponto</p>
+  <div class="arvore tecnicasTela"><span data-no hidden></span>${htmlTecnicas()}</div><div class="linha"><button id="v">Voltar ao jogo (T)</button></div>`);
+  ligarTecnicas(telaTecnicas);$('v').onclick=jogar;
+}
+const htmlTecnicas=()=>`<div class="tecnicas"><h4>Técnicas da arma</h4>${Object.entries(TECNICAS).map(([k,t])=>`<button data-tec="${k}" class="${tecnica(k)?'tem':''}" ${tecnica(k)||pontosPartida(p)<1?'disabled':''}><b>${t.nome}</b><small>${t.desc}${tecnica(k)?' • aprendida':' • 1 ponto'}</small></button>`).join('')}</div>`;
+function ligarTecnicas(redesenhar){
+  clicar('[data-tec]',d=>{if(pedirAprender('tec:'+d.tec))bip(780,.2,'triangle',.06);redesenhar();if(convidadoArvore())setTimeout(()=>{if(estado==='pausa'&&tela.querySelector('.arvore [data-no]'))redesenhar()},300)});
+}
+
+// ---------- movimentos especiais das armas raras ----------
+const MOV_TXT={onda:'o golpe final solta uma onda que atravessa os inimigos',eco:'o golpe final se repete meio segundo depois',tremor:'o golpe final faz o chão tremer em volta',leque:'o disparo especial sai com dois projéteis a mais'};
+{const MOV_CLASSE={espadachim:'onda',paladino:'tremor',berserker:'eco',assassino:'eco',monge:'eco',arcano:'onda',mago:'leque',arqueiro:'leque',necromante:'leque',bruxo:'leque',druida:'leque',invocador:'leque'};
+  for(const [cls,m] of Object.entries(MOV_CLASSE)){const it=ITENS['arma_'+cls+'_2'];if(it&&!it.mov){it.mov=m;it.desc+=` • Movimento: ${MOV_TXT[m]}`}}
+  for(const id of ['foice','presa','cabeca']){const it=ITENS[id];if(it&&!it.mov){it.mov='onda';it.desc+=` • Movimento: ${MOV_TXT.onda} (de perto) ou ${MOV_TXT.leque} (de longe)`}}}
+function movimentoFinal(passo,alc,dano){ // golpe final da sequência de perto
+  const m=p.movArma;if(!m)return;
+  if(m==='onda'||m==='leque')lancar_('perfurante',{alc:300},{vel:620,r:12,resta:300,dano:dano*.8,perfura:new Set()});
+  else if(m==='eco'){p.ecoT=.45;p.ecoDado={passo,alc,dano:dano*.5}}
+  else if(m==='tremor'){acertar(p.x,p.y,95,dano*.6,{cor:'#c9b79a'});tremor=Math.max(tremor,.15)}
+}
+function atualizarEco(dt){
+  if(!(p.ecoT>0))return;p.ecoT-=dt;if(p.ecoT>0)return;
+  const e_=p.ecoDado;p.ecoDado=null;if(!e_)return;
+  areaDoGolpe(e_.passo,e_.alc,e=>ferir(e,e_.dano,'corte'));rastroDoGolpe(e_.passo,e_.alc,'#b9a4ff');bip(420,.05,'triangle');
 }

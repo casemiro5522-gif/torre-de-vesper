@@ -164,3 +164,11 @@ body.semLegenda #hud .legenda{display:none}
 .lg{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--bronze);margin-right:3px;vertical-align:-1px}
 .lg.tM{border-radius:2px;transform:rotate(45deg)}.lg.tE{border-radius:30%;border-color:#e0b04a}.lg.tS{border-color:#ffd166;box-shadow:0 0 6px rgba(255,209,102,.6)}
 @media (max-width:900px){.arvoreTela{flex-direction:column;align-items:stretch}.arvoreTela>.detalhe{flex:none;position:static}}
+/* técnicas da arma (árvore da partida e tela do Guerreiro) */
+.tecnicas{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.tecnicas h4{margin:0;font:700 13px Cinzel,Georgia,serif;color:var(--ambar)}
+.tecnicas button{text-align:left;padding:6px 9px}
+.tecnicas button b{display:block;font-size:13px}
+.tecnicas button small{display:block;font-size:11px;color:var(--suave);font-weight:400}
+.tecnicas button.tem{border-color:var(--agua);background:linear-gradient(180deg,#2f4a46,#173330)}
+.tecnicasTela{display:block;max-width:520px;margin:0 auto}

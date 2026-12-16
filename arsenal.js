@@ -78,7 +78,7 @@ function aplicarEquip(h){
     if(e.pet)h.pet={dano:e.pet*f,cd:e.petCd,t:1,cor:e.cor};
     if(e.hab)h.hab={id:e.hab,cd:e.cd/f};
     if(it.id==='corcel')h.montaria=1;
-    if(it.esp==='arma')h.besta=/Besta/.test(it.nome)?1:0;
+    if(it.esp==='arma'){h.besta=/Besta/.test(it.nome)?1:0;h.movArma=it.mov||null}
   }
   if(typeof bonusConjuntos==='function')bonusConjuntos(h);
   h.ritmo=Math.min(.35,h.ritmo);h.crit=Math.min(.5,h.crit);

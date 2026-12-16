@@ -210,8 +210,8 @@ function usarHab(i){
     const r=NOVAS[p.novo].rec,custo=h.custo*(1-M('custo'));
     if(r.vida){const v=Math.round(p.max*custo/100);if(p.hp<=v+1){texto(p.x,p.y-30,'pouca vida','#a89fc4');return}p.hp-=v}
     else{if(p.rec<custo){texto(p.x,p.y-30,'falta '+r.nome,'#a89fc4');return}p.rec-=custo}
-    h.usar();p.ultima=i===0?'arte':'hab2';
-    p[cd]=Math.random()<M('eco')?.2:h.cd*(1-M('cd'))*p.arteCd/5;return;
+    usarComGrau(id,h);p.ultima=i===0?'arte':'hab2';
+    p[cd]=Math.random()<M('eco')?.2:h.cd*(1-M('cd'))*p.arteCd/5*fatorRecargaGrau(id);return;
   }
   const pode=h.pode?h.pode():true;if(pode!==true){texto(p.x,p.y-30,pode,'#a89fc4');return}
   if(p.classe==='arqueiro'&&!gastar('foco',h.custo,'Foco'))return;
@@ -223,11 +223,11 @@ function usarHab(i){
     else{texto(p.x,p.y-30,'falta Almas','#a89fc4');return}
   }
   p.eter=false;if(n('arcanista')){p.alterna=!p.alterna;p.eter=p.alterna;if(p.eter)texto(p.x,p.y-44,'éter','#b9a4ff')}
-  h.usar();
+  usarComGrau(id,h);
   if(p.classe==='arqueiro')trocarElemento();
   if(p.ciclo&&p.classe!=='arqueiro')trocarElemento();
   p.ultima=i===0?'arte':'hab2';p.eter=false;
-  p[cd]=n('recargainst')&&Math.random()<.15?.2:h.cd*(1-.07*n('mente'))*p.arteCd/5;
+  p[cd]=n('recargainst')&&Math.random()<.15?.2:h.cd*(1-.07*n('mente'))*p.arteCd/5*fatorRecargaGrau(id);
   if(p.classe==='mago'){
     aquecer(h.custo);
     if(p.superq>0&&n('superutil'))acertar(p.x,p.y,area(150),p.dano*2.4,{queima:3,interrompe:true});
@@ -357,7 +357,7 @@ for(const k of ['mago','arqueiro','necromante'])fichaArvore(k);
 const NIVEIS_PARTIDA=[1,2,4,6,9,12,15],PONTOS_INICIO=2;
 const arvoreNaPartida=h=>!!(h&&h.classe&&ARVORES[h.classe]&&h.arvRun);
 const nvClasseDe=h=>h.remoto?(h.nvClasse||1):(h.nvc??arsenal.classes[h.classe]?.nivel??1);
-const pontosPartida=h=>PONTOS_INICIO+(h.nivel||1)-1-pontosUsados(h.arv||{});
+const pontosPartida=h=>PONTOS_INICIO+(h.nivel||1)-1-pontosUsados(h.arv||{})-Object.keys(h.tec||{}).length; // técnicas da arma custam 1 ponto
 function bloqueioPartida(h,id){
   const no=NOS[id];if(!no||no.cls!==h.classe)return 'Não é desta classe';
   const arv=h.arv||{},g=arv[id]||0;
@@ -376,6 +376,7 @@ function bloqueioPartida(h,id){
 const modDaArvore=arv=>{const m={};for(const [nid,g] of Object.entries(arv||{}))for(const [k,v] of Object.entries(NOS[nid]?.ef||{}))m[k]=(m[k]||0)+v*g;return m};
 // aprende um nó no herói em jogo, aplicando só o que muda (mesma conta da montagem do herói)
 function aprenderPartida(h,id){
+  if(typeof id==='string'&&id.startsWith('tec:'))return comprarTecnica(h,id.slice(4));
   if(!arvoreNaPartida(h)||bloqueioPartida(h,id))return false;
   const proprio=h===p&&!!fichaPartida&&!h.remoto,montado0=proprio?EXP.construir():null;
   const no=NOS[id],a=h.novo?modDaArvore(h.arv):null,leves0=h.arv?.leves||0;
@@ -408,6 +409,7 @@ function pedirTecla(id,i){if(convidadoArvore()){meu.br=[id,i,(meu.br?.[2]||0)+1]
 
 let noPartida=null;
 function telaArvorePartida(){
+  if(p&&!p.classe&&corrida.expedicao){telaTecnicas();return}
   if(!arvoreNaPartida(p))return;
   if(estado==='jogo')pausaDeMenu();
   const cls=p.classe,c=CLASSES[cls],livres=pontosPartida(p),TIPO={A:'Ativa',P:'Passiva',M:'Melhoria',E:'Especialização',S:'Suprema'};
@@ -427,6 +429,7 @@ function telaArvorePartida(){
   <div class="detalhe"><b>${no.nome}</b> <small>${TIPO[no.tipo]} • nível ${NIVEIS_PARTIDA[no.linha]} da partida${no.max>1?` • ${g_}/${no.max}`:''}${custo?` • ${custo} ponto${custo===1?'':'s'}${no.max>1?' por grau':''}`:' • grátis'}</small><p>${no.desc}</p>
   <div class="linha">${g_<no.max?`<button class="principal" id="comprar" ${motivo?'disabled':''}>${motivo||(g_?'Subir grau':'Aprender')}</button>`:''}
   ${g_&&no.tipo==='A'?[0,1,2].map(i=>`<button data-tecla="${i}" class="${(p.slots||[])[i]===no.id?'principal':''}">Tecla ${i+1}</button>`).join(''):''}</div>
+  ${htmlTecnicas()}
   <p class="legenda-arv"><i class="lg tA"></i>Ativa <i class="lg tP"></i>Passiva <i class="lg tM"></i>Melhoria <i class="lg tE"></i>Especialização <i class="lg tS"></i>Suprema</p></div>
   </div>
   <div class="linha"><button id="v">Voltar ao jogo (T)</button></div>`);
@@ -435,5 +438,6 @@ function telaArvorePartida(){
   clicar('[data-tecla]',d=>{manter(q=>pedirTecla(no.id,+q.tecla))(d);depoisDoAnfitriao()});
   const depoisDoAnfitriao=()=>{if(convidadoArvore())setTimeout(()=>{if(estado==='pausa'&&tela.querySelector('.arvore [data-no]'))manter(()=>{})({})},300)};
   if($('comprar'))$('comprar').onclick=()=>{manter(()=>{if(pedirAprender(no.id))bip(780,.2,'triangle',.06)})({});depoisDoAnfitriao()};
+  ligarTecnicas(telaArvorePartida);
   $('v').onclick=jogar;
 }
