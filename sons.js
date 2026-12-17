@@ -18,10 +18,14 @@ const Sons=(()=>{
   // toca sem repetir o mesmo som rápido demais
   function tocar(id,op={},min=.05){
     if(!ativo())return;const t=performance.now()/1000;if(t-(ultimo[id]||0)<min)return;ultimo[id]=t;
+    if(op.parede){op={...op,volume:(op.volume??1)*.45};delete op.parede}
     Som.tocar(id,{tom:.95+Math.random()*.1,...op}).catch(()=>{});
   }
   const variar=(pre,n,op,min)=>tocar(`${pre}_${1+Math.floor(Math.random()*n)}`,op,min);
-  const lugar=q=>({x:(q.x-p.x)/60,z:(q.y-p.y)/60});
+  // posição do som em relação à câmera; com parede entre você e a fonte, fica mais baixo e abafado
+  const atrasDeParede=q=>{if(!corrida?.exp||typeof EXP==='undefined'||!EXP.parede)return false;const d=Math.hypot(q.x-p.x,q.y-p.y),n=Math.ceil(d/(EXP.TS*.45));
+    for(let i=1;i<n;i++){const t=i/n;if(EXP.parede(p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t))return true}return false};
+  const lugar=q=>{const o={x:(q.x-p.x)/60,z:(q.y-p.y)/60};if(atrasDeParede(q)){o.abafado=true;o.parede=true}return o};
 
   // ---------- quem faz que som ----------
   const FAMILIA={brasa:'demonio',fenda:'demonio',vespa:'aranha',roseira:'aranha',couraca:'golem',badalo:'golem',cristal:'golem',saltador:'fera',toupeira:'fera',
@@ -66,7 +70,7 @@ const Sons=(()=>{
   }
 
   // ---------- comparando um quadro com o anterior ----------
-  let tPasso=0,tVida=0,tAntes=0,somAntes=null;
+  let tPasso=0,tVida=0,tAntes=0,somAntes=null,andou=0,pAntes=null,tMov=0;const golpeAntes=new WeakMap();
   function quadro(){
     const agora=performance.now()/1000,dt=Math.min(.1,agora-tAntes);tAntes=agora;
     if(!pronto)return;
@@ -95,6 +99,7 @@ const Sons=(()=>{
     // monstros: notam você, levam golpe, morrem (no máximo 3 vozes por vez)
     const voz=(e,acao,op)=>{const t=agora;for(const k in vozes)if(vozes[k]<t)delete vozes[k];if(Object.keys(vozes).length>=3)return;vozes[e.tipo+acao]=t+.6;tocar(`${familia(e)}_${acao}`,{...lugar(e),...op},.25)};
     for(const e of n.vivos)if(!e.boss&&!avisados.has(e)&&dist(p,e)<420){avisados.add(e);voz(e,'alerta',{volume:.8})}
+    for(const e of n.vivos){const g=e.golpe>0;if(g&&!golpeAntes.get(e)&&!e.boss&&dist(p,e)<520)voz(e,'ataque',{volume:.8});golpeAntes.set(e,g)} // o monstro avisa com a voz quando prepara o golpe
     for(const e of n.flash)if(!a.flash.has(e)){
       if(e.obj){variar('impacto_pedra',2,lugar(e),.08);continue}
       variar(familia(e)==='esqueleto'||familia(e)==='morto_vivo'?'impacto_osso':familia(e)==='golem'?'impacto_metal':'impacto_carne',2,lugar(e),.06);
@@ -110,8 +115,11 @@ const Sons=(()=>{
     if(n.pocoes<a.pocoes)tocar('pocao_beber');
     if(n.nivel>a.nivel)tocar('subir_nivel');
     if(mesmo&&n.fontes>a.fontes)tocar('cura');
-    if(estado==='jogo'&&(Math.abs(joy.x)+Math.abs(joy.y)>.2||apertado('frente')||apertado('tras')||apertado('esquerda')||apertado('direita'))&&agora-tPasso>.32){
-      tPasso=agora;const s=m&&EXP.salaEm(p.x,p.y);
+    // passos no ritmo do andar: um a cada passada de verdade (mais lentos ao defender ou mirar, porque você anda menos)
+    const des=pAntes&&estado==='jogo'?Math.hypot(p.x-pAntes.x,p.y-pAntes.y):0;pAntes={x:p.x,y:p.y};
+    if(des>0&&des<60&&!(p.esq>0)){if(agora-tMov>.3)andou=Math.max(andou,55);andou+=des;tMov=agora} // parado um tempo: o próximo passo sai logo que voltar a andar
+    if(andou>=78&&agora-tPasso>.2){
+      andou=0;tPasso=agora;const s=m&&EXP.salaEm(p.x,p.y);
       variar(s?.tipo==='cripta'||s?.tipo==='prisao'?'passo_ossos':s?.tipo==='caverna'?'passo_terra':s?.tipo==='biblioteca'||s?.tipo==='mercador'?'passo_madeira':andar===8?'passo_neve':'passo_pedra',3,{volume:.4},.2);
     }
 
