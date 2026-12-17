@@ -249,6 +249,98 @@ const R3D=(()=>{
       let m=mats.get('detvx');if(!m){m=new T.MeshLambertMaterial({vertexColors:true});mats.set('detvx',m)}o.material=m;
     }
   }
+  // ---------- modelos em voxel: cada grupo animado vira uma grade de blocos e uma malha só ----------
+  // as caixas do modelo são "pintadas" numa grade (a de cima vence), as faces escondidas somem
+  // e faces vizinhas da mesma cor se juntam (malha gulosa), como num modelo de voxel de verdade
+  const geoVox=new Map(),_m4=new T.Matrix4(),_inv=new T.Matrix4(),_v=new T.Vector3();
+  function referenciados(g){
+    const s=new Set(),vis=v=>{if(!v)return;if(v.isMesh)s.add(v);else if(Array.isArray(v))v.forEach(vis)};
+    g.traverse(o=>{for(const k in o.userData){if(k==='dono'||k==='mats')continue;vis(o.userData[k])}});return s;
+  }
+  function corVoxel(hex,mat,lx,ly,lz,w,h,d,acc){
+    const C=new T.Color(hex);let k=1;const r=hashD(Math.round(lx*3)+7,Math.round(ly*3),Math.round(lz*3));
+    const topo=ly>h/2-1,base=ly<-h/2+1,borda=Math.abs(lx)>w/2-1||Math.abs(lz)>d/2-1;
+    if(mat==='placa'){k=topo?1.25:base?.72:borda?1.08:1;if(r>.9)k*=.88;if(w>=5&&h>=5&&Math.abs(Math.abs(lx)-(w/2-1.5))<.5&&Math.abs(Math.abs(ly)-(h/2-1.5))<.5)k=1.45} // rebite nos cantos
+    else if(mat==='couro'){k=r>.75?1.12:r<.15?.84:1;if(topo)k*=1.1}
+    else if(mat==='pano'){k=((Math.round(lx)+Math.round(ly)+Math.round(lz))&1)?1.05:.95;if(base)k*=.78;
+      if(acc&&h>=6&&ly<-h/2+2.5&&ly>=-h/2+1){const a=new T.Color(acc);C.lerp(a,.5)}}
+    else if(mat==='pele'){k=r>.6?1.25:r<.3?.75:1}
+    else if(mat==='osso'){k=r>.85?.78:topo?1.1:1}
+    else if(mat==='casca'){k=(Math.round(lx+lz)%3===0)?.72:1.05}
+    else if(mat==='ouro'){k=topo?1.3:base?.7:1}
+    else{k=topo?1.12:base?.84:(r>.82?1.06:r<.12?.94:1)}
+    k=Math.round(k*16)/16; // poucos tons: blocos vizinhos da mesma cor se juntam
+    return C.multiplyScalar(k).getHex();
+  }
+  function malhaGulosa(grade,nx,ny,nz,vs,ox,oy,oz,brilho){
+    const pos=[],nor=[],col=[],idx=[],C=new T.Color(),at=(x,y,z)=>x<0||y<0||z<0||x>=nx||y>=ny||z>=nz?0:grade[x+nx*(y+ny*z)];
+    const dims=[nx,ny,nz];
+    for(let d=0;d<3;d++){const u=(d+1)%3,v=(d+2)%3,q=[0,0,0];q[d]=1;const x=[0,0,0];const mask=new Int32Array(dims[u]*dims[v]);
+      for(x[d]=-1;x[d]<dims[d];){
+        let n=0;for(x[v]=0;x[v]<dims[v];x[v]++)for(x[u]=0;x[u]<dims[u];x[u]++){
+          const a=at(x[0],x[1],x[2]),b2=at(x[0]+q[0],x[1]+q[1],x[2]+q[2]);
+          const ca=a&&((a>>>24)===brilho)?a:0,cb=b2&&((b2>>>24)===brilho)?b2:0;
+          mask[n++]=(a&&!b2)?(ca?ca:0):(!a&&b2)?(cb?-cb:0):0; }
+        x[d]++;n=0;
+        for(let j=0;j<dims[v];j++)for(let i=0;i<dims[u];){
+          const c=mask[n];if(!c){i++;n++;continue}
+          let w=1;while(i+w<dims[u]&&mask[n+w]===c)w++;
+          let h=1,ok=true;while(j+h<dims[v]){for(let k=0;k<w;k++)if(mask[n+k+h*dims[u]]!==c){ok=false;break}if(!ok)break;h++}
+          x[u]=i;x[v]=j;const du=[0,0,0],dv=[0,0,0];du[u]=w;dv[v]=h;
+          const base=pos.length/3,p=[x[0],x[1],x[2]];
+          for(const [s,t] of [[0,0],[1,0],[1,1],[0,1]])pos.push((p[0]+du[0]*s+dv[0]*t)*vs+ox,(p[1]+du[1]*s+dv[1]*t)*vs+oy,(p[2]+du[2]*s+dv[2]*t)*vs+oz);
+          const sg=c>0?1:-1,nn=[0,0,0];nn[d]=sg;C.setHex(Math.abs(c)&0xffffff);const lado=d===1?(sg>0?1.04:.8):1;
+          for(let k=0;k<4;k++){nor.push(...nn);col.push(C.r*lado,C.g*lado,C.b*lado)}
+          if(sg>0)idx.push(base,base+1,base+2,base,base+2,base+3);else idx.push(base,base+2,base+1,base,base+3,base+2);
+          for(let l=0;l<h;l++)for(let k=0;k<w;k++)mask[n+k+l*dims[u]]=0;
+          i+=w;n+=w;
+        }
+      }
+    }
+    if(!idx.length)return null;
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();return g;
+  }
+  // cls (opcional) liga as cores por material da armadura da classe
+  function voxelizar(raiz,cls,vsBase=1,refRaiz=raiz){
+    const D=cls&&DARKP[cls],fixos=referenciados(refRaiz),dono=raiz.userData.dono||raiz,mats=dono.userData.mats;
+    const grupos=[];raiz.traverse(o=>{if(o.isGroup||o===raiz)grupos.push(o)});
+    for(const G of grupos){
+      const caixas=G.children.filter(o=>o.isMesh&&o.geometry===caixaGeo&&!fixos.has(o)&&!o.material.transparent);
+      if(caixas.length<1)continue;
+      // tamanho do bloco: 1 unidade, maior só em modelo muito grande
+      const bb=new T.Box3();for(const o of caixas){o.updateMatrix();const e=new T.Box3().setFromCenterAndSize(new T.Vector3(),new T.Vector3(1,1,1)).applyMatrix4(o.matrix);bb.union(e)}
+      const tam=bb.getSize(new T.Vector3()),vs=Math.max(vsBase,Math.max(tam.x,tam.y,tam.z)/72);
+      const chave=vs.toFixed(3)+'|'+(cls||'')+'|'+caixas.map(o=>[o.position.toArray().map(v=>v.toFixed(2)),o.rotation.toArray().slice(0,3).map(v=>(+v).toFixed(2)),o.scale.toArray().map(v=>v.toFixed(2)),o.material.color.getHexString(),o.material.isMeshBasicMaterial?1:0].join()).join(';');
+      let par=geoVox.get(chave);
+      if(!par){
+        const ox=Math.floor(bb.min.x/vs)-1,oy=Math.floor(bb.min.y/vs)-1,oz=Math.floor(bb.min.z/vs)-1;
+        const nx=Math.ceil(bb.max.x/vs)-ox+2,ny=Math.ceil(bb.max.y/vs)-oy+2,nz=Math.ceil(bb.max.z/vs)-oz+2;
+        const grade=new Uint32Array(nx*ny*nz);
+        for(const o of caixas){
+          const hex='#'+o.material.color.getHexString(),brilha=o.material.isMeshBasicMaterial;
+          const mat=brilha?null:D?(materialDet(hex,D,cls)||'pele0'):'liso';
+          const s=o.scale,hx=Math.max(s.x/2,vs*.5+.001),hy=Math.max(s.y/2,vs*.5+.001),hz=Math.max(s.z/2,vs*.5+.001); // peça fina fica com pelo menos uma camada
+          _inv.copy(o.matrix).invert();
+          const e=new T.Box3().setFromCenterAndSize(new T.Vector3(),new T.Vector3(1,1,1)).applyMatrix4(o.matrix);
+          const acc=D&&mat==='pano'&&o.userData.arm?D.det:null;
+          for(let z=Math.floor(e.min.z/vs)-1;z<=Math.ceil(e.max.z/vs)+1;z++)for(let y=Math.floor(e.min.y/vs)-1;y<=Math.ceil(e.max.y/vs)+1;y++)for(let x=Math.floor(e.min.x/vs)-1;x<=Math.ceil(e.max.x/vs)+1;x++){
+            _v.set(x*vs,y*vs,z*vs).applyMatrix4(_inv);
+            const lx=_v.x*s.x,ly=_v.y*s.y,lz=_v.z*s.z; // em unidades, a partir do centro da caixa
+            if(Math.abs(lx)>hx||Math.abs(ly)>hy||Math.abs(lz)>hz)continue;
+            const gx=x-ox,gy=y-oy,gz=z-oz;if(gx<0||gy<0||gz<0||gx>=nx||gy>=ny||gz>=nz)continue;
+            const cor=brilha?new T.Color(hex).getHex():mat==='pele0'?new T.Color(hex).getHex():corVoxel(hex,mat,lx,ly,lz,s.x,s.y,s.z,acc);
+            grade[gx+nx*(gy+ny*gz)]=((brilha?1:0)<<24|cor)>>>0||1;
+          }
+        }
+        par=[malhaGulosa(grade,nx,ny,nz,vs,ox*vs-vs/2,oy*vs-vs/2,oz*vs-vs/2,0),malhaGulosa(grade,nx,ny,nz,vs,ox*vs-vs/2,oy*vs-vs/2,oz*vs-vs/2,1)];
+        geoVox.set(chave,par);
+      }
+      for(const o of caixas)G.remove(o);
+      const pega=(k,f)=>{let m=mats.get(k);if(!m){m=f();mats.set(k,m)}return m};
+      if(par[0]){const m=new T.Mesh(par[0],pega('vxl',()=>new T.MeshLambertMaterial({vertexColors:true})));m.castShadow=m.receiveShadow=true;m.userData.voxel=true;G.add(m)}
+      if(par[1]){const m=new T.Mesh(par[1],pega('vxg',()=>new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})));m.userData.voxel=true;G.add(m)}
+    }
+  }
   function vestir(eq,{corpo,pe,pd,be,bd,capa}){
     const ouroDe=it=>it.rar>=3?'#d9a830':tintas(it)[1];
     const P=eq.peitoral;
@@ -448,7 +540,7 @@ const R3D=(()=>{
     }else vestir(eq,{corpo,pe,pd,be,bd,capa});
     tracos(raca,pele,cabelo,{corpo,capa});
     if(coroa){b(corpo,0,cls==='mago'?44:50,0,12,3,12,'#ffd166');for(const x of [-5,0,5])b(corpo,x,cls==='mago'?47:53,4,3,4,3,'#ffd166')}
-    detalhar(raiz,cls);
+    voxelizar(raiz,DARKP[cls]?cls:null);
     return raiz;
   }
   function servo(){
@@ -487,6 +579,7 @@ const R3D=(()=>{
     const g=grupo();sombra(g,15);const c=parte(g);g.userData.corpo=c;
     const m=parte(c);m.scale.setScalar(1.4);
     (MONSTRO3D[tipo]||MONSTRO3D.couraca)(m,g);
+    voxelizar(c,null,1,g);
     g.userData.elite=b(g,0,2,0,42,2,42,'#ff5d8f',{luz:true,op:.45});
     g.userData.protege=b(g,0,3,0,36,2,36,'#ffd166',{luz:true,op:.4});
     return g;
@@ -537,6 +630,7 @@ const R3D=(()=>{
     if(CHEFE[id])CHEFE[id](c,g,def.r,def.cor);
     else if(id==='caido'){const h=heroi('espadachim',false);h.scale.setScalar(1.15);for(const m of h.userData.mats.values())m.color.lerp(new T.Color(def.cor),.75);c.add(h);g.userData.sub=h}
     else b(c,0,def.r,0,def.r*1.6,def.r*2,def.r*1.6,def.cor);
+    if(id!=='caido')voxelizar(c,null,1,g);
     g.userData.canal=b(g,0,3,0,def.r*2.8,2,def.r*2.8,'#ffd166',{luz:true,op:.4});
     g.userData.estrelas=[0,1,2].map(()=>b(g,0,0,0,8,8,8,'#ffd166',{luz:true}));
     return g;
@@ -1059,5 +1153,7 @@ const R3D=(()=>{
   const boneco=ang=>foto(arsenal.classe,200,250,ang,172);
   const previa=(cls,raca,ang,larg,alt)=>foto(cls,larg,alt,ang,178,raca);
 
-  return{_heroi:(...a)=>heroi(...a),iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
+  function _fotoObj(g,larg,alt,ang,longe,alvo){const s=new T.Scene();s.add(new T.AmbientLight('#c9c0ff',1.8));const l=new T.DirectionalLight('#fff0dc',1.8);l.position.set(-1,2,2);s.add(l);g.rotation.y=ang;s.add(g);
+    const c=new T.PerspectiveCamera(30,larg/alt,1,4000);c.position.set(0,alvo+longe*.2,longe);c.lookAt(0,alvo,0);ren.setSize(larg*2,alt*2,false);ren.setClearColor('#000000',0);ren.render(s,c);const url=cvs.toDataURL();ren.setSize(BW,BH,false);return url}
+  return{_heroi:(...a)=>heroi(...a),_monstro:t=>monstro(t),_chefe:(id,def)=>chefe(id,def),_fotoObj,iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
 })();
