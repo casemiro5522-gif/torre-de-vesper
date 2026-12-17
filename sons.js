@@ -4,7 +4,7 @@
 const Sons=(()=>{
   let pronto=false,iniciando=false,antes=null;
   const ultimo={},vozes={},avisados=new WeakSet();
-  const ativo=()=>pronto&&!arsenal.somAntigo;
+  const ativo=()=>pronto; // sons novos fixos
   const vol=()=>arsenal.volumes||(arsenal.volumes={efeitos:.9,musica:.5,ambiente:.6});
   function aplicarVolumes(){if(!pronto)return;const v=vol(),m=som&&!document.hidden&&ativo()?1:0;for(const k of ['efeitos','musica','ambiente'])Som.volume(k,v[k]*m*(k!=='efeitos'&&estado==='pausa'?.4:1))}
   async function iniciar(){
@@ -70,7 +70,7 @@ const Sons=(()=>{
   function quadro(){
     const agora=performance.now()/1000,dt=Math.min(.1,agora-tAntes);tAntes=agora;
     if(!pronto)return;
-    const chave=[som,arsenal.somAntigo,estado==='pausa',document.hidden,JSON.stringify(vol())].join();
+    const chave=[som,estado==='pausa',document.hidden,JSON.stringify(vol())].join();
     if(chave!==somAntes){somAntes=chave;aplicarVolumes();if(!ativo()){Som.musica(null);Som.ambiente(null)}}
     if(!ativo())return;
     musica(dt);

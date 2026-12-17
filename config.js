@@ -40,7 +40,9 @@ function definirTecla(acao,i,code){
 
 // ---------- opções de jogo, vídeo e controle ----------
 const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true,botaoDireito:'defesa',segurarAtaque:'carregar',folego:false};
-const opc=k=>arsenal[k]??OPC_PADRAO[k];
+// modos fixos do jogo (sem opção): valem sempre os padrões, mesmo com valor antigo salvo
+const OPC_FIXAS=new Set(['botaoDireito','segurarAtaque','folego','barras']);
+const opc=k=>OPC_FIXAS.has(k)?OPC_PADRAO[k]:arsenal[k]??OPC_PADRAO[k];
 function aplicarOpcoes(){
   document.body.classList.toggle('semLegenda',!opc('legenda'));
   const f=document.getElementById('fps');if(f)f.hidden=!opc('mostrarFps');
@@ -63,16 +65,14 @@ function telaConfig(voltar){
     ${faixa('sens','Sensibilidade do mouse',.1,5,.05,opc('sensMouse'),v=>(+v).toFixed(2))}
     ${chave('invY','Inverter o eixo vertical',opc('inverterY'))}
     ${faixa('fov','Campo de visão',60,100,1,opc('fov'),v=>v+'°')}
-    ${escolha('bDir','Botão direito do mouse',[['defesa','Defender (perto) / ação da arma (longe)'],['arte','Arte da classe (antigo)']],opc('botaoDireito'))}
-    ${escolha('segura','Segurar o ataque',[['carregar','Carrega um golpe forte'],['repetir','Ataca sem parar (antigo)']],opc('segurarAtaque'))}
     <p class="nota">Clique na tela para prender o cursor; Esc solta e abre o menu. Defender reduz o dano; erguer a defesa logo antes do golpe apara, e o inimigo cambaleia. Nas classes de longe o botão direito usa a ação da arma (mirar, chama contínua, ceifar, chamar servos) e a defesa fica na tecla de defesa.</p>`;
   else if(abaConfig==='teclas')corpo=`
     <p class="nota">Clique numa tecla e aperte a nova. Esc cancela, Apagar limpa. Esc sempre abre o menu.</p>
     <div class="teclas-cfg">${ACOES_CFG.map(([grupo,l])=>`<h3>${grupo}</h3>${l.map(([a,n])=>`<div class="opc"><span>${n}</span><div class="segm">${[0,1].map(i=>`<button class="tecla" data-tecla="${a}" data-i="${i}">${nomeTecla(((arsenal.teclas||{})[a]||TECLAS_PADRAO[a])[i])}</button>`).join('')}</div></div>`).join('')}`).join('')}</div>
     <div class="linha"><button id="tPadrao">Voltar às teclas padrão</button></div>`;
   else if(abaConfig==='audio')corpo=`
-    <div class="opc"><span>Som</span><div class="segm"><button id="som" class="${som?'principal':''}">${som?'Ligado':'Desligado'}</button><button id="trilha">${arsenal.somAntigo?'Sons antigos':'Sons novos'}</button></div></div>
-    ${arsenal.somAntigo?'':[['efeitos','Efeitos',.9],['musica','Música',.5],['ambiente','Ambiente',.6]].map(([k,t,d])=>faixa('vol_'+k,t,0,100,5,Math.round(((arsenal.volumes||{})[k]??d)*100),v=>v+'%')).join('')}`;
+    <div class="opc"><span>Som</span><div class="segm"><button id="som" class="${som?'principal':''}">${som?'Ligado':'Desligado'}</button></div></div>
+    ${[['efeitos','Efeitos',.9],['musica','Música',.5],['ambiente','Ambiente',.6]].map(([k,t,d])=>faixa('vol_'+k,t,0,100,5,Math.round(((arsenal.volumes||{})[k]??d)*100),v=>v+'%')).join('')}`;
   else if(abaConfig==='video')corpo=`
     ${escolha('graf','Qualidade',[['auto','Automática'],['alta','Alta'],['leve','Leve']],arsenal.grafico||'auto')}
     ${faixa('res','Resolução interna',50,100,5,Math.round(opc('resolucao')*100),v=>v+'%')}
@@ -84,8 +84,6 @@ function telaConfig(voltar){
     ${naPartida?`<div class="opc"><span>Dificuldade<small>muda só fora da expedição</small></span><b>${DIF[arsenal.dif]?.nome||''}</b></div>`:escolha('dif','Dificuldade',Object.entries(DIF).map(([k,d])=>[k,d.nome]),arsenal.dif)}
     ${chave('balanco','Balanço da câmera ao andar',opc('balanco'))}
     ${chave('tremor','Tremor de tela',opc('tremor'),'impactos e dano')}
-    ${escolha('barras','Barra de vida dos monstros',[['perto','Monstros perto'],['feridos','Só feridos']],opc('barras'))}
-    ${chave('folego','Fôlego',opc('folego'),'esquiva, defesa e golpe carregado gastam uma barra que volta sozinha')}
     ${chave('setaPerigo','Seta de perigo pelas costas',opc('setaPerigo'))}
     ${chave('legenda','Legenda de controles na tela',opc('legenda'))}`;
   mostrar(`<h2>Configurações</h2>
@@ -97,15 +95,11 @@ function telaConfig(voltar){
   const faixaLiga=(id,k,conv=x=>+x,fmt=x=>x)=>{const r=$(id);if(!r)return;r.oninput=()=>{arsenal[k]=conv(r.value);$(id+'V').textContent=fmt(r.value);aplicarOpcoes()};r.onchange=gravar};
   faixaLiga('sens','sensMouse',x=>+x,x=>(+x).toFixed(2));faixaLiga('fov','fov',x=>+x,x=>x+'°');faixaLiga('res','resolucao',x=>x/100,x=>x+'%');
   for(const k of ['efeitos','musica','ambiente']){const r=$('vol_'+k);if(r){r.oninput=()=>{arsenal.volumes=arsenal.volumes||{efeitos:.9,musica:.5,ambiente:.6};arsenal.volumes[k]=r.value/100;$('vol_'+k+'V').textContent=r.value+'%';Sons.aplicarVolumes()};r.onchange=gravar}}
-  for(const [id,k] of [['invY','inverterY'],['sombras','sombras'],['mostrarFps','mostrarFps'],['balanco','balanco'],['tremor','tremor'],['setaPerigo','setaPerigo'],['folego','folego'],['legenda','legenda']])if($(id))$(id).onchange=e=>mudar(k,e.target.checked);
+  for(const [id,k] of [['invY','inverterY'],['sombras','sombras'],['mostrarFps','mostrarFps'],['balanco','balanco'],['tremor','tremor'],['setaPerigo','setaPerigo'],['legenda','legenda']])if($(id))$(id).onchange=e=>mudar(k,e.target.checked);
   clicar('[data-graf]',d=>{arsenal.grafico=d.graf==='auto'?undefined:d.graf;gravar();de()});
   clicar('[data-fpsMax]',d=>{mudar('fpsMax',+d.fpsmax);de()});
-  clicar('[data-barras]',d=>{mudar('barras',d.barras);de()});
-  clicar('[data-bDir]',d=>{mudar('botaoDireito',d.bdir);de()});
-  clicar('[data-segura]',d=>{mudar('segurarAtaque',d.segura);de()});
   clicar('[data-dif]',d=>{arsenal.dif=d.dif;gravar();de()});
   ligar('som',()=>{som=!som;arsenal.mudo=!som;gravar();de()});
-  ligar('trilha',()=>{arsenal.somAntigo=!arsenal.somAntigo;gravar();de()});
   ligar('cheia',telaCheia);
   ligar('tPadrao',()=>{arsenal.teclas=JSON.parse(JSON.stringify(TECLAS_PADRAO));gravar();aplicarOpcoes();de()});
   clicar('[data-tecla]',d=>{
