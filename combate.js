@@ -28,7 +28,7 @@ function corpoACorpo(h=p){
   return false;
 }
 function ataqueBase(){
-  if(!p.classe||p.classe==='espadachim')return{dano:p.dano,alc:p.alcance,ang:1.25};
+  if(!p.classe||p.classe==='espadachim')return{dano:p.dano*(1+.06*gg('fio')+(tempo<(p.respAte||0)?.25*gg('resposta'):0)),alc:p.alcance+6*gg('bracolongo'),ang:1.25};
   if(p.novo){const a=ataqueDe();return{dano:forcaNova()*a.dano*(1+M('basico')),alc:(a.alc||66)+(p.alcance-66),ang:a.ang||1.2,vel:a.vel,cor:a.cor}}
   const b=BASICOS[p.classe];return{dano:poder()*b.dano,alc:alcanceBasico(),vel:b.vel};
 }
@@ -55,8 +55,9 @@ function mudarDefesa(h,quer){
 // chamado por machucar(); devolve o dano que sobra (0 = nada acontece)
 function defender(d,causa,deBoss){
   if(p.protegido>0)d*=.7;
+  if(gg('aco'))d*=1-.04*gg('aco');
   if(!p.defende||danoZona||p.esq>0)return d;
-  if(tempo-(p.defIni??-9)<=COMBATE.janelaAparar){aparar();return 0}
+  if(tempo-(p.defIni??-9)<=COMBATE.janelaAparar*(gg('janela')?1.5:1)){aparar();return 0}
   let red=corpoACorpo(p)?COMBATE.bloqueioPerto:COMBATE.bloqueioLonge;
   if(deBoss)red-=.15;
   if(golpePesado){ // o pesado atravessa a guarda: metade do dano, guarda baixa e um tropeço
@@ -82,7 +83,10 @@ function aparar(){
   const e=atacante;
   if(e&&e.hp>0&&!e.obj){e.post=postMax(e);quebrar(e)}
   if(tecnica('contra'))p.contraT=1.5;
-  p.cdArte=Math.max(0,(p.cdArte||0)-.5); // aparar devolve um pouco do tempo da arte
+  p.cdArte=Math.max(0,(p.cdArte||0)-(ehGuerreiro()?1:.5)); // aparar devolve tempo da arte (Guerreiro: 1 s)
+  if(gg('resposta'))p.respAte=tempo+2;
+  if(gg('bastiao')){const v=curaDe(p.max*.04);p.hp=Math.min(p.max,p.hp+v);texto(p.x,p.y-24,'+'+v,'#5fd0c0')}
+  if(gg('vinganca')&&typeof onda==='function')onda(110,p.dano*1.6,'#5fd0c0');
 }
 
 // ---------- postura dos inimigos ----------
@@ -451,7 +455,7 @@ function acaoArma(dt){
     if(p.superq>0)return;
     p.tCanal=(p.tCanal||0)-dt;if(p.tCanal>0)return;p.tCanal=.12;
     for(const e of [...inimigos]){const d=dist(p,e);if(d>140+e.r)continue;let g_=Math.atan2(e.y-p.y,e.x-p.x)-p.dir;g_=Math.atan2(Math.sin(g_),Math.cos(g_));if(Math.abs(g_)<.5)ferir(e,a.dano*.32,'arte')}
-    for(let i=0;i<5;i++){const g2=p.dir+rnd(-.45,.45),v=rnd(260,420);parts.push({x:p.x+Math.cos(g2)*20,y:p.y+Math.sin(g2)*20,vx:Math.cos(g2)*v,vy:Math.sin(g2)*v,v:.32,cor:i%2?'#ffb04d':'#ff6a3d'})}
+    for(let i=0;i<10;i++){const g2=p.dir+rnd(-.42,.42),v=rnd(240,440);parts.push({x:p.x+Math.cos(g2)*42,y:p.y+Math.sin(g2)*42,vx:Math.cos(g2)*v,vy:Math.sin(g2)*v,v:.34,cor:['#ffd166','#ff9a3d','#ff5a2a'][i%3],h:44+rnd(-6,4),s:rnd(3.5,6.5),cresce:1})} // chama na altura da mão, larga e crescendo
     if(p.classe==='mago'&&typeof aquecer==='function')aquecer(3.5);
     p.corte=.1;
   }else if(ac==='ceifar'&&borda&&!(p.cdCeifa>0)){
@@ -670,6 +674,45 @@ for(const [id,fn] of Object.entries(PERIGO_FASE)){
   f.entrar=b=>{if(antes)antes(b);fn(b);texto(b.x,b.y-b.r-40,'A ARENA MUDOU','#ffd166')};
 }
 
+// assinaturas dos chefes lendários e secretos (uma por chefe, no fim do ciclo de ataques)
+Object.assign(ATK,{
+  // Carrasco: marca quem ele julga; três lâminas descem sobre a marca, seguindo você; se errar todas, a lâmina prende no chão
+  execucao(b){const alvo=p;zona(null,{x:alvo.x,y:alvo.y,r:56,av:.5,dur:1,dano:0,lento:true,cor:'#6d7280'});let acertou=false;
+    [0,1,2].forEach(i=>depois(b,.6+i*.55,()=>{const a=i*1.05+rnd(-.2,.2),c={x:alvo.x,y:alvo.y};zona(b,{k:'linha',x:c.x-Math.cos(a)*320,y:c.y-Math.sin(a)*320,a,len:640,w:30,av:.5,dano:19,nome:'lâmina da sentença',cor:'#c9cfdc'});
+      depois(b,.5,()=>{if(vivosH().some(h=>Math.hypot(h.x-c.x,h.y-c.y)<40))acertou=true})}));
+    depois(b,2.6,()=>{if(!acertou)abrirChefe(b,2,'LÂMINA PRESA')});return 2.8},
+  // Dragão: sopro largo e, enquanto você foge do fogo, meteoros caem onde você estava
+  tempestade(b){const a=ang(b,p);if(typeof canalVisual==='function')canalVisual(b);zona(b,{k:'cone',x:b.x,y:b.y,a,ab:.7,r:420,av:1.1,dano:24,nome:'sopro em leque',cor:'#ff8a3d'});
+    depois(b,1,()=>{for(let i=0;i<6;i++){const q=dentro(p.x+rnd(-150,150),p.y+rnd(-120,120));zona(b,{x:q.x,y:q.y,r:46,av:.7+i*.12,dano:16,nome:'meteoro',cor:'#ff6a2a'})}});
+    depois(b,2.2,()=>zona(b,{x:b.x,y:b.y,r:150,av:.8,dano:18,nome:'onda de calor',cor:'#ffb347'}));return 3.2},
+  // Devorador: tentáculos varrem em cruz girando e a boca morde à frente
+  engolir(b){for(let i=0;i<2;i++)zona(b,{k:'linha',x:b.x,y:b.y,a:ang(b,p)+.8+i*Math.PI/2,len:620,w:40,av:1,dur:2.4,gira:.6,dano:16,nome:'tentáculo que varre',cor:'#5fbf47'});
+    depois(b,1.4,()=>zona(b,{k:'cone',x:b.x,y:b.y,a:ang(b,p),ab:.55,r:330,av:.9,dano:28,nome:'mordida divina',cor:'#c8405a'}));return 3},
+  // Colecionador: três cabeças cercam você e se chocam no meio
+  colecao(b){const c={x:p.x,y:p.y};for(let i=0;i<3;i++){const a=i/3*TAU+rnd(0,1),q=dentro(c.x+Math.cos(a)*170,c.y+Math.sin(a)*170);zona(b,{x:q.x,y:q.y,r:34,av:.6,dano:12,nome:'cabeça colecionada',cor:'#a84a6f'});
+      depois(b,.7,()=>tiro({...b,x:q.x,y:q.y},Math.atan2(c.y-q.y,c.x-q.x),260,{dano:13,nome:'cabeça arremessada',cor:'#d8d2c2'}))}
+    depois(b,1.2,()=>zona(b,{x:c.x,y:c.y,r:58,av:.6,dano:20,nome:'choque das cabeças',cor:'#ff5d8f'}));return 2.4},
+  // Relojoeiro: as doze horas batem em volta de você, uma por vez; à meia-noite, o centro
+  meianoite(b){const c={x:p.x,y:p.y},ini=ang(c,b);for(let i=0;i<12;i++){const a=ini+i/12*TAU;zona(b,{x:c.x+Math.cos(a)*120,y:c.y+Math.sin(a)*120,r:36,av:.55+i*.12,dano:13,nome:(i+1)+' horas',cor:'#d9b45a'})}
+    depois(b,.5,()=>zona(b,{x:c.x,y:c.y,r:62,av:1.6,dano:22,nome:'meia-noite',cor:'#2f8f8a'}));return 2.4},
+  // Jogador Caído: as suas próprias manobras, viradas contra você: três investidas e a arte em área no fim
+  ecojogador(b){[0,1,2].forEach(i=>depois(b,i*.6,()=>investir(b,.45,700,.3,14)));
+    depois(b,2,()=>zona(b,{x:b.x,y:b.y,r:135,av:.6,dano:20,nome:'arte em área do caído',cor:'#5fd0c0'}));return 2.8}
+});
+Object.assign(ABERTURA_CHEFE,{execucao:0,tempestade:1.8,engolir:2,colecao:1.6,meianoite:2,ecojogador:1.4});
+const ASSINATURA2={carrasco:'execucao',dragao:'tempestade',devorador:'engolir',colecionador:'colecao',relojoeiro:'meianoite',caido:'ecojogador'};
+for(const [id,atk] of Object.entries(ASSINATURA2)){const d=BOSSES[id];if(!d?.fases)continue;d.fases.forEach(f=>{if(!f.ataques.includes(atk))f.ataques=[...f.ataques,atk]})}
+Object.assign(PERIGO_FASE,{
+  carrasco:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:46,av:1,dur:1e9,dano:8,nome:'poça de almas',cor:'#6d7280',fixa:true})}},
+  dragao:b=>{for(let i=0;i<4;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:44,av:1,dur:1e9,dano:9,nome:'chão em brasa',cor:'#ff6a2a',fixa:true})}},
+  devorador:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:50,av:1,dur:1e9,dano:8,nome:'suco divino',cor:'#5fbf47',fixa:true})}},
+  colecionador:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:40,av:1,dur:1e9,dano:8,nome:'cabeça esquecida',cor:'#a84a6f',fixa:true})}},
+  relojoeiro:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:60,av:.8,dur:1e9,dano:0,lento:true,cor:'#2f8f8a',fixa:true})}},
+  caido:b=>{for(let i=0;i<3;i++){const q=dentro(rnd(80,W-80),rnd(110,H-60));zona(null,{x:q.x,y:q.y,r:40,av:1,dur:1e9,dano:8,nome:'cicatriz do caído',cor:'#8b8b96',fixa:true})}}
+});
+for(const id of Object.keys(ASSINATURA2)){const f=BOSSES[id]?.fases?.[1],fn=PERIGO_FASE[id];if(!f||!fn||f._perigo)continue;const antes=f.entrar;f._perigo=1;
+  f.entrar=b=>{if(antes)antes(b);fn(b);texto(b.x,b.y-b.r-40,'A ARENA MUDOU','#ffd166')}}
+
 // ================= etapa 8: evolução e equipamento =================
 // 1) habilidades ativas ganham graus 2 e 3 (mais dano e menos recarga; no grau 3 o comportamento muda)
 // 2) técnicas da arma compradas com pontos da partida (o Guerreiro também usa, pela tecla T)
@@ -725,7 +768,68 @@ function comprarTecnica(h,k){
   h.tec={...(h.tec||{}),[k]:1};return true;
 }
 const PASSO_EXTRA={nome:'Giro final',m:1.3,rec:1.3,forma:'anel',post:1.3,emp:30};
-function telaTecnicas(){ // Guerreiro: sem árvore de classe, gasta os pontos da partida nas técnicas
+function telaTecnicas(){telaGuerreiro()} // o Guerreiro agora tem árvore própria; as técnicas ficam na mesma tela
+// ---------- árvore do Guerreiro na partida: Lâmina, Guarda e Contra-ataque ----------
+// as três Artes são a primeira habilidade de cada ramo; a Arte escolhida fora da partida vem de graça
+const ARV_GUERREIRO={
+  'Lâmina':[['linha','A',1,'Arte em Linha','Corte que atravessa a linha à frente: 280% do dano.'],['fio','P',3,'Fio afiado','+6% de dano dos cortes por grau.'],['bracolongo','P',3,'Braço longo','+6 de alcance dos cortes por grau.'],['terceiro','M',1,'Terceiro corte','Todo 3º corte básico é 60% mais forte.'],['mestre','E',1,'Mestre da lâmina','Arte em Linha com +40% de dano e alcance maior.']],
+  'Guarda':[['guardia','A',1,'Arte Guardiã','Onda de 150% do dano que apaga tiros inimigos e reflete os próximos por 2 s.'],['aco','P',3,'Pele de aço','-4% de dano recebido por grau.'],['janela','M',1,'Aparar fácil','Janela de aparar 50% maior.'],['vigor','P',3,'Vigor','+8% de vida máxima por grau.'],['bastiao','E',1,'Bastião','Aparar recupera 4% da vida.']],
+  'Contra-ataque':[['area','A',1,'Arte em Área','Onda de 240% do dano em volta que apaga tiros.'],['resposta','P',3,'Resposta','Depois de aparar, seus cortes por 2 s causam +25% por grau.'],['ritmo','P',3,'Ritmo','Cortes 6% mais rápidos por grau.'],['veloz','M',1,'Arte veloz','A Arte recarrega 20% mais rápido.'],['vinganca','E',1,'Vingança','Aparar solta uma onda de 160% do dano em volta.']]
+};
+const NO_G={};Object.entries(ARV_GUERREIRO).forEach(([ramo,l])=>l.forEach(([id,tipo,max,nome,desc],i)=>NO_G[id]={id,ramo,linha:i,tipo,max,nome,desc}));
+const ehGuerreiro=(h=p)=>!!h&&!h.classe;
+const garv=(h=p)=>h.garv||(h.garv={[h.arte||'area']:1},h.garvLivre=h.arte||'area',h.garv);
+const gg=(id,h=p)=>ehGuerreiro(h)?(garv(h)[id]||0):0;
+const custoG=(h,id)=>id===(h.garvLivre||'area')?0:CUSTO[NO_G[id].tipo];
+const pontosGuerreiro=h=>ehGuerreiro(h)&&h.garv?Object.entries(h.garv).reduce((s,[id,g])=>s+(NO_G[id]?custoG(h,id)*g:0),0):0;
+function bloqueioG(h,id){
+  const no=NO_G[id];if(!no)return 'Não existe';const g=garv(h)[id]||0;
+  if(g>=no.max)return 'Completo';
+  if((h.nivel||1)<NIVEIS_PARTIDA[no.linha])return 'Nível '+NIVEIS_PARTIDA[no.linha]+' da partida';
+  if(no.linha>0){const ant=ARV_GUERREIRO[no.ramo][no.linha-1][0];if(!garv(h)[ant])return 'Aprenda antes: '+NO_G[ant].nome}
+  if(pontosPartida(h)<custoG(h,id))return 'Faltam pontos';
+  return null;
+}
+function comprarGuerreiro(h,id){
+  if(!ehGuerreiro(h)||bloqueioG(h,id))return false;
+  const a=garv(h);a[id]=(a[id]||0)+1;
+  if(id==='ritmo')h.ritmo=(h.ritmo||0)+.06;
+  if(id==='veloz')h.arteCd=(h.arteCd||5)*.8;
+  if(id==='terceiro')h.combo=1;
+  if(id==='vigor'){const m0=h.max;h.max=Math.round(h.max*1.08);h.hp=Math.min(h.max,h.hp+(h.max-m0))}
+  if(NO_G[id].tipo==='A')h.arte=id; // a Arte recém-aprendida já fica na tecla
+  return true;
+}
+function escolherArteG(h,id){if(ehGuerreiro(h)&&NO_G[id]?.tipo==='A'&&garv(h)[id]){h.arte=id;return true}return false}
+let noG=null;
+function telaGuerreiro(){
+  if(estado==='jogo')pausaDeMenu();
+  const a=garv(p),livres=Math.max(0,pontosPartida(p)),TIPO={A:'Arte',P:'Passiva',M:'Melhoria',E:'Especialização'};
+  if(!NO_G[noG])noG=p.arte||'area';
+  const no=NO_G[noG],g_=a[no.id]||0,motivo=bloqueioG(p,no.id),custo=custoG(p,no.id),prox=(p.nivel||1)*40-(p.xp||0);
+  mostrar(`<h2>Habilidades da partida</h2>
+  <p>Guerreiro • nível ${p.nivel} da partida • <b style="color:#5fd0c0">${livres} ponto${livres===1?'':'s'}</b> para gastar • próximo nível em ${Math.max(0,Math.ceil(prox))} de experiência • aparar recarrega a Arte em 1 s</p>
+  <div class="arvoreTela"><div class="arvoreCol">
+  <div class="arvore arvore2" style="grid-template-columns:repeat(3,1fr)">${Object.entries(ARV_GUERREIRO).map(([ramo,l])=>`<div class="ramo galho"><h3>${ramo}</h3><div class="nos">${l.map(([id,tipo])=>{
+    const g=a[id]||0,m=bloqueioG(p,id),est=g?'tem':m&&m!=='Faltam pontos'?'preso':'livre';
+    return `<button class="no no2 ${est} t${tipo} ${id===no.id?'sel':''}" data-no="${id}" title="${NO_G[id].nome}"><span class="orbe">${typeof HUD!=='undefined'&&HUD.icone?HUD.icone(NO_G[id].nome):''}${p.arte===id?'<i class="tk">1</i>':''}</span><small>${NO_G[id].nome}</small></button>`}).join('')}</div></div>`).join('')}</div>
+  <div class="tronco"><svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">${[67,200,333].map((x,k)=>`<path d="M${x} 0 C ${x} 40, 200 30, 200 70" class="${Object.values(ARV_GUERREIRO)[k].some(([id])=>a[id])?'aceso':''}"/>`).join('')}</svg></div>
+  </div>
+  <div class="detalhe"><b>${no.nome}</b> <small>${TIPO[no.tipo]} • nível ${NIVEIS_PARTIDA[no.linha]} da partida${no.max>1?` • ${g_}/${no.max}`:''}${custo?` • ${custo} ponto${custo===1?'':'s'}${no.max>1?' por grau':''}`:' • grátis'}</small><p>${no.desc}</p>
+  <div class="linha">${g_<no.max?`<button class="principal" id="comprar" ${motivo?'disabled':''}>${motivo||(g_?'Subir grau':'Aprender')}</button>`:''}
+  ${g_&&no.tipo==='A'?`<button id="usarArte" class="${p.arte===no.id?'principal':''}" ${p.arte===no.id?'disabled':''}>${p.arte===no.id?'Arte em uso (tecla 1)':'Usar como Arte'}</button>`:''}</div>
+  ${htmlTecnicas()}
+  <p class="legenda-arv"><i class="lg tA"></i>Arte <i class="lg tP"></i>Passiva <i class="lg tM"></i>Melhoria <i class="lg tE"></i>Especialização</p></div>
+  </div>
+  <div class="linha"><button id="v">Voltar ao jogo (T)</button></div>`);
+  const manter=fn=>d=>{const t=tela.scrollTop;fn(d);telaGuerreiro();tela.scrollTop=t};
+  const depois=()=>{if(typeof convidadoArvore==='function'&&convidadoArvore())setTimeout(()=>{if(estado==='pausa'&&tela.querySelector('.arvore [data-no]'))telaGuerreiro()},300)};
+  clicar('[data-no]',manter(d=>noG=d.no));
+  if($('comprar'))$('comprar').onclick=()=>{manter(()=>{if(pedirAprender('gv:'+no.id))bip(780,.2,'triangle',.06)})({});depois()};
+  if($('usarArte'))$('usarArte').onclick=()=>{manter(()=>pedirAprender('ga:'+no.id))({});depois()};
+  ligarTecnicas(telaGuerreiro);$('v').onclick=jogar;
+}
+function telaTecnicasAntiga(){ // Guerreiro: sem árvore de classe, gasta os pontos da partida nas técnicas
   if(estado==='jogo')pausaDeMenu();
   const livres=Math.max(0,pontosPartida(p));
   mostrar(`<h2>Técnicas da partida</h2><p>Guerreiro • nível ${p.nivel} da partida • <b style="color:#5fd0c0">${livres} ponto${livres===1?'':'s'}</b> • cada técnica custa 1 ponto</p>

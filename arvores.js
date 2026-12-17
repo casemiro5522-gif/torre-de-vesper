@@ -357,7 +357,7 @@ for(const k of ['mago','arqueiro','necromante'])fichaArvore(k);
 const NIVEIS_PARTIDA=[1,2,4,6,9,12,15],PONTOS_INICIO=2;
 const arvoreNaPartida=h=>!!(h&&h.classe&&ARVORES[h.classe]&&h.arvRun);
 const nvClasseDe=h=>h.remoto?(h.nvClasse||1):(h.nvc??arsenal.classes[h.classe]?.nivel??1);
-const pontosPartida=h=>PONTOS_INICIO+(h.nivel||1)-1-pontosUsados(h.arv||{})-Object.keys(h.tec||{}).length; // técnicas da arma custam 1 ponto
+const pontosPartida=h=>PONTOS_INICIO+(h.nivel||1)-1-pontosUsados(h.arv||{})-Object.keys(h.tec||{}).length-(typeof pontosGuerreiro==='function'?pontosGuerreiro(h):0); // técnicas da arma custam 1 ponto
 function bloqueioPartida(h,id){
   const no=NOS[id];if(!no||no.cls!==h.classe)return 'Não é desta classe';
   const arv=h.arv||{},g=arv[id]||0;
@@ -377,6 +377,8 @@ const modDaArvore=arv=>{const m={};for(const [nid,g] of Object.entries(arv||{}))
 // aprende um nó no herói em jogo, aplicando só o que muda (mesma conta da montagem do herói)
 function aprenderPartida(h,id){
   if(typeof id==='string'&&id.startsWith('tec:'))return comprarTecnica(h,id.slice(4));
+  if(typeof id==='string'&&id.startsWith('gv:'))return comprarGuerreiro(h,id.slice(3)); // árvore do Guerreiro
+  if(typeof id==='string'&&id.startsWith('ga:'))return escolherArteG(h,id.slice(3));
   if(!arvoreNaPartida(h)||bloqueioPartida(h,id))return false;
   const proprio=h===p&&!!fichaPartida&&!h.remoto,montado0=proprio?EXP.construir():null;
   const no=NOS[id],a=h.novo?modDaArvore(h.arv):null,leves0=h.arv?.leves||0;
