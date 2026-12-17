@@ -39,7 +39,7 @@ function definirTecla(acao,i,code){
 }
 
 // ---------- opções de jogo, vídeo e controle ----------
-const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true,botaoDireito:'defesa',segurarAtaque:'carregar',folego:false};
+const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true,botaoDireito:'defesa',segurarAtaque:'carregar',folego:true};
 // modos fixos do jogo (sem opção): valem sempre os padrões, mesmo com valor antigo salvo
 const OPC_FIXAS=new Set(['botaoDireito','segurarAtaque','folego','barras']);
 const opc=k=>OPC_FIXAS.has(k)?OPC_PADRAO[k]:arsenal[k]??OPC_PADRAO[k];
