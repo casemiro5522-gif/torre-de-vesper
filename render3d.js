@@ -875,6 +875,9 @@ const R3D=(()=>{
     else if(id==='caido'){const h=heroi('espadachim',false);h.scale.setScalar(1.15);for(const m of h.userData.mats.values())m.color.lerp(new T.Color(def.cor),.75);c.add(h);g.userData.sub=h}
     else b(c,0,def.r,0,def.r*1.6,def.r*2,def.r*1.6,def.cor);
     if(id!=='caido')voxelizar(c,null,1,g);
+    if(g.userData.tentaculos)g.userData.tentaculos=g.userData.tentaculos.map(l=>l.map(m=>{ // cada elo vira voxel e continua animado sozinho
+      const pai=m.parent,tmp=new T.Group();tmp.userData={dono:g,mats:g.userData.mats};const cx=b(tmp,0,0,0,m.scale.x,m.scale.y,m.scale.z,'#'+m.material.color.getHexString());
+      voxelizar(tmp,null,1,new T.Group());const v=tmp.children.find(o=>o.userData.voxel)||cx;v.position.copy(m.position);pai.remove(m);pai.add(v);return v}));
     g.userData.canal=b(g,0,3,0,def.r*2.8,2,def.r*2.8,'#ffd166',{luz:true,op:.4});
     g.userData.estrelas=[0,1,2].map(()=>b(g,0,0,0,8,8,8,'#ffd166',{luz:true}));
     return g;
