@@ -475,7 +475,27 @@ const R3D=(()=>{
     g.userData.pernas=[[-11,10],[11,10],[-11,-18],[11,-18]].map(([x,z])=>{const q=parte(c,x,11,z);b(q,0,-6,0,9,12,10,pelo);b(q,0,-11,3,9,3,5,'#3a2a20');return q});
     return g;
   }
-  function heroi(cls,coroa,el,eq={},raca='humano'){
+  // proporção de corpo inteiro (pernas e braços longos, cabeça menor), como nos personagens de voxel de referência
+  function proporcionar(g,{corpo,pe,pd,be,bd,capa,arma}){
+    const caixas=q=>q.children.filter(o=>o.isMesh&&o.geometry===caixaGeo);
+    const faixa=(o,f)=>{const y0=o.position.y-o.scale.y/2,y1=o.position.y+o.scale.y/2,a=f(y0),b2=f(y1);o.position.y=(a+b2)/2;o.scale.y=Math.max(.3,b2-a)};
+    const K=2.5,pernaF=y=>y<-8?y-(8*K-8):y*K; // a bota não estica; a canela e a coxa sim
+    for(const q of [pe,pd])for(const o of caixas(q)){faixa(o,pernaF);o.scale.x*=.9;o.position.x*=.9}
+    for(const q of [pe,pd])q.position.x*=.8;
+    g.position.y=(8*K-8)*g.scale.y; // o corpo sobe o tanto que as pernas cresceram
+    for(const o of caixas(corpo)){
+      const cy=o.position.y;
+      if(cy>30){o.position.set(o.position.x*.76,29+(cy-29)*.76,o.position.z*.76);o.scale.multiplyScalar(.76)} // cabeça e o que vai nela
+      else if(cy>9.5){o.position.x*=.8;o.scale.x*=.8;o.position.z*=.85;o.scale.z*=.85}
+      else{o.position.x*=.9;o.scale.x*=.9} // saia do manto
+    }
+    // manto e saiote acompanham as pernas compridas
+    for(const o of caixas(corpo))if(o.position.y<9.5&&o.scale.y>3){const y1=o.position.y+o.scale.y/2,y0=Math.max(-16,o.position.y-o.scale.y/2-10);o.position.y=(y0+y1)/2;o.scale.y=y1-y0}
+    for(const q of [be,bd]){q.position.x*=.8;q.position.y=25.5;for(const o of caixas(q)){o.position.y*=1.55;o.scale.y*=1.55;o.position.x*=.8;o.scale.x*=.78;o.scale.z*=.8;o.position.z*=.8}
+      for(const c of q.children)if(c.isGroup){c.position.y*=1.55}}
+    for(const o of caixas(capa)){o.position.y*=1.7;o.scale.y*=1.7;o.scale.x*=.86;o.position.x*=.86}
+  }
+  function heroi(cls,coroa,el,eq={},raca='humano',semProporcao=false){
     const rarArma=eq.arma?.rar??-1,forma=formaArma(eq.arma);
     const raiz=grupo(),g=parte(raiz);g.scale.setScalar(1.45);const DK=DARKP[cls],eqV=DK?{...eq,capacete:eq.capacete||OCULTO,peitoral:eq.peitoral||OCULTO}:eq,[roupa,escuro,detalhe]=DK?[DK.roupa,DK.escuro,DK.det]:NOVAS[cls]?.veste||VESTE[cls]||VESTE.espadachim,R_=RACAS[raca]||RACAS.humano,vis=arsenal.visual,pele=R_.peles[vis.pele]||R_.peles[0];
     const esc=R_.escala||[1,1,1];g.scale.set(1.45*esc[0],1.45*esc[1],1.45*esc[2]);
@@ -540,6 +560,7 @@ const R3D=(()=>{
     }else vestir(eq,{corpo,pe,pd,be,bd,capa});
     tracos(raca,pele,cabelo,{corpo,capa});
     if(coroa){b(corpo,0,cls==='mago'?44:50,0,12,3,12,'#ffd166');for(const x of [-5,0,5])b(corpo,x,cls==='mago'?47:53,4,3,4,3,'#ffd166')}
+    if(!semProporcao)proporcionar(g,{corpo,pe,pd,be,bd,capa,arma});
     voxelizar(raiz,DARKP[cls]?cls:null);
     return raiz;
   }
@@ -554,6 +575,33 @@ const R3D=(()=>{
     return g;
   }
 
+  // ---------- humanoides de voxel (esqueletos, mortos-vivos): corpo inteiro, ossos finos, roupa rasgada ----------
+  function esqueleto(c,o={}){
+    const osso=o.osso||'#d8d2c2',osso2=o.osso2||'#b9b2a0',fundo='#120e16',olho=o.olho||'#ffd166',pano=o.pano||'#7a1f24',couro=o.couro||'#4a3324',ouro=o.ouro||'#c9952c';
+    for(const s of [-1,1]){ // pernas
+      b(c,s*2.6,15.5,0,2,9,2,osso);b(c,s*2.6,10.5,0,3,2,3,osso2);b(c,s*2.6,5.8,0,2,8,2,osso);b(c,s*2.6,1,1.2,3,2,5,osso2);b(c,s*2.6,.6,3.6,2.6,1.2,1,osso);
+      if(o.grevas)b(c,s*2.6,6.5,.2,3.4,5,3.4,o.grevas);
+    }
+    b(c,0,20.5,0,8,2.4,4,osso2);b(c,0,26.5,-1.2,2,11,2,osso2); // bacia e espinha
+    for(const [y,w] of [[24,7],[26.2,8.5],[28.4,9],[30.4,8.5]]){b(c,0,y,.6,w,1.2,5,osso);b(c,0,y,3,1.6,1.2,.6,osso2)} // costelas
+    b(c,0,32.2,0,12,1.6,3,osso); // clavícula
+    // crânio com órbitas fundas e olhos acesos
+    b(c,0,37.5,0,8,7.5,8,osso);b(c,0,41.6,-.4,7,1,7,osso2);b(c,0,33.4,.8,6,1.6,6,osso2);
+    for(const s of [-1,1]){b(c,s*1.9,37.8,4.1,2.4,2.4,.6,fundo);b(c,s*1.9,37.8,4.4,1,1,.4,olho,{luz:true})}
+    b(c,0,35.6,4.1,1,1.4,.5,fundo);for(const x of [-1.5,0,1.5])b(c,x,34,4.1,.8,1,.5,fundo);
+    for(const s of [-1,1]){ // braços
+      b(c,s*6.4,28,0,2,8,2,osso);b(c,s*6.4,23.4,0,3,1.8,3,osso2);b(c,s*6.4,19.2,0,2,7,2,osso);b(c,s*6.4,14.6,.6,2.8,2.6,2.8,osso2);for(const z of [-.6,.6])b(c,s*6.4+z,12.6,1.2,.8,1.8,.8,osso);
+      if(o.bracadeira)b(c,s*6.4,18,0,3.2,3,3.2,o.bracadeira);
+      if(o.ombro)b(c,s*6,32.6,0,5,2.6,5,o.ombro);
+    }
+    if(o.manto!==false){ // pano rasgado nos ombros e na cintura
+      b(c,0,31.4,0,11,3,6,pano);for(const [x,l] of [[-4,2],[-1.5,3.5],[1.5,2.5],[4,3]])b(c,x,29.4-l/2,2.6,2,l,.8,pano);
+      b(c,0,21.4,0,9.4,2,5,couro);b(c,0,21.4,2.6,1.6,1.6,.6,o.joia||'#ff5d8f',{luz:true});
+      for(const [x,l] of [[-3.4,6],[-1.2,8],[1.2,5],[3.4,7]]){b(c,x,20.4-l/2,2.7,2,l,.8,pano);b(c,x,20.4-l/2,-2.7,2,l*.8,.8,pano)}
+      for(const s of [-1,1])b(c,s*2.2,21.4,0,1.2,2.2,5.4,ouro);
+    }
+    return {osso,osso2,fundo,pano,couro,ouro};
+  }
   // ---------- monstros ----------
   const MONSTRO3D={
     brasa(c){b(c,0,14,0,22,20,22,'#e5586e');b(c,0,12,0,26,10,26,'#e5586e',{op:.45});b(c,0,27,0,12,8,12,'#f2a65a',{luz:true});b(c,4,34,0,6,6,6,'#ffd166',{luz:true});olhos(c,17,12,5)},
@@ -570,10 +618,18 @@ const R3D=(()=>{
     ventania(c,g){const n=parte(c);g.userData.gira=n;for(let i=0;i<4;i++){const s=12+i*8,y=6+i*9;b(n,0,y,0,s,4,s,'#d8f0e8',{op:.55}).rotation.y=i*.6}olhos(c,30,15,5,'#1c1835')},
     fenda(c,g){b(c,0,22,0,12,40,6,'#14082a',{luz:true});for(const [x,y] of [[-9,30],[9,18],[-10,10],[10,34],[0,44],[0,2]])b(c,x,y,0,8,10,8,'#7b4fd6');olhos(c,26,5,3,'#ff5d8f');g.userData.pulsa=c},
     gosma(c,g){const n=parte(c);g.userData.mole=n;b(n,0,9,0,30,18,28,'#7ed957',{op:.85});b(n,0,22,0,20,10,18,'#7ed957',{op:.85});b(n,0,12,0,14,12,14,'#2f7a3a');b(n,-7,24,7,4,4,3,'#eaffd8',{luz:true});olhos(n,17,15,6,'#123a14',4)},
-    bombardeiro(c){b(c,0,13,0,18,20,15,'#f08a4b');b(c,0,29,0,14,12,13,'#f0cfa6');b(c,0,37,0,18,6,17,'#6b4326');olhos(c,30,7,3,'#231507');b(c,0,20,-12,17,17,13,'#2b2433');b(c,0,32,-12,3,8,3,'#e8dcc0');b(c,0,37,-12,5,5,5,'#ffd166',{luz:true});b(c,-6,2,0,6,6,8,'#3a2a20');b(c,6,2,0,6,6,8,'#3a2a20')},
-    escudeiro(c){b(c,0,18,-3,22,28,16,'#6f7a96');b(c,0,39,-3,17,15,15,'#9aa6c0');olhos(c,40,6,4,'#5fd0c0');b(c,0,22,13,34,38,5,'#aeb6c8');b(c,0,22,16,8,28,2,'#d9a830');b(c,0,26,16,22,6,2,'#d9a830');b(c,-8,3,-3,7,7,9,'#3a3f52');b(c,8,3,-3,7,7,9,'#3a3f52')},
+    bombardeiro(c){const k=esqueleto(c,{pano:'#3d4a2a',couro:'#3a2a1c',olho:'#ff8a3d',joia:'#ff8a3d'}); // esqueleto sapador com barril de pólvora nas costas
+      b(c,0,26,-6,10,12,8,'#4a3324');for(const y of [21.5,30.5])b(c,0,y,-6,10.6,1.2,8.6,'#2a2228');b(c,0,26,-1.6,1.2,12,1.2,'#2a2228');
+      b(c,2,33.5,-6,1,3,1,'#c9b89a');b(c,2,35.6,-6,1.6,1.6,1.6,'#ffd166',{luz:true});b(c,-6.4,12.5,1.5,4,4,4,'#2a2228');b(c,-6.4,15,1.5,1,1.6,1,'#ffb347',{luz:true})},
+    escudeiro(c){esqueleto(c,{pano:'#2c3346',olho:'#5fd0c0',ombro:'#5d6478',bracadeira:'#5d6478',grevas:'#4b5263',joia:'#5fd0c0'}); // cavaleiro esqueleto com escudo grande
+      b(c,0,40,0,9,4,9,'#5d6478');b(c,0,38.6,4.2,8,1.2,.8,'#4b5263');b(c,0,43,-1,1.6,3,6,'#2c3346');
+      b(c,0,23,9,22,28,2.4,'#6a7388');b(c,0,23,10.4,18,24,.8,'#3d4558');b(c,0,23,11,3,24,.6,'#b89a55');b(c,0,27,11,18,3,.6,'#b89a55');b(c,0,27,11.6,3,3,.6,'#5fd0c0',{luz:true});
+      for(const [x,y] of [[-9,35],[9,35],[-9,11],[9,11]])b(c,x,y,10.6,1.4,1.4,.6,'#c9cfdc')},
     toupeira(c,g){const corpo=parte(c);g.userData.emerso=corpo;b(corpo,0,12,0,24,18,28,'#a9774f');b(corpo,0,11,18,13,10,11,'#c99a72');b(corpo,0,12,25,6,5,4,'#ff8fa0');olhos(corpo,19,15,6,'#231507',3);for(const x of [-15,15]){b(corpo,x,6,12,7,6,13,'#e8dcc0')}const monte=parte(c);g.userData.monte=monte;b(monte,0,3,0,34,6,34,'#5a4232');b(monte,0,8,0,20,6,20,'#6b4f3a');b(monte,6,12,-4,8,6,8,'#5a4232')},
-    arauto(c){b(c,0,16,0,24,28,18,'#ffd166');b(c,0,36,0,16,13,15,'#f0cfa6');olhos(c,37,9,4,'#231507');b(c,0,46,0,20,5,19,'#b8892a');b(c,17,26,6,4,4,20,'#e8ecf4');b(c,17,26,18,11,11,6,'#f2a65a')}
+    arauto(c){esqueleto(c,{pano:'#5a3a14',ouro:'#e0b040',olho:'#ffd166',ombro:'#c9952c',joia:'#ffd166'}); // arauto esqueleto com coroa e trompa
+      b(c,0,41.8,0,8.6,1.6,8.6,'#c9952c');for(const x of [-3,0,3])b(c,x,43.6,3.6,1.4,2.4,1.4,'#ecc04f');b(c,0,43.6,4.4,1,1,.6,'#ff5d8f',{luz:true});
+      b(c,0,25,-4,13,22,1.6,'#6b4a1a');b(c,0,14.5,-4,14,1.4,1.8,'#e0b040');
+      b(c,7.6,16,3,1.6,1.6,10,'#c9952c');b(c,7.6,16,9,3.6,3.6,2,'#ecc04f');b(c,7.6,16,10.2,2.4,2.4,.6,'#2a1a0a')}
   };
   function monstro(tipo){
     const g=grupo();sombra(g,15);const c=parte(g);g.userData.corpo=c;
@@ -757,7 +813,7 @@ const R3D=(()=>{
     const chave=[cls,coroa,p.el||null,raca,vis.pele,...Object.values(eq).map(x=>x.id)].join(':');
     if(!vm||vm.chave!==chave){
       if(vm)cenaVM.remove(vm.raiz);
-      const raiz=heroi(cls,coroa,p.el||null,eq,raca),u=raiz.userData,corpo=u.corpo;
+      const raiz=heroi(cls,coroa,p.el||null,eq,raca,true),u=raiz.userData,corpo=u.corpo; // na mão: proporção antiga, a arma fica onde sempre esteve
       corpo.children.forEach(c=>c.visible=c===u.braco||c===u.outro);
       corpo.parent.children.forEach(c=>{if(c!==corpo)c.visible=false});
       for(const q of [u.braco,u.outro])q.children.forEach(c=>{if(c.isMesh)c.visible=false}); // como no Barony: só a arma aparece, sem braço nem mão
@@ -1145,7 +1201,7 @@ const R3D=(()=>{
     const s=new T.Scene();s.add(new T.AmbientLight('#c9c0ff',1.8));const l=new T.DirectionalLight('#fff0dc',1.8);l.position.set(-1,2,2);s.add(l);
     const eq=cls==='nenhuma'?{}:visuais(cls),h=heroi(cls,cls!=='nenhuma'&&arsenal.conquistas.includes('coroa'),eq.arma?.ef.el==='ciclo'?'fogo':eq.arma?.ef.el,eq,raca);h.rotation.y=ang;s.add(h);
     h.traverse(o=>{if(o.material?.transparent&&o.material.opacity<.5)o.visible=false}); // brilhos translúcidos viram caixas no retrato
-    const c=new T.PerspectiveCamera(30,larg/alt,1,600);c.position.set(0,62,longe);c.lookAt(0,34,0);
+    const c=new T.PerspectiveCamera(30,larg/alt,1,600);c.position.set(0,64,longe*1.12);c.lookAt(0,46,0);
     ren.setSize(larg*2,alt*2,false);ren.setClearColor('#000000',0);ren.render(s,c);
     const url=cvs.toDataURL();ren.setSize(BW,BH,false);return url;
   }
