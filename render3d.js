@@ -25,10 +25,10 @@ const R3D=(()=>{
   }
   function grupo(){const g=new T.Group();g.userData={mats:new Map(),dono:null};g.userData.dono=g;return g}
   function parte(pai,x=0,y=0,z=0){const s=new T.Group();s.position.set(x,y,z);s.userData.dono=pai.userData.dono;pai.add(s);return s}
-  let marcaArm=false; // peças da armadura de fora ganham blocos de meia unidade; o corpo de baixo fica com blocos de uma
+  let marcaArm=false,marcaBase=false; // peças da armadura de fora ganham blocos de meia unidade; o corpo de baixo fica com blocos de uma
   function b(pai,x,y,z,w,h,d,cor,extra){
     const m=new T.Mesh(caixaGeo,material(pai.userData.dono,cor,extra));
-    m.position.set(x,y,z);m.scale.set(w,h,d);if(marcaArm)m.userData.arm=true;if(!extra?.luz&&!extra?.op)m.castShadow=m.receiveShadow=true;pai.add(m);return m;
+    m.position.set(x,y,z);m.scale.set(w,h,d);if(marcaArm)m.userData.arm=true;if(marcaBase)m.userData.base=true;if(!extra?.luz&&!extra?.op)m.castShadow=m.receiveShadow=true;pai.add(m);return m;
   }
   // halo de luz (chamas, portais e magia)
   let texHalo;
@@ -475,6 +475,111 @@ const R3D=(()=>{
     g.userData.pernas=[[-11,10],[11,10],[-11,-18],[11,-18]].map(([x,z])=>{const q=parte(c,x,11,z);b(q,0,-6,0,9,12,10,pelo);b(q,0,-11,3,9,3,5,'#3a2a20');return q});
     return g;
   }
+  // ---------- corpo inteiro novo (pernas longas, braços na medida, cabeça menor) e armaduras feitas para ele ----------
+  // medidas em unidades do corpo: quadril na altura 30, ombro 47, cabeça de 50 a 61
+  const NOVO={quadril:30,ombroX:9.4,ombroY:47.2,mao:-20.5,capaY:48};
+  function mapaCorpo(o){ // peças antigas (raça, itens, extras de classe) vão para o lugar equivalente no corpo novo
+    const p=o.position,s=o.scale;
+    if(p.y>=29.5){p.set(p.x*.72,55.5+(p.y-36)*.72,p.z*.72);s.multiplyScalar(.72)}
+    else if(p.y>=11){p.set(p.x*.7,31+(p.y-11),p.z*.66);s.set(s.x*.7,s.y,s.z*.66)}
+    else{p.set(p.x*.7,31-(11-p.y)*2.4,p.z*.66);s.set(s.x*.7,s.y*2.4,s.z*.66)}
+  }
+  function armaduraNova(cls,D,pele,{corpo,pe,pd,be,bd,capa}){
+    const {m,m2,det,escuro,roupa}=D,L={luz:true},t=D.tipo,S=SOMBRA_ROSTO;
+    const couro='#3b2a1e',couro2='#55402e';
+    // corpo de baixo: pescoço, cabeça, mãos (pele) e roupa por baixo
+    b(corpo,0,50,0,4.6,2.4,4.6,pele);b(corpo,0,55.5,0,10.4,10.4,10.4,pele);
+    b(corpo,0,31.6,0,13,3.2,8,escuro);b(corpo,0,36.2,0,12,6,7.4,roupa);b(corpo,0,44,0,14.4,10,8.4,roupa);
+    for(const q of [be,bd]){b(q,0,-1,0,4.6,4,5,roupa);b(q,0,-6.5,0,4,9,4.4,roupa);b(q,0,-14.5,0,3.8,8,4.2,roupa);b(q,0,-20.5,0,3.6,4,4,pele)}
+    for(const q of [pe,pd]){b(q,0,-7,0,5,14,5.4,escuro);b(q,0,-21,0,4.6,13,5,escuro);b(q,0,-28.4,1,5.4,3.6,7.6,'#2a2028')}
+    const rosto=()=>{b(corpo,0,55.4,5.4,10.8,10.6,.6,S);for(const s of [-1,1])b(corpo,s*1.9,56,5.7,1.6,1.2,.4,det,L)};
+    const capuz=(c,pont=0)=>{b(corpo,0,61.6,-.6,12.6,2.6,12.6,c);for(const s of [-1,1])b(corpo,s*6.1,55.4,-.6,1.4,12,12.4,c);b(corpo,0,55.4,-6.1,12.6,12,1.4,c);b(corpo,0,60.2,5.9,12.2,1.6,1,c);
+      for(let i=0;i<pont;i++)b(corpo,0,63.6+i*2.4,-1.6-i*1.3,8.4-i*2.6,2.6,8.4-i*2.6,c);rosto()};
+    const elmo=(c,c2)=>{b(corpo,0,56,0,12,12,12,c);b(corpo,0,62.4,0,10,1,10,c2);b(corpo,0,56.6,6.05,8.6,1.3,.4,S);b(corpo,0,56.6,6.25,7,.6,.3,det,L);b(corpo,0,53.4,6.1,1.4,4.6,.5,c2);
+      for(const s of [-1,1])b(corpo,s*6.1,55,0,.5,7,10,c2);b(corpo,0,50.6,-1,9.6,2,9.6,c2)};
+    const peitoPlaca=()=>{b(corpo,0,44,4.5,15,10,1.6,m);b(corpo,0,44,5.4,1.6,8,.6,m2);for(const [y,w] of [[38.4,12.6],[36.2,12.2],[34,11.8]])b(corpo,0,y,4.1,w,1.8,1.4,y===36.2?m:m2);
+      b(corpo,0,44,-4.5,15,10,1.4,m);b(corpo,0,49.4,0,10,2,9.4,m2)};
+    const ombreiras=(k=1)=>{for(const s of [-1,1]){b(corpo,s*10,48.6,0,7*k,3,8.8*k,m);b(corpo,s*10,46.6,0,6.4*k,2,8.2*k,m2);b(corpo,s*10,50.2,0,5.6*k,.8,7.6*k,m2);b(corpo,s*10,48.6,4.5*k,4,.8,.4,det,L)}};
+    const manoplas=(c,c2)=>{for(const q of [be,bd]){b(q,0,-14,0,4.6,7,5,c);b(q,0,-10.4,0,5,1,5.4,c2);b(q,0,-20.5,0,4.2,4.4,4.6,c2);b(q,0,-1.2,0,5.4,4.6,5.8,c2)}};
+    const luvas=c=>{for(const q of [be,bd]){b(q,0,-15.5,0,4.4,5,4.8,c);b(q,0,-20.5,0,4,4.2,4.4,c)}};
+    const grevas=(c,c2)=>{for(const q of [pe,pd]){b(q,0,-4,0,5.8,6.4,6.2,c);b(q,0,-14.6,2.8,4.2,3,1.4,c2);b(q,0,-21.5,.2,5.2,11,5.6,c);b(q,0,-28.4,1.1,6,3.8,8.2,c2);b(q,0,-29.4,5.1,5,1.8,1,c2)}};
+    const botas=c=>{for(const q of [pe,pd]){b(q,0,-24.5,.4,5.4,8,6,c);b(q,0,-28.6,1.2,5.8,3.4,8,c);b(q,0,-20.8,.4,5.8,1.2,6.4,couro2)}};
+    const cinto=(c=couro)=>{b(corpo,0,31.8,0,13.8,2.4,8.8,c);b(corpo,0,31.8,4.5,2.4,2,.5,det)};
+    const saia=(c,ate=6)=>{const h=31-ate;b(corpo,0,ate+h/2,0,14.2,h,8.8,c);b(corpo,0,ate+.7,0,14.8,1.4,9.4,det,t==='manto'&&cls!=='necromante'?L:undefined)};
+    const capaN=(c,ate=14)=>{const h=NOVO.capaY-ate;b(capa,0,-h/2,0,14,h,1.4,c);b(capa,0,-h+.7,0,14.4,1.4,1.8,det);b(capa,0,-6,-.9,3.4,3.4,.5,det)};
+    // ---- por classe ----
+    if(t==='placa'){peitoPlaca();ombreiras(cls==='paladino'?1.15:1);manoplas(m,m2);grevas(m,m2);cinto(m2);
+      if(cls==='espadachim'){elmo(m,m2);for(const s of [-1,1])b(corpo,s*6.6,60,-1.5,1,3.4,4,det,L);b(corpo,0,26,4.6,7,9,.8,'#1d4743');b(corpo,0,28,5.1,4,1,.4,det);capaN('#1d2a2c')}
+      if(cls==='paladino'){elmo(m,m2);b(corpo,0,56.6,6.4,1.4,6,.4,det);b(corpo,0,62.4,0,10.4,.8,10.4,det);b(corpo,0,64.4,-1,2,4,9,'#5a1c22');b(corpo,0,22,4.7,7,17,.8,'#5a1c22');b(corpo,0,24,5.2,1.4,8,.4,det);b(corpo,0,26,5.2,5,1.4,.4,det);capaN('#3a1218',8)}
+      if(cls==='arcano'){elmo(m,m2);for(const s of [-1,1]){b(corpo,s*5.4,63.4,.6,1.8,4,1.8,m2);b(corpo,s*6.6,66,-.8,1.4,3,1.4,det,L)}for(const [x,y] of [[-3.6,46],[3.6,46],[0,42],[-2.4,39],[2.4,39]])b(corpo,x,y,5.5,1.2,1.2,.5,det,L);capaN('#151a2c')}
+    }else if(t==='couro'){
+      b(corpo,0,42.5,4.4,14.2,12,1.2,m);b(corpo,0,42.5,-4.4,14.2,12,1.2,m);const tir=b(corpo,0,41,5.2,2.4,18,.8,m2);tir.rotation.z=.7;
+      for(const s of [-1,1]){b(corpo,s*9.8,48,0,5.6,2.6,7,m2);b(corpo,s*9.8,46.6,3.6,5.6,.8,.6,det)}
+      cinto(m2);luvas(m2);botas(m);for(const q of [pe,pd]){b(q,0,-7,0,5.4,14,5.8,roupa);b(q,0,-11,2.8,4,1.4,.6,m2)}
+      if(cls==='arqueiro'){capuz(escuro);b(corpo,0,53,5.6,10,3.6,1,m);capaN(escuro,20)}
+      if(cls==='assassino'){capuz(escuro);b(corpo,0,52.6,5.6,10.2,4,1.2,roupa);b(corpo,0,49.2,2.6,13,2,7,det);for(const x of [-4,-1.8])b(corpo,x,33,5,1,5,1,'#c9cfdc');for(const x of [-4,-1.8])b(corpo,x,30,5,1.4,1.4,1.4,couro);capaN(roupa,22)}
+    }else if(t==='fera'){ // berserker
+      b(corpo,0,43,4.4,13.4,11,1,'#3a2a20');for(const s of [-1,1]){const x=b(corpo,0,41,5.1,2.4,17,.8,m2);x.rotation.z=s*.7}
+      b(corpo,0,49.6,0,17,4,11,'#2a2220');for(const [x,z] of [[-7,4],[7,4],[-8.6,-2],[8.6,-2],[0,-5.4],[-4,5],[4,5],[0,5.4]])b(corpo,x,50.6,z,3.4,3,3.4,'#3a302b');
+      b(corpo,0,56,0,12,6,11.6,m);b(corpo,0,58.8,0,12.4,1.2,12,m2);b(corpo,0,55.2,5.4,10.8,4.4,.6,S);for(const s of [-1,1])b(corpo,s*5.8,53,0,1.4,6,11,'#2a2220');for(const s of [-1,1])b(corpo,s*1.9,55.6,5.7,1.6,1.2,.4,det,L);b(corpo,0,53.6,6,1.4,4,.6,m2);
+      for(const s of [-1,1]){b(corpo,s*6.4,53,0,1.4,7,11,m);b(corpo,s*7.4,60,0,2.6,2.6,2.6,'#d9cfb4');b(corpo,s*9.4,62.4,-.6,2.2,3.4,2.2,'#cfc4a6');b(corpo,s*10.4,65.6,-1.6,1.8,3.4,1.8,'#e8dfc6');b(corpo,s*10.2,68.4,-2.6,1.4,2.2,1.4,'#f4eedc')}
+      cinto(m);b(corpo,0,26,4.6,6,8,.8,'#2a2220');luvas('#3a2a20');for(const q of [be,bd])b(q,0,-12,0,4.6,3,4.8,m2);botas('#2a2220');for(const q of [pe,pd]){b(q,0,-7,0,5.4,14,5.8,'#3a2a20');b(q,0,-17,0,5.2,2,5.6,det)}
+      b(capa,0,-12,0,15,24,1.8,'#2a2220');for(let i=0;i<5;i++)b(capa,-6+i*3,-25,0,2.4,2+(i%2)*2,1.8,'#3a302b');
+    }else if(t==='pano'){ // monge
+      capuz(escuro);b(corpo,0,63.6,0,16,1.2,16,'#3a2f22');b(corpo,0,65.2,0,9.6,2.4,9.6,'#3a2f22');b(corpo,0,64.4,0,10,.8,10,det);
+      b(corpo,0,43,4.5,13,11,1,escuro);const fx=b(corpo,0,42,5.1,3,15,.6,roupa);fx.rotation.z=.5;cinto('#5a4a32');b(corpo,2.4,28,4.8,1.4,5,.8,'#5a4a32');
+      for(let i=0;i<9;i++){const a=(i/8-.5)*2.2;b(corpo,Math.sin(a)*5.4,49-Math.cos(a)*2.2+2,4.8,1.4,1.4,1.4,i===4?det:'#3a2a1c')}
+      for(const q of [be,bd]){b(q,0,-15,0,4.4,6,4.8,'#d8cdb4');b(q,0,-20.5,0,4,4.2,4.4,'#d8cdb4')}
+      for(const q of [pe,pd]){b(q,0,-9,0,5.8,18,6.2,roupa);b(q,0,-19,0,5.4,2,5.8,'#d8cdb4');b(q,0,-28.6,1.2,5.6,3,7.6,'#4a3a26')}
+    }else if(t==='casca'){ // druida
+      b(corpo,0,57,0,11.6,8,11.4,m);for(const s of [-1,1])b(corpo,s*5.9,53,0,1.2,7,11,m);b(corpo,0,54.6,5.6,10,9,.8,m2);for(const s of [-1,1])b(corpo,s*2,55.6,6.1,1.6,1.2,.4,det,L);
+      for(const s of [-1,1]){b(corpo,s*3.6,62,0,1.4,6,1.4,'#5a4632');b(corpo,s*5.8,64.6,0,4.6,1.4,1.4,'#5a4632');b(corpo,s*7.6,67,0,1.4,4.6,1.4,'#5a4632');b(corpo,s*3.6,66,0,1.4,3,1.4,'#6b5640');b(corpo,s*6.8,63.4,1.2,2,2,2,det)}
+      for(const [x,y,w,h] of [[-3,46,6.4,5],[3.6,45,5.6,6.4],[-2.4,40,7,4.4],[3.6,39.4,5,4.4]])b(corpo,x,y,4.6,w,h,1.4,(x+y)%2?m:m2);b(corpo,0,44,-4.5,14.6,10,1.4,m);
+      for(const s of [-1,1]){b(corpo,s*9.8,48.4,0,6.4,3,8.4,m2);b(corpo,s*9.8,50.2,.6,4.4,1.4,6,det);b(corpo,s*11,49,3.2,2.2,2.2,2.2,'#5d8a3e')}
+      cinto('#4a3a26');for(const q of [be,bd]){b(q,0,-14,0,4.6,7,5,m);b(q,0,-20.5,0,4,4.2,4.4,m2)}
+      for(const q of [pe,pd]){b(q,0,-6,0,5.6,11,6,m);b(q,0,-14.6,2.8,3.6,2.6,1.2,'#5d8a3e');b(q,0,-22,.2,5.2,10,5.6,m2);b(q,0,-28.5,1.2,6,3.6,8,m)}
+      capaN('#3b2d1d',18);b(capa,4,-8,-.9,3,3,1,'#5d8a3e');
+    }else{ // manto: mago, necromante, bruxo, invocador
+      saia(roupa,4);b(corpo,0,49.4,-.6,14.4,3.2,10,escuro);b(corpo,0,40,4.6,2.6,17,.6,det,cls!=='necromante'?L:undefined);b(corpo,0,44,0,14.8,10,8.8,roupa);
+      for(const q of [be,bd]){b(q,0,-8,0,4.8,14,5,roupa);b(q,0,-15.4,0,5.6,3,5.8,escuro);b(q,0,-16.4,0,5.8,.8,6,det)}
+      for(const q of [pe,pd])b(q,0,-28.6,1.6,5.2,3,7.6,'#1e1a22');
+      capaN(escuro,6);
+      if(cls==='mago'){capuz(roupa);for(const [y,w] of [[63.4,11],[66.2,8],[68.8,5.2],[71,2.8]])b(corpo,0,y,-1.6-(66-y)*-.3,w,2.8,w,roupa);b(corpo,0,62.8,-.6,13,.8,13,det,L);for(const y of [45,40,35])b(corpo,0,y,5.4,4,.8,.4,det,L)}
+      if(cls==='necromante'){capuz(escuro,2);b(corpo,0,58.6,5.7,7.4,3.6,1,m2);b(corpo,0,56,5.7,8.6,.6,.4,m);for(const x of [-2.2,0,2.2])b(corpo,x,54,5.7,1.2,1.8,.6,m2);
+        for(const y of [46,43.6,41.2])b(corpo,0,y,5,10,1,.8,m2);b(corpo,0,43.6,5.4,1.6,7,.6,m);for(const s of [-1,1]){b(corpo,s*10,48.8,0,6,5,6,m2);b(corpo,s*10,49.2,3.1,4.4,3,.5,S);b(corpo,s*10-1,49.6,3.4,.9,.9,.3,det,L);b(corpo,s*10+1,49.6,3.4,.9,.9,.3,det,L)}}
+      if(cls==='bruxo'){capuz(escuro,1);for(const s of [-1,1]){b(corpo,s*5.6,63.4,0,2.2,4.4,2.2,'#1a1416');b(corpo,s*7.4,66.4,-1.4,1.8,3.6,1.8,'#1a1416');b(corpo,s*8.2,68.6,-2.8,1.4,2,1.4,det,L)}for(let i=0;i<7;i++)b(corpo,-6+i*2,48-i*1.3,4.9,1.6,1.6,.9,'#57505a')}
+      if(cls==='invocador'){capuz(roupa,1);b(corpo,0,59.6,6.2,11,.9,.8,m2);b(corpo,0,59.6,6.7,2.2,2.2,.6,det,L);for(const s of [-1,1])b(corpo,s*3.6,59.6,6.6,1.2,1.2,.5,det,L);b(corpo,0,44,5,5,5,.5,m2);b(corpo,0,44,5.4,2.2,2.2,.4,det,L)}
+    }
+  }
+  function acentosNovos(eq,D,{corpo,pe,pd,be,bd}){
+    const cor=it=>COR_RAR[it.rar]||COR_RAR[0],luz=it=>it.rar>=3?{luz:true}:undefined,C=eq.capacete,P=eq.peitoral,G=eq.luvas,Lc=eq.calcas,B=eq.botas;
+    if(C){if(/Coroa/.test(C.nome)){b(corpo,0,63.4,0,12.8,1.8,12.8,'#c9952c');for(const x of [-4.4,0,4.4])b(corpo,x,65.6,5.6,2,3,2,'#ecc04f');b(corpo,0,63.4,6.5,1.8,1.4,.6,cor(C),{luz:true})}
+      else{b(corpo,0,60.4,6.4,1.8,1.8,.6,cor(C),luz(C));if(C.rar>=2)for(const s of [-1,1])b(corpo,s*6.5,58,1,.6,1.6,1.6,cor(C),luz(C))}}
+    if(P){b(corpo,0,45.4,5.6,2.2,2.2,.6,cor(P),luz(P));if(P.rar>=3&&D.tipo==='placa')for(const s of [-1,1])b(corpo,s*10,50.8,0,5.8,.6,7.8,cor(P),luz(P))}
+    if(G)for(const q of [be,bd])b(q,0,-11.6,0,5.2,.8,5.6,cor(G),luz(G));
+    if(Lc)for(const q of [pe,pd])b(q,0,-14.6,3.4,3,1.6,.6,cor(Lc),luz(Lc));
+    if(B)for(const q of [pe,pd])b(q,0,-29.4,5.7,5.8,.8,.6,cor(B),luz(B));
+  }
+  // passa o modelo montado no formato antigo para o corpo novo
+  function remodelar(cls,D,pele,P){
+    const {g,corpo,pe,pd,be,bd,capa,arma}=P,cx=q=>q.children.filter(o=>o.isMesh&&o.geometry===caixaGeo);
+    const tira=q=>{for(const o of cx(q))if(o.userData.base)q.remove(o)};[corpo,pe,pd,be,bd,capa].forEach(tira);
+    for(const o of cx(corpo))mapaCorpo(o);
+    for(const o of cx(corpo)){const p=o.position;if(p.y>49.5&&p.y<61.5&&p.z>4.6&&Math.abs(p.x)<5.6)corpo.remove(o)} // focinho, presas e barba ficam por baixo da máscara
+    for(const c of corpo.children)if(c.isGroup&&![pe,pd,be,bd,capa].includes(c)){const t={position:c.position.clone(),scale:new T.Vector3(1,1,1)};mapaCorpo(t);c.position.copy(t.position);c.scale.multiplyScalar(.72)}
+    for(const q of [be,bd]){for(const o of cx(q)){o.position.set(o.position.x*.66,o.position.y*1.28,o.position.z*.62);o.scale.multiplyScalar(.66)}
+      for(const c of q.children)if(c.isGroup){c.position.set(c.position.x*.66,NOVO.mao+(c.position.y+16)*.7,Math.min(1.2,c.position.z*.25));if(c.children.length&&c.children.every(o=>o.geometry===caixaGeo))c.scale.multiplyScalar(.62)}}
+    for(const q of [pe,pd])for(const o of cx(q)){o.position.y=-30+(o.position.y+12)*2.4;o.scale.y*=2.4}
+    for(const o of cx(capa)){o.position.y*=1.6;o.scale.y*=1.6;o.scale.x*=.72;o.position.x*=.72}
+    pe.position.set(-3.4,NOVO.quadril,0);pd.position.set(3.4,NOVO.quadril,0);
+    be.position.set(-NOVO.ombroX,NOVO.ombroY,0);bd.position.set(NOVO.ombroX,NOVO.ombroY,0);capa.position.set(0,NOVO.capaY,-4.8);
+    g.scale.multiplyScalar(1.3/1.45);
+    // a arma em equilíbrio na mão: lâminas inclinadas para frente, cajados quase em pé
+    const bb=new T.Box3();arma.updateMatrixWorld(true);for(const o of arma.children){o.updateMatrix();const e=new T.Box3().setFromObject(o);if(!e.isEmpty())bb.union(e)}
+    arma.position.set(0,NOVO.mao,.4);
+    if(!bb.isEmpty()){const s=bb.getSize(new T.Vector3());arma.rotation.x=s.z>s.y?.55:.08}
+    marcaArm=true;armaduraNova(cls,D,pele,{corpo,pe,pd,be,bd,capa});marcaArm=false;
+  }
   // proporção de corpo inteiro (pernas e braços longos, cabeça menor), como nos personagens de voxel de referência
   function proporcionar(g,{corpo,pe,pd,be,bd,capa,arma}){
     const caixas=q=>q.children.filter(o=>o.isMesh&&o.geometry===caixaGeo);
@@ -500,6 +605,7 @@ const R3D=(()=>{
     const raiz=grupo(),g=parte(raiz);g.scale.setScalar(1.45);const DK=DARKP[cls],eqV=DK?{...eq,capacete:eq.capacete||OCULTO,peitoral:eq.peitoral||OCULTO}:eq,[roupa,escuro,detalhe]=DK?[DK.roupa,DK.escuro,DK.det]:NOVAS[cls]?.veste||VESTE[cls]||VESTE.espadachim,R_=RACAS[raca]||RACAS.humano,vis=arsenal.visual,pele=R_.peles[vis.pele]||R_.peles[0];
     const esc=R_.escala||[1,1,1];g.scale.set(1.45*esc[0],1.45*esc[1],1.45*esc[2]);
     sombra(g,13);
+    const novo=!!DK&&!semProporcao;marcaBase=novo;
     const corpo=parte(g);raiz.userData.corpo=corpo;
     const pe=parte(corpo,-6,11,0),pd=parte(corpo,6,11,0);
     b(pe,0,-6,0,7,11,8,'#2b2433');b(pd,0,-6,0,7,11,8,'#2b2433');raiz.userData.pernas=[pe,pd];
@@ -519,6 +625,7 @@ const R3D=(()=>{
     for(const q of [be,bd]){b(q,0,-12,0,7,4,8,'#6b4326');b(q,0,0,0,8,5,9,escuro)}
     raiz.userData.outro=be;
     raiz.userData.braco=bd;
+    marcaBase=false;
     const arma=parte(bd,0,-16,3);
     if(NOVAS[cls])vestirClasseNova(cls,eqV,{corpo,be,bd,arma},detalhe,escuro,el);
     else if(cls==='mago'){
@@ -556,11 +663,12 @@ const R3D=(()=>{
     }
     if(DK){ // a armadura é sempre a da classe; a peça equipada aparece nos detalhes da cor da raridade
       const resto={...eq};for(const k of ARMADURA_ESP)delete resto[k];
-      vestir(resto,{corpo,pe,pd,be,bd,capa});marcaArm=true;armaduraDark(cls,{},{corpo,pe,pd,be,bd,capa});acentos(cls,eq,{corpo,pe,pd,be,bd,capa});marcaArm=false;
+      vestir(resto,{corpo,pe,pd,be,bd,capa});if(!novo){marcaArm=true;armaduraDark(cls,{},{corpo,pe,pd,be,bd,capa});acentos(cls,eq,{corpo,pe,pd,be,bd,capa});marcaArm=false}
     }else vestir(eq,{corpo,pe,pd,be,bd,capa});
     tracos(raca,pele,cabelo,{corpo,capa});
     if(coroa){b(corpo,0,cls==='mago'?44:50,0,12,3,12,'#ffd166');for(const x of [-5,0,5])b(corpo,x,cls==='mago'?47:53,4,3,4,3,'#ffd166')}
-    if(!semProporcao)proporcionar(g,{corpo,pe,pd,be,bd,capa,arma});
+    if(novo){remodelar(cls,DK,pele,{g,corpo,pe,pd,be,bd,capa,arma});marcaArm=true;acentosNovos(eq,DK,{corpo,pe,pd,be,bd});marcaArm=false}
+    else if(!semProporcao)proporcionar(g,{corpo,pe,pd,be,bd,capa,arma});
     voxelizar(raiz,DARKP[cls]?cls:null);
     return raiz;
   }
