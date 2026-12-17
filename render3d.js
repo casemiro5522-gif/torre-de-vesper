@@ -25,9 +25,10 @@ const R3D=(()=>{
   }
   function grupo(){const g=new T.Group();g.userData={mats:new Map(),dono:null};g.userData.dono=g;return g}
   function parte(pai,x=0,y=0,z=0){const s=new T.Group();s.position.set(x,y,z);s.userData.dono=pai.userData.dono;pai.add(s);return s}
+  let marcaArm=false; // peças da armadura de fora ganham blocos de meia unidade; o corpo de baixo fica com blocos de uma
   function b(pai,x,y,z,w,h,d,cor,extra){
     const m=new T.Mesh(caixaGeo,material(pai.userData.dono,cor,extra));
-    m.position.set(x,y,z);m.scale.set(w,h,d);if(!extra?.luz&&!extra?.op)m.castShadow=m.receiveShadow=true;pai.add(m);return m;
+    m.position.set(x,y,z);m.scale.set(w,h,d);if(marcaArm)m.userData.arm=true;if(!extra?.luz&&!extra?.op)m.castShadow=m.receiveShadow=true;pai.add(m);return m;
   }
   // halo de luz (chamas, portais e magia)
   let texHalo;
@@ -87,8 +88,8 @@ const R3D=(()=>{
       if(pont)for(let i=0;i<pont;i++)b(corpo,0,48+i*3.2,-2-i*1.6,12-i*3,3.4,12-i*3,c);rosto()};
     const elmo=(c,c2)=>{b(corpo,0,37.5,0,17.4,15.6,16.4,c);b(corpo,0,45.8,0,15,1.6,14,c2);b(corpo,0,38.5,8.3,12.5,1.5,.6,SOMBRA_ROSTO);b(corpo,0,38.5,8.45,10,.7,.4,det,L);b(corpo,0,34,8.4,2,7,.8,c2);for(const s of [-1,1])b(corpo,s*8.9,36,0,.8,10,14,c2)};
     const pauldrons=(c,c2,k=1)=>{for(const s of [-1,1]){b(corpo,s*12.8,29.2,0,10*k,4,14*k,c);b(corpo,s*12.8,26.6,0,9*k,2.6,13*k,c2);b(corpo,s*12.8,31.5,0,8*k,1.2,12*k,c2);b(corpo,s*12.8,29.2,7*k+.3,7*k,1.2,.6,det,L)}};
-    const luvas=(c,c2,placa)=>{for(const q of [be,bd]){b(q,0,-12.5,0,7.2,5,8,c);if(placa){b(q,0,-16.5,0,6.8,4,7.6,c2);b(q,0,-10,0,7.6,1.4,8.4,c2)}else b(q,0,-16.2,0,6.6,4.4,7.4,c)}};
-    const grevas=(c,c2,placa)=>{for(const q of [pe,pd]){b(q,0,-4,0,8.2,7,9,c);b(q,0,-10,1,8.6,4,11.4,c2);if(placa){b(q,0,-1.5,4.8,5,3,1.2,c2);b(q,0,-6.5,4.9,6,4,1.2,m2)}}};
+    const luvas=(c,c2,placa)=>{for(const q of [be,bd]){b(q,0,-12.3,0,7.8,5.2,8.8,c);if(placa){b(q,0,-16.6,0,6.8,5,7.6,c2);b(q,0,-9.9,0,8.2,1.4,9.2,c2)}else b(q,0,-16.4,0,6.6,5.4,7.6,c)}}; // maiores que a manga e a mão de baixo: sem faces sobrepostas
+    const grevas=(c,c2,placa)=>{for(const q of [pe,pd]){b(q,0,-4,0,8.2,7,9,c);b(q,0,-10,1,8.6,4.6,11.6,c2);if(placa){b(q,0,-1.5,4.8,5,3,1.2,c2);b(q,0,-6.5,4.9,6,4,1.2,m2)}}};
     const t=D.tipo;
     if(!eq.capacete){
       if(cls==='espadachim'){elmo(m,m2);for(const s of [-1,1])b(corpo,s*9.4,43,-2,1.4,4,6,det,L)}
@@ -150,43 +151,75 @@ const R3D=(()=>{
   // a cor de cada bloco segue o material (placa, couro, pano, pele, osso, casca, ouro), com rebites e costuras
   const geoDet=new Map();
   const hashD=(a,b,c)=>((a*73856093^b*19349663^c*83492791)>>>0)%1000/1000;
-  function padrao(mat,f,i,j,ni,nj,cor,acc){
-    const r=hashD(i+f*31,j,ni*7+nj),bordaI=i===0||i===ni-1,bordaJ=j===0||j===nj-1;let k=1;
-    if(mat==='placa'){k=.95+r*.1;if(j===nj-1)k=1.22;else if(j===0)k=.72;else if(bordaI)k=1.08;if(nj>8&&j%6===3&&!bordaI)k*=.78;if(ni>8&&i%7===3&&!bordaJ)k*=.86}
-    else if(mat==='couro'){k=.88+r*.22;if((bordaI&&ni>3)||(bordaJ&&nj>3))k=.8;if(((i===1||i===ni-2)&&ni>4&&j%2===0)||((j===1||j===nj-2)&&nj>4&&i%2===0))k=1.45;if(r>.93)k=.7}
-    else if(mat==='pano'){k=((i+j)&1?1.08:.92)*(.92+r*.14);if(i%4===0&&ni>6)k*=.72;
-      if(acc&&f<4&&nj>4&&(j===0||j===2)&&ni>3){const t=j===0?.55:.3;return [cor.r*(1-t)+acc.r*t,cor.g*(1-t)+acc.g*t,cor.b*(1-t)+acc.b*t]} // barra bordada
-      if(acc&&f<4&&nj>8&&ni>8&&(i+j)%5===0&&j>3&&j<nj-2&&r>.72){const t=.18;return [cor.r*(1-t)+acc.r*t,cor.g*(1-t)+acc.g*t,cor.b*(1-t)+acc.b*t]}}
-    else if(mat==='pele'){k=.7+r*.6}
-    else if(mat==='osso'){k=.9+r*.15;if(r>.9)k=.62;if(j===nj-1)k*=1.08}
-    else if(mat==='casca'){k=(i%3===0?.75:1.05)+r*.12;if(r>.95)k=.55}
-    else if(mat==='ouro'){k=.9+r*.15;if(j===nj-1)k=1.3;if(j===0)k=.7}
-    else{k=.94+r*.1;if(j===nj-1)k=1.1;if(j===0)k=.85}
-    return [cor.r*k,cor.g*k,cor.b*k];
+  const misturaC=(c,a,t)=>[c[0]*(1-t)+a.r*t,c[1]*(1-t)+a.g*t,c[2]*(1-t)+a.b*t];
+  // cor de um bloco de meia unidade; x,y em unidades a partir do canto, W,H = tamanho da face
+  function padrao(mat,f,x,y,W,H,cor,acc){
+    const r=hashD(Math.round(x*2)+f*131,Math.round(y*2),Math.round(W*7+H*3)),r2=hashD(Math.floor(x)+f*17,Math.floor(y),9);
+    const bx=Math.min(x,W-.5-x),by=Math.min(y,H-.5-y),grande=W>=5&&H>=5;let k=1;
+    const base=[cor.r,cor.g,cor.b];
+    if(mat==='placa'){
+      k=.94+r*.08+(r2-.5)*.06;
+      if(y>=H-.5)k=1.3;else if(y>=H-1)k=1.14;else if(y<.5)k=.62;else if(y<1)k=.8;else if(bx<.5)k=1.1;
+      if(grande&&by>=1&&bx>=1){
+        if(H>8&&Math.abs((y%6)-3)<.25)k*=.7;            // emenda entre placas
+        if(W>8&&Math.abs((x%7)-3.5)<.25)k*=.82;
+        if(bx>=1.5&&by>=1.5&&(bx<2||by<2))k*=1.12;      // friso interno
+        if(W>=8&&H>=8&&Math.abs(Math.abs(x-W/2+.25)-Math.abs(y-H/2+.25))<.3&&bx>2&&by>2)k*=1.15; // gravura em losango
+      }
+    }else if(mat==='couro'){
+      k=.86+r*.18+(r2-.5)*.12;
+      if(bx<.5||by<.5)k=.74;
+      if((Math.abs(bx-.5)<.01&&W>=3&&Math.round(y*2)%2===0)||(Math.abs(by-.5)<.01&&H>=3&&Math.round(x*2)%2===0))k=1.55; // costura
+      if(r>.96)k=.66;
+    }else if(mat==='pano'){
+      k=(Math.round(x*2)+Math.round(y*2))%2?1.07:.93;k*=.93+r*.1;
+      if(W>4&&Math.abs((x%2.5)-1.25)<.25)k*=.76;       // dobras
+      if(y<.5)k*=.72;
+      if(acc&&f<4&&H>4&&W>2){
+        if(y>=.5&&y<1)return misturaC(base,acc,.55);if(y>=1.5&&y<2)return misturaC(base,acc,.35); // barra dupla
+        if(H>8&&W>9&&y>3&&y<H-2){const mx=((x+1.5)%3)-1.5,my=((y+1.5)%3)-1.5;if(Math.abs(Math.abs(mx)+Math.abs(my)-1)<.26)return misturaC(base,acc,.2)} // losangos bordados
+      }
+    }else if(mat==='pele'){k=.62+r*.7;if(r2>.8)k*=1.15}
+    else if(mat==='osso'){k=.9+r*.14;if(Math.abs(((x+y*.6)%4)-2)<.25&&r2>.5)k=.6;if(y>=H-.5)k*=1.1}
+    else if(mat==='casca'){k=(Math.round(x*2)%3===0?.7:1.05)+r*.12;if(r2>.92&&r>.5)k=.5}
+    else if(mat==='ouro'){k=.9+r*.14;if(y>=H-.5)k=1.35;else if(y<.5)k=.65}
+    else{k=.93+r*.1;if(y>=H-.5)k=1.12;else if(y<.5)k=.82}
+    return [base[0]*k,base[1]*k,base[2]*k];
   }
-  function geometriaDet(w,h,d,hex,mat,accHex){
-    const chave=[w,h,d,hex,mat,accHex].join('|');let g=geoDet.get(chave);if(g)return g;
-    const pos=[],nor=[],col=[],idx=[],C=new T.Color(hex),S=1,acc=accHex?new T.Color(accHex):null;
-    {const l=C.r*.3+C.g*.59+C.b*.11;if(l<.06)C.lerp(new T.Color('#4a4458'),.16)} // tons quase pretos ganham um pouco de leitura
+  function geometriaDet(w,h,d,hex,mat,accHex,fino){
+    const chave=[w,h,d,hex,mat,accHex,fino].join('|');let g=geoDet.get(chave);if(g)return g;
+    const pos=[],nor=[],col=[],idx=[],C=new T.Color(hex),acc=accHex?new T.Color(accHex):null;
+    {const l=C.r*.3+C.g*.59+C.b*.11;if(l<.06)C.lerp(new T.Color('#4a4458'),.16)}
     const quad=(o,A,B,n,c)=>{const v=pos.length/3;for(const [p,q] of [[0,0],[1,0],[1,1],[0,1]])pos.push(o[0]+A[0]*p+B[0]*q,o[1]+A[1]*p+B[1]*q,o[2]+A[2]*p+B[2]*q),nor.push(...n),col.push(...c);
       const cr=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];if(cr[0]*n[0]+cr[1]*n[1]+cr[2]*n[2]>0)idx.push(v,v+1,v+2,v,v+2,v+3);else idx.push(v,v+2,v+1,v,v+3,v+2)};
-    // faces: [normal, origem, eixo i (largura), eixo j (sempre "para cima" quando dá)]
+    const cubo=(c,U,V,N,cor)=>{const sc=(v,k)=>v.map(x=>x*k),ad=(...vs)=>[0,1,2].map(i=>vs.reduce((t,v)=>t+v[i],0)),nm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+      for(const [E,P,Q] of [[N,U,V],[U,V,N],[V,U,N]])for(const sg of [1,-1])quad(ad(c,sc(E,sg),sc(P,-1),sc(Q,-1)),sc(P,2),sc(Q,2),nm(sc(E,sg)),cor)};
     const X=w/2,Y=h/2,Z=d/2;
     const F=[[[0,0,1],[-X,-Y,Z],[w,0,0],[0,h,0]],[[0,0,-1],[X,-Y,-Z],[-w,0,0],[0,h,0]],[[1,0,0],[X,-Y,Z],[0,0,-d],[0,h,0]],[[-1,0,0],[-X,-Y,-Z],[0,0,d],[0,h,0]],[[0,1,0],[-X,Y,Z],[w,0,0],[0,0,-d]],[[0,-1,0],[-X,-Y,-Z],[w,0,0],[0,0,d]]];
     F.forEach(([n,o,A,B],f)=>{
-      const la=Math.hypot(...A),lb=Math.hypot(...B),ni=Math.max(1,Math.round(la/S)),nj=Math.max(1,Math.round(lb/S));
+      const la=Math.hypot(...A),lb=Math.hypot(...B),S=f===5?99:f===4?1:(fino&&la>=2.5&&lb>=2.5?.5:1),ni=Math.max(1,Math.round(la/S)),nj=Math.max(1,Math.round(lb/S)),ca=la/ni,cb=lb/nj; // base sem divisão: quase nunca aparece
       for(let i=0;i<ni;i++)for(let j=0;j<nj;j++){
         const oo=[o[0]+A[0]*i/ni+B[0]*j/nj,o[1]+A[1]*i/ni+B[1]*j/nj,o[2]+A[2]*i/ni+B[2]*j/nj];
-        const jj=f>=4?Math.round(nj/2):j; // topo e base sem gradiente vertical
-        quad(oo,A.map(a=>a/ni),B.map(b=>b/nj),n,f===5?padrao(mat,f,i,j,ni,nj,C).map(x=>x*.8):padrao(mat,f,i,jj,ni,f>=4?nj+2:nj,C,f<4?acc:null));
+        let c=f<4?padrao(mat,f,i*ca,j*cb,la,lb,C,acc):padrao(mat,f,i*ca,lb/2,la,lb+2,C,null);if(f===5)c=c.map(x=>x*.8);
+        quad(oo,A.map(a=>a/ni),B.map(b=>b/nj),n,c);
       }
-      // rebites nas placas grandes (frente e laterais)
-      if(mat==='placa'&&f<4&&la>=6&&lb>=6)for(const [a,bq] of [[1,1],[ni-2,1],[1,nj-2],[ni-2,nj-2]]){
-        const c=[o[0]+A[0]*(a+.5)/ni+B[0]*(bq+.5)/nj+n[0]*.25,o[1]+A[1]*(a+.5)/ni+B[1]*(bq+.5)/nj+n[1]*.25,o[2]+A[2]*(a+.5)/ni+B[2]*(bq+.5)/nj+n[2]*.25];
-        const rc=[C.r*1.5,C.g*1.5,C.b*1.5],s=.35;
-        for(const [nn,AA,BB] of [[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]])
-          quad([c[0]+nn[0]*s-(AA[0]+BB[0])*s,c[1]+nn[1]*s-(AA[1]+BB[1])*s,c[2]+nn[2]*s-(AA[2]+BB[2])*s],AA.map(x=>x*s*2),BB.map(x=>x*s*2),nn,rc);
+      if(f>=4)return;
+      const em=(a,bq,sai)=>[o[0]+A[0]*a/la+B[0]*bq/lb+n[0]*sai,o[1]+A[1]*a/la+B[1]*bq/lb+n[1]*sai,o[2]+A[2]*a/la+B[2]*bq/lb+n[2]*sai];
+      const ua=A.map(x=>x/la),ub=B.map(x=>x/lb);
+      // relevo de verdade: rebites, moldura e tachas
+      if(mat==='placa'&&la>=5&&lb>=5){
+        const rc=[C.r*1.6,C.g*1.6,C.b*1.6];
+        for(const a of [.75,la-.75])for(let bq=.75;bq<=lb-.7;bq+=Math.max(2,(lb-1.5)/Math.floor((lb-1.5)/2.5)))cubo(em(a,bq,.18),ua.map(x=>x*(.2)),ub.map(x=>x*(.2)),n.map(x=>x*(.2)),rc);
       }
+      if(mat==='placa'&&la>=4&&lb>=3){ // moldura saliente no alto da placa
+        const c=[C.r*1.25,C.g*1.25,C.b*1.25];
+        const p=em(0,lb-.25,0);const P=[p[0]+n[0]*.15,p[1]+n[1]*.15,p[2]+n[2]*.15];
+        for(const [nn,AA,BB,o2] of [[n,ua.map(x=>x*la),ub.map(x=>x*.5),[P[0]-ub[0]*.25,P[1]-ub[1]*.25,P[2]-ub[2]*.25]]])quad(o2,AA,BB,nn,c);
+      }
+      if(mat==='couro'&&la>=4&&lb>=4){const rc=[C.r*1.9,C.g*1.7,C.b*1.4];for(const a of [1,la-1])for(const bq of [1,lb-1])cubo(em(a,bq,.12),ua.map(x=>x*(.18)),ub.map(x=>x*(.18)),n.map(x=>x*(.12)),rc)}
+      if(mat==='pele'&&la>=4&&lb>=3)for(let k=0;k<Math.floor(la*lb/6);k++){const a=hashD(k,f,1)*la,bq=hashD(k,f,2)*lb,s=.25+hashD(k,f,3)*.3,c=[C.r*(1+hashD(k,f,4)*.5),C.g*(1+hashD(k,f,4)*.5),C.b*(1+hashD(k,f,4)*.5)];cubo(em(a,bq,s),ua.map(x=>x*(.3)),ub.map(x=>x*(.3)),n.map(x=>x*(s)),c)}
+      if(mat==='casca'&&la>=4&&lb>=4)for(let k=0;k<Math.floor(la*lb/10);k++){const a=hashD(k,f,5)*la,bq=hashD(k,f,6)*lb;cubo(em(a,bq,.2),ua.map(x=>x*(.25)),ub.map(x=>x*(.6)),n.map(x=>x*(.2)),[C.r*.7,C.g*.7,C.b*.7])}
+      if(mat==='osso'&&la>=4&&lb>=4)cubo(em(la/2,lb*.7,.15),ua.map(x=>x*(.6)),ub.map(x=>x*(.2)),n.map(x=>x*(.15)),[C.r*1.1,C.g*1.1,C.b*1.1]);
     });
     g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();
     geoDet.set(chave,g);return g;
@@ -206,11 +239,13 @@ const R3D=(()=>{
   function detalhar(raiz,cls){
     const D=DARKP[cls];if(!D)return;const dono=raiz.userData.dono||raiz,mats=dono.userData.mats;
     const troca=[];raiz.traverse(o=>{if(o.isMesh&&o.geometry===caixaGeo&&o.material.isMeshLambertMaterial&&!o.material.transparent)troca.push(o)});
+    let ordem=0;
     for(const o of troca){
-      const s=o.scale;if(Math.min(s.x,s.y,s.z)<.5||Math.max(s.x,s.y,s.z)<2)continue;
+      const s=o.scale;ordem++;if(Math.min(s.x,s.y,s.z)<.5||Math.max(s.x,s.y,s.z)<2)continue;
       const hex='#'+o.material.color.getHexString(),mat=materialDet(hex,D,cls);if(!mat)continue;
       const w=Math.round(s.x*2)/2,h=Math.round(s.y*2)/2,d=Math.round(s.z*2)/2;
-      o.geometry=geometriaDet(w,h,d,hex,mat,mat==='pano'&&h>=6?D.det:null);o.scale.set(s.x/w,s.y/h,s.z/d);
+      const fino=!!o.userData.arm||o.parent===raiz.userData.capa; /* a capa aparece inteira de costas */o.geometry=geometriaDet(w,h,d,hex,mat,fino&&mat==='pano'&&h>=6?D.det:null,fino);const ep=.004+.0016*((ordem*7)%30); // peças desenhadas depois ficam um fio maiores: nada de faces brigando no mesmo plano
+      o.scale.set((s.x+ep)/w,(s.y+ep)/h,(s.z+ep)/d);
       let m=mats.get('detvx');if(!m){m=new T.MeshLambertMaterial({vertexColors:true});mats.set('detvx',m)}o.material=m;
     }
   }
@@ -409,7 +444,7 @@ const R3D=(()=>{
     }
     if(DK){ // a armadura é sempre a da classe; a peça equipada aparece nos detalhes da cor da raridade
       const resto={...eq};for(const k of ARMADURA_ESP)delete resto[k];
-      vestir(resto,{corpo,pe,pd,be,bd,capa});armaduraDark(cls,{},{corpo,pe,pd,be,bd,capa});acentos(cls,eq,{corpo,pe,pd,be,bd,capa});
+      vestir(resto,{corpo,pe,pd,be,bd,capa});marcaArm=true;armaduraDark(cls,{},{corpo,pe,pd,be,bd,capa});acentos(cls,eq,{corpo,pe,pd,be,bd,capa});marcaArm=false;
     }else vestir(eq,{corpo,pe,pd,be,bd,capa});
     tracos(raca,pele,cabelo,{corpo,capa});
     if(coroa){b(corpo,0,cls==='mago'?44:50,0,12,3,12,'#ffd166');for(const x of [-5,0,5])b(corpo,x,cls==='mago'?47:53,4,3,4,3,'#ffd166')}
@@ -1015,6 +1050,7 @@ const R3D=(()=>{
   function foto(cls,larg,alt,ang,longe,raca=arsenal.raca){
     const s=new T.Scene();s.add(new T.AmbientLight('#c9c0ff',1.8));const l=new T.DirectionalLight('#fff0dc',1.8);l.position.set(-1,2,2);s.add(l);
     const eq=cls==='nenhuma'?{}:visuais(cls),h=heroi(cls,cls!=='nenhuma'&&arsenal.conquistas.includes('coroa'),eq.arma?.ef.el==='ciclo'?'fogo':eq.arma?.ef.el,eq,raca);h.rotation.y=ang;s.add(h);
+    h.traverse(o=>{if(o.material?.transparent&&o.material.opacity<.5)o.visible=false}); // brilhos translúcidos viram caixas no retrato
     const c=new T.PerspectiveCamera(30,larg/alt,1,600);c.position.set(0,62,longe);c.lookAt(0,34,0);
     ren.setSize(larg*2,alt*2,false);ren.setClearColor('#000000',0);ren.render(s,c);
     const url=cvs.toDataURL();ren.setSize(BW,BH,false);return url;
@@ -1023,5 +1059,5 @@ const R3D=(()=>{
   const boneco=ang=>foto(arsenal.classe,200,250,ang,172);
   const previa=(cls,raca,ang,larg,alt)=>foto(cls,larg,alt,ang,178,raca);
 
-  return{iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
+  return{_heroi:(...a)=>heroi(...a),iniciar,quadro,rotulos,projetar,noChao,miraCentro,fixarCamera:()=>{ultimoCam=null},get camInfo(){return{pos:cam.position.toArray().map(Math.round)}},retrato,boneco,previa,vista,get pronto(){return ok}};
 })();

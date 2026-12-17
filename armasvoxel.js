@@ -173,7 +173,7 @@ const VOXARMA=(()=>{
     const mats=dono?.userData?.mats;
     const pega=(k,f)=>{let m=mats?.get(k);if(!m){m=f();mats?.set(k,m)}return m};
     if(par[0]){const m=new THREE.Mesh(par[0],pega('vox',()=>new THREE.MeshLambertMaterial({vertexColors:true})));m.castShadow=true;raiz.add(m)}
-    if(par[1])raiz.add(new THREE.Mesh(par[1],pega('voxluz',()=>new THREE.MeshBasicMaterial({vertexColors:true}))));
+    if(par[1])raiz.add(new THREE.Mesh(par[1],pega('voxluz',()=>new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}))));
     return raiz;
   }
   return {malha,TIPOS,PAL};
