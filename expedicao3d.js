@@ -12,7 +12,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     tumulo(p){b(p,0,8,0,28,16,42,'#8a94a0');b(p,0,18,0,32,5,46,'#a5aeb8');b(p,0,21.5,-4,5,1,20,'#5f6a74');b(p,0,21.5,-8,15,1,5,'#5f6a74')},
     grade(p){for(let i=-2;i<=2;i++)b(p,i*10,24,0,3,48,3,'#7d8aa5');for(const y of [3,45])b(p,0,y,0,48,4,4,'#7d8aa5')},
     rocha(p){b(p,0,11,0,34,22,30,'#6a5a4e');b(p,12,6,11,20,13,18,'#77665a');b(p,-11,22,-4,16,15,16,'#5f5046')},
-    cristal(p){for(const [x,h,w] of [[0,44,13],[-13,26,9],[13,20,9]]){b(p,x,h/2,0,w,h,w,'#7fe0ff',{luz:true,op:.9}).rotation.z=-x*.015}b(p,0,18,0,44,42,38,'#7fe0ff',{luz:true,op:.12})}
+    cristal(p){const cc=DET()?'#a877ff':'#7fe0ff';for(const [x,h,w] of [[0,44,13],[-13,26,9],[13,20,9]]){b(p,x,h/2,0,w,h,w,cc,{luz:true,op:.9}).rotation.z=-x*.015}b(p,0,18,0,44,42,38,cc,{luz:true,op:.12})}
   };
   // [corpo, tampa, ferragem] de cada tipo de baú
   const TINTA={comum:['#8a5a2b','#a8703a','#8a93a8'],incomum:['#5a5a2e','#6f7a3a','#7fd66b'],raro:['#2f4a7a','#3f62a0','#8fd3ff'],epico:['#4a2a6e','#62388f','#c77dff'],
@@ -44,8 +44,12 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     saida(g){const h=halo('#5fd0c0',180,.45);h.position.y=30;g.add(h);const aneis=[];for(let k=0;k<3;k++){const a=parte(g,0,8+k*16,0),r=30-k*7;for(let i=0;i<10;i++){const q=i/10*Math.PI*2;b(a,Math.cos(q)*r,0,Math.sin(q)*r,9,7,9,'#5fd0c0',{luz:true,op:.85-k*.2})}aneis.push(a)}g.userData.aneis=aneis}
   };
 
-  const PEDRA=['#8a807f','#7d7476','#948a86','#716a70'],PISO=['#8d8078','#80746e','#978880','#756a66'];
+  // visual detalhado: pedra fria (azul acinzentada); desligado: a paleta quente de antes
+  const DET=()=>typeof opc==='function'&&opc('texturas')!==false&&typeof TEX!=='undefined';
+  let PEDRA,PISO;
   function montar(m){
+    const det=DET();
+    PEDRA=det?['#6e7486','#666b7c','#767c8e','#5f6474']:['#8a807f','#7d7476','#948a86','#716a70'];PISO=det?['#5e6070','#575867','#666878','#515260']:['#8d8078','#80746e','#978880','#756a66'];
     const raiz=new T.Group(),TS=m.ts,{nx,ny,t}=m;
     const rnd=(()=>{let s=corrida.semente%2147483646+1;return()=>(s=(s*16807)%2147483647)/2147483647})();
     const um=l=>l[rnd()*l.length|0];
@@ -56,7 +60,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     const AMB={cripta:{fogo:[0xff7a1a,0xffb52e,0xffe9a0],halo:'#ff8a2a',luz:'#ff9240'},agua:{fogo:[0xff8a3a,0xffc25a,0xfff0b0],halo:'#ffa050',luz:'#ffb070'},
       lava:{fogo:[0xff4a10,0xff8a1a,0xffd060],halo:'#ff5a1a',luz:'#ff6a30'},gelo:{fogo:[0x5fb8ff,0x9fd8ff,0xe8f6ff],halo:'#7fc8ff',luz:'#a8d8ff'},torre:{fogo:[0xa05aff,0xc890ff,0xf0e0ff],halo:'#b070ff',luz:'#c08cff'}};
     const faixa=andar<=3?'cripta':andar<=6?'agua':andar===8?'gelo':andar===10?'torre':'lava',amb=AMB[faixa];
-    const tom=(cor,v,f=.3)=>C.set(cor).lerp(vivo,f).multiplyScalar(1+v).getHex();
+    const tom=(cor,v,f=det?.1:.3)=>C.set(cor).lerp(vivo,f).multiplyScalar(1+v).getHex();
     const salaDe=new Array(nx*ny);
     for(const s of m.salas)for(let j=s.y;j<s.y+s.h;j++)for(let i=s.x;i<s.x+s.w;i++)salaDe[j*nx+i]=s;
     const meio=(i,j)=>[(i+.5)*TS-OX,(j+.5)*TS-OZ];
@@ -133,10 +137,12 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       }
     }
     // instâncias em pedaços do mapa, para a placa de vídeo desenhar só o que aparece
-    const instancias=(lista,brilha,sombra=!brilha)=>{
+    const instancias=(lista,brilha,sombra=!brilha,tex=null)=>{
       const lotes=new Map();for(const q of lista){const k=Math.floor((q[0]+OX)/(TS*12))+':'+Math.floor((q[2]+OZ)/(TS*12));(lotes.get(k)||lotes.set(k,[]).get(k)).push(q)}
       for(const l of lotes.values()){
-        const mesh=new T.InstancedMesh(caixa,brilha?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),l.length);
+        const mat_=brilha?new T.MeshBasicMaterial():new T.MeshLambertMaterial();
+        if(det&&tex){const V2={piso:{span:80,chao:1},parede:{span:64,parede:1},teto:{span:80},madeira2:{span:48},rocha2:{span:64}};if(V2[tex])TEX.aplicar2(mat_,tex,V2[tex]);else TEX.aplicar(mat_,tex,{span:tex==='cristal'?16:40})}
+        const mesh=new T.InstancedMesh(caixa,mat_,l.length);
         l.forEach(([x,y,z,w,h,d,cor],n)=>{M.position.set(x,y,z);M.scale.set(w,h,d);M.updateMatrix();mesh.setMatrixAt(n,M.matrix);mesh.setColorAt(n,C.setHex(cor))});
         mesh.computeBoundingSphere();if(sombra){mesh.castShadow=mesh.receiveShadow=true}raiz.add(mesh);
       }
@@ -151,8 +157,8 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         for(let v=1;v<s.h;v+=3){const z=z0+(v-.5)*TS;vigas.push([cx,203,z,w,12,14,hex('#4a3426')])}
         vigas.push([cx,206,z0-TS/2+5,w,8,10,hex('#3d2b20')],[cx,206,z1+TS/2-5,w,8,10,hex('#3d2b20')]);
       }
-      instancias(forro,false,false);instancias(vigas,false,false)}
-    instancias(chao);instancias(paredes);instancias(rocha,false,false);if(luzes.length)instancias(luzes,false,false);
+      instancias(forro,false,false,'teto');instancias(vigas,false,false,'madeira2')}
+    instancias(chao,undefined,undefined,'piso');instancias(paredes,undefined,undefined,'parede');instancias(rocha,false,false,'rocha2');if(luzes.length)instancias(luzes,false,false);
     // enfeites baixos, sem colisão: cada tipo de sala ganha a sua cara
     const enfeites=[],brilhos=[];
     for(const s of m.salas){
@@ -191,9 +197,9 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       if(faixa==='gelo')for(let k=0;k<6;k++){const i=s.x+1+(rnd()*(s.w-2)|0),j=s.y+1+(rnd()*(s.h-2)|0);if(t[j*nx+i]!==1)continue;const [x,z]=meio(i,j);const h=10+rnd()*18;gelo.push([x+(rnd()-.5)*20,h/2,z+(rnd()-.5)*20,6+rnd()*6,h,6+rnd()*6,0xbfe4ff])}
       if(faixa==='torre'&&(s.tipo==='salao'||s.tipo==='templo'||s.tipo==='guardiao'))for(const x of [x0+TS,x1-TS]){p_(x,20,z0,10,40,10,'#5a4870');p_(x,44,z0,12,8,12,'#c08cff',brilhos)}
     }
-    if(lava.length)instancias(lava,true);
-    if(agua.length)instancias(agua,true);
-    if(gelo.length)instancias(gelo,false,false);
+    if(lava.length)instancias(lava,true,undefined,'lava');
+    if(agua.length)instancias(agua,true,undefined,'agua');
+    if(gelo.length)instancias(gelo,false,false,'cristal');
     if(enfeites.length)instancias(enfeites);
     if(brilhos.length)instancias(brilhos,true);
     if(fogos.length)instancias(fogos,true);
@@ -203,7 +209,8 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     for(const q of deParede){const dx=q.dx||0,dz=q.dz??1,h=halo(amb.halo,130,.5);h.position.set(q.x+dx*4,q.y+9,q.z+dz*4);raiz.add(h);
       const piso=halo('#ff9a40',190,.13);piso.position.set(q.x+dx*40,6,q.z+dz*40);raiz.add(piso)}
     for(const q of tochas)if(q.braseiro){const h=halo(amb.halo,150,.42);h.position.set(q.x,40,q.z+24);raiz.add(h)}
-    for(const o of m.obstaculos){const g=grupo(),[x,z]=meio(o.i,o.j);g.position.set(x,0,z);PROP[o.k](g);raiz.add(g)}
+    const magicos=[];
+    for(const o of m.obstaculos){const g=grupo(),[x,z]=meio(o.i,o.j);g.position.set(x,0,z);PROP[o.k](g);if(det){TEX.texturizarGrupo(g);if(o.k==='cristal')magicos.push({x,z})}raiz.add(g)}
     const portas=m.portas.map(q=>{
       const g=grupo();g.position.set(q.x-OX,0,q.y-OZ);if(q.deitado)g.rotation.y=Math.PI/2;
       if(q.chave==='rachada'){rachadura(g);raiz.add(g);return g}
@@ -230,7 +237,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
         if(g.userData.aneis)g.userData.aneis.forEach((a,i)=>a.rotation.y=tempo_*(i%2?-2:1.5));
       }
     }
-    return{raiz,tochas,quadro,m,versao:m.versao,luz:amb.luz};
+    return{raiz,tochas,quadro,m,versao:m.versao,luz:amb.luz,magicos:typeof magicos!=='undefined'?magicos:[],detalhado:det};
   }
   // grupo simples para peças soltas do próprio cenário
   function raiz_(r){const g=grupo();r.add(g);return g}

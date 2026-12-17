@@ -7,8 +7,8 @@ const R3D=(()=>{
   // vista: tamanho lógico da camada 2D por cima do 3D; BW x BH: tamanho real do desenho
   let VW=960,VH=600,BW=960,BH=600,cheia=false,leve=false,medida='',lentos=0,quadros=0,antesMs=0;
   const vista={get w(){return VW},get h(){return VH},get cheia(){return cheia},get leve(){return leve}};
-  let ren,cena,cam,chao,decal,decalCtx,decalTex,chaoTex,luzAmb,luzSol,luzHeroi,paredes,pedacos,cvs,ok=false,andarPintado=0;
-  const tochas=[],extras=[],pools={},usados={},ultimo=[];
+  let visualDet=false,ren,cena,cam,chao,decal,decalCtx,decalTex,chaoTex,luzAmb,luzSol,luzHeroi,paredes,pedacos,cvs,ok=false,andarPintado=0;
+  const tochas=[],extras=[],magicas=[],pools={},usados={},ultimo=[];
   const caixaGeo=T&&new T.BoxGeometry(1,1,1);
   const v3=T&&new T.Vector3();
 
@@ -392,6 +392,7 @@ const R3D=(()=>{
     solidos=new T.InstancedMesh(caixaGeo,new T.MeshLambertMaterial(),500);solidos.frustumCulled=false;solidos.count=0;cena.add(solidos);
     for(let i=0;i<5;i++){const l=new T.PointLight('#ff8a3d',0,200,0);cena.add(l);brilhos.push(l)}
     for(let i=0;i<(fino?4:1);i++){const l=new T.PointLight('#ff9240',0,340,0);cena.add(l);extras.push(l)}
+    for(let i=0;i<(fino?3:1);i++){const l=new T.PointLight('#9a5cff',0,300,1.45);cena.add(l);magicas.push(l)} // luz curta dos cristais
     medir();ok=true;return true;
   }
   // tamanho: numa partida o jogo ocupa a janela inteira; fora dela volta ao quadro 8:5
@@ -501,7 +502,10 @@ const R3D=(()=>{
     const perto=aberto.tochas.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).sort((a,b)=>a[0]-b[0]);
     const em=q=>[q.x+(q.dx||0)*26,q.y||80,q.z+(q.dz??1)*26]; // a luz sai para o lado em que a tocha está virada
     tochas.forEach((o,i)=>{const q=perto[i]?.[1];if(q)o.luz.position.set(...em(q));else o.luz.intensity=0});
-    extras.forEach((l,i)=>{const q=perto[tochas.length+i]?.[1];if(q){l.position.set(...em(q));l.intensity=1.9}else l.intensity=0});
+    const det=!!aberto.detalhado;
+    extras.forEach((l,i)=>{const q=perto[tochas.length+i]?.[1];if(q){l.position.set(...em(q));l.intensity=det?1.9*700:1.9;l.decay=det?1.45:0;l.distance=det?520:340}else l.intensity=0});
+    const mg=(aberto.magicos||[]).map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).sort((a,b)=>a[0]-b[0]);
+    magicas.forEach((l,i)=>{const q=mg[i]?.[1];if(q&&det){l.position.set(q.x,40,q.z);l.intensity=380}else l.intensity=0});
   }
 
   // ---------- tema do andar ----------
@@ -580,8 +584,12 @@ const R3D=(()=>{
     decor.vivos.forEach((o,i)=>{o.position.y=54+Math.sin(t*2+i)*6;o.rotation.y=t*.8+i});
     const escuro=vivo&&((boss&&boss.id==='rainha'&&boss.fase===1)||(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas));
     luzAmb.intensity=escuro?.3:.95;luzSol.intensity=escuro?.15:.6; // masmorra: a luz vem das tochas
-    tochas.forEach((o,i)=>{const f=1+Math.sin(t*11+i*2)*.15+Math.sin(t*23+i)*.08;o.fogo.scale.set(f,f*1.1,f);o.luz.intensity=(escuro?.8:2.3)*f;o.halo.material.opacity=.5*f});
-    if(!aberto)for(const l of extras)l.intensity=0;
+    {const det=!!aberto?.detalhado; // visual detalhado: ambiente frio, névoa mais perto, tochas com queda
+      if(det!==visualDet){visualDet=det;luzAmb.color.set(det?'#6c78b0':'#b4aed4');luzAmb.groundColor.set(det?'#1c1424':'#3a2a24');const f=det?'#0c0a16':'#0b0814';cena.fog.color.set(f);cena.background.set(f);cena.fog.near=det?380:650;cena.fog.far=det?1300:1800;ren.toneMappingExposure=det?1.4:1.15;
+        for(const o of tochas){o.luz.decay=det?1.45:0;o.luz.distance=det?520:380}}
+      if(det){luzAmb.intensity=escuro?.4:1.25;luzSol.intensity=escuro?.18:.35}}
+    tochas.forEach((o,i)=>{const f=1+Math.sin(t*11+i*2)*.15+Math.sin(t*23+i)*.08;o.fogo.scale.set(f,f*1.1,f);o.luz.intensity=(escuro?.8:2.3)*f*(visualDet?900:1);o.halo.material.opacity=.5*f});
+    if(!aberto){for(const l of extras)l.intensity=0;for(const l of magicas)l.intensity=0}
     luzHeroi.visible=vivo;
     if(aberto){acenderPerto(ax,az);aberto.quadro(corrida.exp,t)}
     decal.position.set(ax,2,az);
