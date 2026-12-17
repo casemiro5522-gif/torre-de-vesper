@@ -39,7 +39,7 @@ function definirTecla(acao,i,code){
 }
 
 // ---------- opções de jogo, vídeo e controle ----------
-const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true,texturas:true,botaoDireito:'defesa',segurarAtaque:'carregar',folego:false};
+const OPC_PADRAO={sensMouse:1,inverterY:false,fov:74,balanco:true,tremor:true,barras:'perto',setaPerigo:true,legenda:true,mostrarFps:false,fpsMax:0,resolucao:1,sombras:true,botaoDireito:'defesa',segurarAtaque:'carregar',folego:false};
 const opc=k=>arsenal[k]??OPC_PADRAO[k];
 function aplicarOpcoes(){
   document.body.classList.toggle('semLegenda',!opc('legenda'));
@@ -77,7 +77,6 @@ function telaConfig(voltar){
     ${escolha('graf','Qualidade',[['auto','Automática'],['alta','Alta'],['leve','Leve']],arsenal.grafico||'auto')}
     ${faixa('res','Resolução interna',50,100,5,Math.round(opc('resolucao')*100),v=>v+'%')}
     ${chave('sombras','Sombras',opc('sombras'))}
-    ${chave('texturas','Visual detalhado',opc('texturas'),'texturas de pedra e madeira, paleta fria e luz das tochas; desligado volta ao visual liso (vale ao entrar no próximo andar)')}
     ${escolha('fpsMax','Limite de quadros',[[0,'Sem limite'],[60,'60'],[30,'30']],opc('fpsMax'))}
     ${chave('mostrarFps','Mostrar quadros por segundo',opc('mostrarFps'))}
     ${PC?'<div class="linha"><button id="cheia">Tela cheia ('+nomeAcao('cheia')+')</button></div>':''}`;
@@ -98,7 +97,7 @@ function telaConfig(voltar){
   const faixaLiga=(id,k,conv=x=>+x,fmt=x=>x)=>{const r=$(id);if(!r)return;r.oninput=()=>{arsenal[k]=conv(r.value);$(id+'V').textContent=fmt(r.value);aplicarOpcoes()};r.onchange=gravar};
   faixaLiga('sens','sensMouse',x=>+x,x=>(+x).toFixed(2));faixaLiga('fov','fov',x=>+x,x=>x+'°');faixaLiga('res','resolucao',x=>x/100,x=>x+'%');
   for(const k of ['efeitos','musica','ambiente']){const r=$('vol_'+k);if(r){r.oninput=()=>{arsenal.volumes=arsenal.volumes||{efeitos:.9,musica:.5,ambiente:.6};arsenal.volumes[k]=r.value/100;$('vol_'+k+'V').textContent=r.value+'%';Sons.aplicarVolumes()};r.onchange=gravar}}
-  for(const [id,k] of [['invY','inverterY'],['sombras','sombras'],['texturas','texturas'],['mostrarFps','mostrarFps'],['balanco','balanco'],['tremor','tremor'],['setaPerigo','setaPerigo'],['folego','folego'],['legenda','legenda']])if($(id))$(id).onchange=e=>mudar(k,e.target.checked);
+  for(const [id,k] of [['invY','inverterY'],['sombras','sombras'],['mostrarFps','mostrarFps'],['balanco','balanco'],['tremor','tremor'],['setaPerigo','setaPerigo'],['folego','folego'],['legenda','legenda']])if($(id))$(id).onchange=e=>mudar(k,e.target.checked);
   clicar('[data-graf]',d=>{arsenal.grafico=d.graf==='auto'?undefined:d.graf;gravar();de()});
   clicar('[data-fpsMax]',d=>{mudar('fpsMax',+d.fpsmax);de()});
   clicar('[data-barras]',d=>{mudar('barras',d.barras);de()});

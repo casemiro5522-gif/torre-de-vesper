@@ -45,7 +45,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
   };
 
   // visual detalhado: pedra fria (azul acinzentada); desligado: a paleta quente de antes
-  const DET=()=>typeof opc==='function'&&opc('texturas')!==false&&typeof TEX!=='undefined';
+  const DET=()=>typeof TEX!=='undefined'; // visual detalhado fixo, sem opção
   let PEDRA,PISO;
   function montar(m){
     const det=DET();
