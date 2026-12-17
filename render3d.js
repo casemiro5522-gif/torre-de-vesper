@@ -146,6 +146,74 @@ const R3D=(()=>{
     if(!eq.luvas)luvas(placa?m:t==='fera'?'#3a2a20':escuro,placa?m2:m,placa);
     if(!eq.calcas||!eq.botas)grevas(placa?m:t==='manto'?escuro:roupa,placa?m2:m,placa);
   }
+  // ---------- armadura em blocos pequenos: cada caixa vira uma grade de blocos de 1 unidade ----------
+  // a cor de cada bloco segue o material (placa, couro, pano, pele, osso, casca, ouro), com rebites e costuras
+  const geoDet=new Map();
+  const hashD=(a,b,c)=>((a*73856093^b*19349663^c*83492791)>>>0)%1000/1000;
+  function padrao(mat,f,i,j,ni,nj,cor,acc){
+    const r=hashD(i+f*31,j,ni*7+nj),bordaI=i===0||i===ni-1,bordaJ=j===0||j===nj-1;let k=1;
+    if(mat==='placa'){k=.95+r*.1;if(j===nj-1)k=1.22;else if(j===0)k=.72;else if(bordaI)k=1.08;if(nj>8&&j%6===3&&!bordaI)k*=.78;if(ni>8&&i%7===3&&!bordaJ)k*=.86}
+    else if(mat==='couro'){k=.88+r*.22;if((bordaI&&ni>3)||(bordaJ&&nj>3))k=.8;if(((i===1||i===ni-2)&&ni>4&&j%2===0)||((j===1||j===nj-2)&&nj>4&&i%2===0))k=1.45;if(r>.93)k=.7}
+    else if(mat==='pano'){k=((i+j)&1?1.08:.92)*(.92+r*.14);if(i%4===0&&ni>6)k*=.72;
+      if(acc&&f<4&&nj>4&&(j===0||j===2)&&ni>3){const t=j===0?.55:.3;return [cor.r*(1-t)+acc.r*t,cor.g*(1-t)+acc.g*t,cor.b*(1-t)+acc.b*t]} // barra bordada
+      if(acc&&f<4&&nj>8&&ni>8&&(i+j)%5===0&&j>3&&j<nj-2&&r>.72){const t=.18;return [cor.r*(1-t)+acc.r*t,cor.g*(1-t)+acc.g*t,cor.b*(1-t)+acc.b*t]}}
+    else if(mat==='pele'){k=.7+r*.6}
+    else if(mat==='osso'){k=.9+r*.15;if(r>.9)k=.62;if(j===nj-1)k*=1.08}
+    else if(mat==='casca'){k=(i%3===0?.75:1.05)+r*.12;if(r>.95)k=.55}
+    else if(mat==='ouro'){k=.9+r*.15;if(j===nj-1)k=1.3;if(j===0)k=.7}
+    else{k=.94+r*.1;if(j===nj-1)k=1.1;if(j===0)k=.85}
+    return [cor.r*k,cor.g*k,cor.b*k];
+  }
+  function geometriaDet(w,h,d,hex,mat,accHex){
+    const chave=[w,h,d,hex,mat,accHex].join('|');let g=geoDet.get(chave);if(g)return g;
+    const pos=[],nor=[],col=[],idx=[],C=new T.Color(hex),S=1,acc=accHex?new T.Color(accHex):null;
+    {const l=C.r*.3+C.g*.59+C.b*.11;if(l<.06)C.lerp(new T.Color('#4a4458'),.16)} // tons quase pretos ganham um pouco de leitura
+    const quad=(o,A,B,n,c)=>{const v=pos.length/3;for(const [p,q] of [[0,0],[1,0],[1,1],[0,1]])pos.push(o[0]+A[0]*p+B[0]*q,o[1]+A[1]*p+B[1]*q,o[2]+A[2]*p+B[2]*q),nor.push(...n),col.push(...c);
+      const cr=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];if(cr[0]*n[0]+cr[1]*n[1]+cr[2]*n[2]>0)idx.push(v,v+1,v+2,v,v+2,v+3);else idx.push(v,v+2,v+1,v,v+3,v+2)};
+    // faces: [normal, origem, eixo i (largura), eixo j (sempre "para cima" quando dá)]
+    const X=w/2,Y=h/2,Z=d/2;
+    const F=[[[0,0,1],[-X,-Y,Z],[w,0,0],[0,h,0]],[[0,0,-1],[X,-Y,-Z],[-w,0,0],[0,h,0]],[[1,0,0],[X,-Y,Z],[0,0,-d],[0,h,0]],[[-1,0,0],[-X,-Y,-Z],[0,0,d],[0,h,0]],[[0,1,0],[-X,Y,Z],[w,0,0],[0,0,-d]],[[0,-1,0],[-X,-Y,-Z],[w,0,0],[0,0,d]]];
+    F.forEach(([n,o,A,B],f)=>{
+      const la=Math.hypot(...A),lb=Math.hypot(...B),ni=Math.max(1,Math.round(la/S)),nj=Math.max(1,Math.round(lb/S));
+      for(let i=0;i<ni;i++)for(let j=0;j<nj;j++){
+        const oo=[o[0]+A[0]*i/ni+B[0]*j/nj,o[1]+A[1]*i/ni+B[1]*j/nj,o[2]+A[2]*i/ni+B[2]*j/nj];
+        const jj=f>=4?Math.round(nj/2):j; // topo e base sem gradiente vertical
+        quad(oo,A.map(a=>a/ni),B.map(b=>b/nj),n,f===5?padrao(mat,f,i,j,ni,nj,C).map(x=>x*.8):padrao(mat,f,i,jj,ni,f>=4?nj+2:nj,C,f<4?acc:null));
+      }
+      // rebites nas placas grandes (frente e laterais)
+      if(mat==='placa'&&f<4&&la>=6&&lb>=6)for(const [a,bq] of [[1,1],[ni-2,1],[1,nj-2],[ni-2,nj-2]]){
+        const c=[o[0]+A[0]*(a+.5)/ni+B[0]*(bq+.5)/nj+n[0]*.25,o[1]+A[1]*(a+.5)/ni+B[1]*(bq+.5)/nj+n[1]*.25,o[2]+A[2]*(a+.5)/ni+B[2]*(bq+.5)/nj+n[2]*.25];
+        const rc=[C.r*1.5,C.g*1.5,C.b*1.5],s=.35;
+        for(const [nn,AA,BB] of [[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]])
+          quad([c[0]+nn[0]*s-(AA[0]+BB[0])*s,c[1]+nn[1]*s-(AA[1]+BB[1])*s,c[2]+nn[2]*s-(AA[2]+BB[2])*s],AA.map(x=>x*s*2),BB.map(x=>x*s*2),nn,rc);
+      }
+    });
+    g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere();
+    geoDet.set(chave,g);return g;
+  }
+  const PELES=new Set(Object.values(typeof RACAS!=='undefined'?RACAS:{}).flatMap(r=>r.peles||[]).map(c=>c.toLowerCase()));
+  function materialDet(hex,D,cls){
+    const h=hex.toLowerCase(),c=new T.Color(hex),hsl={};c.getHSL(hsl);
+    if(PELES.has(h))return null; // pele fica lisa
+    if(h===D.m||h===D.m2)return D.tipo==='couro'||D.tipo==='pano'?'couro':D.tipo==='casca'?'casca':cls==='necromante'?'osso':'placa';
+    if(h===D.roupa||h===D.escuro)return D.tipo==='couro'||D.tipo==='fera'?'couro':'pano';
+    if(h==='#2a2220'||h==='#3a302b')return 'pele';
+    if(hsl.l>.6&&hsl.s<.35)return 'osso';
+    if(hsl.h>.09&&hsl.h<.16&&hsl.s>.5&&hsl.l>.35)return 'ouro';
+    if(hsl.h<.12&&hsl.s>.2&&hsl.l<.4)return 'couro';
+    return 'liso';
+  }
+  function detalhar(raiz,cls){
+    const D=DARKP[cls];if(!D)return;const dono=raiz.userData.dono||raiz,mats=dono.userData.mats;
+    const troca=[];raiz.traverse(o=>{if(o.isMesh&&o.geometry===caixaGeo&&o.material.isMeshLambertMaterial&&!o.material.transparent)troca.push(o)});
+    for(const o of troca){
+      const s=o.scale;if(Math.min(s.x,s.y,s.z)<.5||Math.max(s.x,s.y,s.z)<2)continue;
+      const hex='#'+o.material.color.getHexString(),mat=materialDet(hex,D,cls);if(!mat)continue;
+      const w=Math.round(s.x*2)/2,h=Math.round(s.y*2)/2,d=Math.round(s.z*2)/2;
+      o.geometry=geometriaDet(w,h,d,hex,mat,mat==='pano'&&h>=6?D.det:null);o.scale.set(s.x/w,s.y/h,s.z/d);
+      let m=mats.get('detvx');if(!m){m=new T.MeshLambertMaterial({vertexColors:true});mats.set('detvx',m)}o.material=m;
+    }
+  }
   function vestir(eq,{corpo,pe,pd,be,bd,capa}){
     const ouroDe=it=>it.rar>=3?'#d9a830':tintas(it)[1];
     const P=eq.peitoral;
@@ -345,6 +413,7 @@ const R3D=(()=>{
     }else vestir(eq,{corpo,pe,pd,be,bd,capa});
     tracos(raca,pele,cabelo,{corpo,capa});
     if(coroa){b(corpo,0,cls==='mago'?44:50,0,12,3,12,'#ffd166');for(const x of [-5,0,5])b(corpo,x,cls==='mago'?47:53,4,3,4,3,'#ffd166')}
+    detalhar(raiz,cls);
     return raiz;
   }
   function servo(){
