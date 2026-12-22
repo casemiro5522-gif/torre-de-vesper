@@ -278,6 +278,7 @@ const R3D=(()=>{
     else if(mat==='papel'){k=borda?.86:1.04} // folhas empilhadas
     else if(mat==='pelo'){const t=hashD(Math.round(lx/3),7,Math.round(lz/3));k=t>.75?1.1:t<.2?.86:1;if(base)k*=.82} // pelo em fios verticais
     else if(mat==='terra'){k=r>.8?1.14:r<.2?.84:1;if(topo)k*=1.06}
+    else if(mat==='queimado'){k=topo?1.18:base?.72:1;if(r>.93)C.lerp(new T.Color('#ff7a2e'),.55);else if(r<.18)k*=.7} // armadura queimada: fuligem e brasas
     else if(mat==='umida'){k=r>.95?1.42:r<.08?.84:1;if(topo)k*=1.1;if(base)k*=.8} // pele úmida com reflexos
     else if(mat==='madeira'){const lg=w>=h&&w>=d?'x':h>=d?'y':'z',a=lg==='x'?ly+lz*.5:lx+(lg==='y'?lz*.5:ly*.5);const v=Math.round(a*1.3);k=(v%3===0)?.8:(v%5===0)?1.12:1;if(r>.96)k=.68}
     else{k=topo?1.12:base?.84:(r>.82?1.06:r<.12?.94:1)}
@@ -920,14 +921,28 @@ const R3D=(()=>{
       for(const s of [-1,1]){b(c,s*28,50,0,10,28,10,k);b(c,s*28,34,0,8,4,8,'#d8c0b0');b(c,s*24,62,0,14,6,14,'#5a2a58')}
       g.userData.orbita=[0,1,2,3,4,5].map(()=>{const h=parte(c);const m=b(h,0,0,0,9,16,9,'#c77dff',{luz:true});m.rotation.z=.78;b(h,0,0,0,4,20,4,'#e8d0ff',{luz:true});return h})}
   };
+  // lote 3: material de cada peça dos chefes pela cor (k = cor própria do chefe)
+  const MAT_CHEFE={
+    cavaleiro:{'3a3c4a':'placa','55586a':'placa','2a1410':'pano'},
+    mimico:{'5a3620':'madeira','3e2414':'madeira','4a4c58':'ferro',c9952c:'ouro',e8e2d0:'osso'},
+    ferreira:{k:'couro','2c3446':'placa','4a4c58':'ferro','4a3020':'couro','9fd6e6':'cristal','6fb0cc':'cristal',e8fbff:'cristal'},
+    rei:{k:'pano','2a1f45':'pano',c9952c:'ouro','8a6a2a':'ouro','5a1a1a':'pano',cfc6b0:'osso',a89f87:'osso',ecc04f:'ouro'},
+    carrasco:{k:'queimado','1e1a22':'pano','3a2a20':'couro','3a3040':'ferro','5a2020':'pano','2a2028':'ferro','9aa6c0':'placa'},
+    dragao:{k:'escama','5a1a1e':'quitina',c98a3a:'escama','7a2a2e':'umida',e8e2d0:'osso',d9cfb4:'osso',e8dfc6:'osso'},
+    devorador:{k:'quitina','1e3a2c':'quitina','2f5f47':'quitina',e8e2d0:'osso',c8405a:'umida'},
+    colecionador:{k:'pano','2a1e14':'madeira','3a2a20':'couro','5a4030':'couro',c9952c:'ouro','1e1a22':'pano','5a1a1a':'pano',d8d2c2:'osso',b9b2a0:'osso'},
+    relojoeiro:{k:'madeira','1f4650':'placa','14323a':'ferro','8a6a2a':'bronze',c9952c:'ouro','2f8f8a':'placa','1f6a66':'placa'},
+    rainha:{k:'pano','3a1838':'pano','5a2a58':'pano',c9952c:'ouro','1e1030':'pano',ecc04f:'ouro'}
+  };
   function chefe(id,def){
     const g=grupo();sombra(g,def.r*1.4);const fora=parte(g);g.userData.corpo=fora;const c=parte(fora);c.scale.setScalar(id==='devorador'?1:1.2);
     if(CHEFE[id])CHEFE[id](c,g,def.r,def.cor);
+    const MC=MAT_CHEFE[id];if(MC){const kc=new T.Color(def.cor||'#000').getHexString();c.traverse(o=>{if(!o.isMesh||o.geometry!==caixaGeo||o.userData.m||o.material.isMeshBasicMaterial)return;const h=o.material.color.getHexString(),m=MC[h]||(h===kc?MC.k:null);if(m)o.userData.m=m})}
     else if(id==='caido'){const h=heroi('espadachim',false);h.scale.setScalar(1.15);for(const m of h.userData.mats.values())m.color.lerp(new T.Color(def.cor),.75);c.add(h);g.userData.sub=h}
     else b(c,0,def.r,0,def.r*1.6,def.r*2,def.r*1.6,def.cor);
     if(id!=='caido')voxelizar(c,null,1,g,true);
     if(g.userData.tentaculos)g.userData.tentaculos=g.userData.tentaculos.map(l=>l.map(m=>{ // cada elo vira voxel e continua animado sozinho
-      const pai=m.parent,tmp=new T.Group();tmp.userData={dono:g,mats:g.userData.mats};const cx=b(tmp,0,0,0,m.scale.x,m.scale.y,m.scale.z,'#'+m.material.color.getHexString());
+      const pai=m.parent,tmp=new T.Group();tmp.userData={dono:g,mats:g.userData.mats};const cx=b(tmp,0,0,0,m.scale.x,m.scale.y,m.scale.z,'#'+m.material.color.getHexString(),m.userData.m?{m:m.userData.m}:undefined);
       voxelizar(tmp,null,1,new T.Group(),true);const v=tmp.children.find(o=>o.userData.voxel)||cx;v.position.copy(m.position);pai.remove(m);pai.add(v);return v}));
     g.userData.canal=b(g,0,3,0,def.r*2.8,2,def.r*2.8,'#ffd166',{luz:true,op:.4});
     g.userData.estrelas=[0,1,2].map(()=>b(g,0,0,0,8,8,8,'#ffd166',{luz:true}));
