@@ -37,6 +37,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     placa(g,q){const c=EXP.CORES_ENIGMA[q.n];b(g,0,2,0,46,4,46,'#4a4458');b(g,0,4.5,0,34,2,34,c,{op:.85});const f=parte(g);b(f,0,10,0,42,14,42,c,{luz:true,op:.45});f.visible=false;g.userData.brilho=f},
     runa(g){b(g,0,2,0,40,4,40,'#3a2f55');for(const [x,z,w,d] of [[0,0,24,4],[0,0,4,24],[0,-12,14,3],[0,12,14,3]])b(g,x,4.6,z,w,1.5,d,'#c77dff',{luz:true})},
     braseiro(g){const h=halo('#ff8a2a',120,.5);h.position.y=42;b(g,0,10,0,14,20,14,'#4a4458');b(g,0,23,0,32,8,32,'#6b6478');const f=parte(g,0,30,0);b(f,0,4,0,18,14,18,'#ff8a3d',{luz:true});b(f,0,15,0,9,12,9,'#ffd166',{luz:true});f.add(h);h.position.y=8;g.userData.chama=f},
+    fogareu(g,q){ITEM.braseiro(g,q);g.scale.setScalar(1.3);b(g,0,27.6,0,20,1.2,20,'#8a2e12',{luz:true})}, // brasas fracas: dá para achar no escuro // fogaréu das salas apagadas
     desafio(g){const h=halo('#e5586e',160,.4);h.position.y=30;g.add(h);const aneis=[];for(let k=0;k<3;k++){const a=parte(g,0,8+k*18,0),r=30-k*7;for(let i=0;i<10;i++){const q=i/10*Math.PI*2;b(a,Math.cos(q)*r,0,Math.sin(q)*r,9,9,9,'#e5586e',{luz:true,op:.9-k*.2})}aneis.push(a)}g.userData.aneis=aneis},
     chave(g){const n=parte(g,0,30,0);g.userData.gira=n;b(n,-9,0,0,14,14,5,'#ffd166',{luz:true});b(n,-9,0,0,6,6,6,'#8a6a2a');b(n,8,0,0,22,5,5,'#ffd166',{luz:true});b(n,13,-6,0,4,9,5,'#ffd166',{luz:true});b(n,19,-5,0,4,7,5,'#ffd166',{luz:true});b(g,0,2,0,26,2,26,'#ffd166',{luz:true,op:.3})},
     fonte(g){const h=halo('#4f9dff',150,.4);h.position.y=45;g.add(h);b(g,0,5,0,66,10,66,'#6b6478');b(g,0,12,0,50,6,50,'#4f9dff',{luz:true,op:.85});b(g,0,24,0,14,30,14,'#8d8598');const n=parte(g,0,48,0);g.userData.gira=n;b(n,0,0,0,13,13,13,'#8fd3ff',{luz:true}).rotation.set(.78,0,.78)},
@@ -104,14 +105,14 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
       // primeira pessoa: tochas também nas paredes sul, leste e oeste das salas, viradas para dentro
       if(!rachada){
         const norte=em(i,j-1)===1&&salaDe[(j-1)*nx+i],leste=em(i+1,j)===1&&salaDe[j*nx+i+1],oeste=em(i-1,j)===1&&salaDe[j*nx+i-1];
-        if(norte&&(i-norte.x)%5===3)tochas.push({x,z:z-TS/2-4,y:58,dz:-1});
-        if(leste&&(j-leste.y)%4===1)tochas.push({x:x+TS/2+4,z,y:58,dx:1,dz:0});
-        if(oeste&&(j-oeste.y)%4===1)tochas.push({x:x-TS/2-4,z,y:58,dx:-1,dz:0});
+        if(norte&&!norte.apagada&&(i-norte.x)%5===3)tochas.push({x,z:z-TS/2-4,y:58,dz:-1});
+        if(leste&&!leste.apagada&&(j-leste.y)%4===1)tochas.push({x:x+TS/2+4,z,y:58,dx:1,dz:0});
+        if(oeste&&!oeste.apagada&&(j-oeste.y)%4===1)tochas.push({x:x-TS/2-4,z,y:58,dx:-1,dz:0});
       }
       if(frente||!sul||rachada)continue;
       const col=(i-sul.x)%5;
       // tochas e estandartes nas paredes do fundo
-      if(col===1&&!quase){tochas.push({x,z:z+TS/2+4,y:58});}
+      if(col===1&&!quase&&!sul.apagada){tochas.push({x,z:z+TS/2+4,y:58});}
       else if(col===3&&!quase&&['entrada','salao','templo','guardiao','tesouro','mercador'].includes(sul.tipo)){
         const zb=z+TS/2+3,cor=sul.tipo==='templo'?'#6e2a44':sul.tipo==='entrada'?'#2f4a7a':'#8a2430';
         luzes.push([x,70,zb,30,4,5,hex('#c9a24a'),0],[x,45,zb,24,48,3,hex(cor),0],[x-7,18,zb,8,8,3,hex(cor),0],[x+7,18,zb,8,8,3,hex(cor),0],[x,49,zb+2,3,22,2,hex('#e6d9b8'),0],[x,54,zb+2,13,3,2,hex('#e6d9b8'),0]);
@@ -126,7 +127,7 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     }
     // braseiros nos cantos de dentro das salas: só enfeite e luz, sem colisão
     for(const s of m.salas){
-      if(s.tipo==='enigma')continue;
+      if(s.tipo==='enigma'||s.apagada)continue;
       for(const [i,j] of [[s.x,s.y],[s.x+s.w-1,s.y],[s.x,s.y+s.h-1],[s.x+s.w-1,s.y+s.h-1]]){
         if(em(i,j)!==1||rnd()<.3||m.itens.some(q=>Math.hypot(q.x-(i+.5)*TS,q.y-(j+.5)*TS)<TS))continue;
         const [x,z]=meio(i,j),q={x,z:z-22,y:46};
@@ -203,12 +204,13 @@ const EXP3D=(({T,grupo,parte,b,halo})=>{
     if(enfeites.length)instancias(enfeites);
     if(brilhos.length)instancias(brilhos,true);
     if(fogos.length)instancias(fogos,true);
+    for(const q of m.itens)if(q.k==='fogareu')tochas.push({x:q.x-OX,z:q.y-OZ,y:70,dz:0,braseiro:true,item:q});
     const deParede=tochas.filter(q=>!q.braseiro);
     instancias(deParede.flatMap(q=>[[q.x,q.y-16,q.z,6,22,6,0x4a3020],[q.x,q.y-3,q.z,12,5,12,0x2c2830]]),false,false);
     instancias(deParede.flatMap(q=>[[q.x,q.y+4,q.z,10,11,10,amb.fogo[0]],[q.x+1,q.y+12,q.z,6,9,6,amb.fogo[1]],[q.x-1,q.y+19,q.z,3,6,3,amb.fogo[2]]]),true);
     for(const q of deParede){const dx=q.dx||0,dz=q.dz??1,h=halo(amb.halo,130,.5);h.position.set(q.x+dx*4,q.y+9,q.z+dz*4);raiz.add(h);
       const piso=halo('#ff9a40',190,.13);piso.position.set(q.x+dx*40,6,q.z+dz*40);raiz.add(piso)}
-    for(const q of tochas)if(q.braseiro){const h=halo(amb.halo,150,.42);h.position.set(q.x,40,q.z+24);raiz.add(h)}
+    for(const q of tochas)if(q.braseiro&&!q.item){const h=halo(amb.halo,150,.42);h.position.set(q.x,40,q.z+24);raiz.add(h)}
     const magicos=[];
     for(const o of m.obstaculos){const g=grupo(),[x,z]=meio(o.i,o.j);g.position.set(x,0,z);PROP[o.k](g);if(det){TEX.texturizarGrupo(g);if(o.k==='cristal')magicos.push({x,z})}raiz.add(g)}
     const portas=m.portas.map(q=>{

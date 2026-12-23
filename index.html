@@ -264,6 +264,7 @@ function morrer(e){
   const autor=p;aoMorrerArvore(e);dividir(e);aoMorrerInimigo(e);darXp(e);usar(autor);
   if(Math.random()<.045&&p.pocoes<5){p.pocoes++;texto(e.x,e.y,'+1 poção','#5fd0c0')}
   if(e.boss){for(const q of inimigos)q.hp=0;tiros=[];zonas=[];tremor=.6;corrida.venceuBoss=e}
+  if(e.cacador&&corrida.exp)EXP.cacadorCaiu(e);
 }
 function machucar(d,causa='golpe',deBoss){
   if(p.inv>0||!rodando())return;
@@ -443,7 +444,8 @@ function atualizar(dt){
     usar(e.boss?alvoBoss(e,dt):maisPertoDe(e));const x0=e.x,y0=e.y;
     if(e.boss){atualizarBoss(e,dt);if(e.hp<=0)morrer(e);else for(const h of vivosH()){usar(h);const d_=dist(p,e);if(d_<p.r+e.r-6&&d_>0&&!e.voando){const k=(p.r+e.r-6-d_),nx=p.x+(p.x-e.x)/d_*k,ny=p.y+(p.y-e.y)/d_*k;if(!corrida.exp||EXP.livre(nx,ny,p.r)){p.x=nx;p.y=ny}}}continue} // encostar no chefe só empurra; quem fere são os golpes avisados
     if(e.veneno>0){e.veneno-=dt;e.hp-=p.dano*.25*dt;if(e.hp<=0){morrer(e);continue}}
-    e.t-=dt;const al=alvoDe(e),a=Math.atan2(al.y-e.y,al.x-e.x),d=dist(al,e);let v=e.vel;
+    if(corrida.exp&&EXP.morador(e,dt))continue; // dormindo ou em patrulha
+    e.t-=dt;const al=alvoDe(e),d=dist(al,e);let a=Math.atan2(al.y-e.y,al.x-e.x);if(corrida.exp)a=EXP.flanco(e,al,a,d);let v=e.vel;
     if(corrida.exp&&!e.boss&&!EXP.ve(e,al))EXP.seguir(e,dt);
     else if(e.tipo==='brasa'){e.x+=Math.cos(a)*v*dt;e.y+=Math.sin(a)*v*dt}
     else if(e.tipo==='vespa'){

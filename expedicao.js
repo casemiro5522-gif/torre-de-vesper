@@ -152,6 +152,13 @@ const EXP=(()=>{
     if(salas.some(s=>{const q=meio(s);return !visto[(q.y/TS|0)*NX+(q.x/TS|0)]&&t[(q.y/TS|0)*NX+(q.x/TS|0)]!==2}))return null;
 
     for(let k=0;k<t.length;k++)if(t[k]===4)t[k]=0;
+    // salas apagadas: escuras até alguém acender o fogaréu do meio
+    for(const s of salas){
+      if(['entrada','guardiao','tesouro','descanso','mercador','enigma'].includes(s.tipo)||r()>=.24)continue;
+      let q=meio(s);for(const dx of [0,TS*1.5,-TS*1.5,TS*3]){const c={x:q.x+dx,y:q.y};const i=c.x/TS|0,j=c.y/TS|0;if(t[j*NX+i]===1&&!itens.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<80)){q=c;break}}
+      if(t[(q.y/TS|0)*NX+(q.x/TS|0)]!==1)continue;
+      s.apagada=true;itens.push({k:'fogareu',sala:s.id,x:q.x,y:q.y,aceso:false,n:s.id});
+    }
     for(const s of salas){delete s.pai;s.vizinhas=s.vizinhas.map(v=>v.id)}
     return{gv:GV,nivel,enigma,nx:NX,ny:NY,ts:TS,t,salas,portas,obstaculos,itens,visto:new Array(NX*NY).fill(0),chaves:{ferro:0,guardiao:0},baus:0,pronto:false,versao:Math.random()};
   }
@@ -226,7 +233,7 @@ const EXP=(()=>{
     p.x=p.ox=q.x;p.y=p.oy=q.y;p.dir=-Math.PI/2;
     (p.servos||[]).forEach((v,i)=>{v.x=v.ox=q.x+(i-1)*30;v.y=v.oy=q.y+30});
     if(emGrupo())coop.herois.slice(1).forEach((h,i)=>{h.x=q.x+(i?40:-40);h.y=q.y+20;h.ox=h.oy=undefined;h.rastro=[];h.inv=1;if(h.hp<=0)h.hp=Math.round(h.max*.5)});
-    povoar(m);
+    povoar(m);rondas(m);
     for(const q of m.itens)if(q.k==='bau'&&corrida.abertos.includes(chaveBau(q)))q.fora=true;
     if(corrida.enigmaFeito){m.enigma.feito=true;for(const q of m.itens){if(q.preso)q.preso=false;if(q.k==='braseiro')q.aceso=true;if(q.k==='alavanca')q.puxada=true}}
     p.max-=corrida.perda;p.hp=Math.min(p.hp,p.max);
@@ -274,8 +281,111 @@ const EXP=(()=>{
       texto(e.x,e.y-50,'O Guardião desperta','#ff8fa0');return;
     }
     const n=(s.tipo==='tesouro'?3:3+Math.floor(Math.random()*3))+Math.floor(andar/4);
-    for(let i=0;i<n;i++)por(base[i%base.length]);
+    // emboscada: os monstros esperavam do lado de dentro da porta e saem já perto de você
+    if(s.tipo!=='tesouro'&&!s.apagada&&Math.random()<.22){
+      for(let i=0;i<n;i++){let c=null;for(let k=0;k<30&&!c;k++){const i_=s.x+1+Math.floor(Math.random()*(s.w-2)),j_=s.y+1+Math.floor(Math.random()*(s.h-2)),q=centro(i_,j_),dd=dist(q,p);if(tile(i_,j_)===1&&dd>110&&dd<240)c=q}
+        if(!c)c=lugar(s,p);const e=criar(base[i%base.length],c.x,c.y);e.ox=c.x;e.oy=c.y;e.nasce=.25;inimigos.push(e)}
+      texto(p.x,p.y-60,'Emboscada!','#e5586e');tremor=Math.max(tremor,.2);bip(140,.25,'sawtooth',.06);return;
+    }
+    // os outros estavam ali o tempo todo: alguns dormem (no escuro, quase todos)
+    const sono=s.apagada?.7:.45;
+    for(let i=0;i<n;i++){const e=por(base[i%base.length]);if(Math.random()<sono&&e.tipo!=='fenda'){e.sono=true;e.dorme=1e9;e.nasce=0}}
   }
+  // ---------- quem mora na masmorra: dorme, patrulha, acorda com barulho ----------
+  const MELEE=new Set(['brasa','saltador','sanguessuga','badalo','livro','fenda','fole','escudeiro','gosma','toupeira']);
+  function acordar(e,atraso=0){
+    if(!e.sono)return;if(atraso>0){if(!(e.acordaEm>0))e.acordaEm=atraso;return}
+    e.sono=false;e.dorme=0;e.acordaEm=0;e.t=rnd(.5,1.1);texto(e.x,e.y-e.r-26,'!','#ffd166');
+    for(const q of inimigos)if(q!==e&&q.sono&&dist(q,e)<320)acordar(q,rnd(.3,1.2)); // acorda os vizinhos aos poucos
+  }
+  function morador(e,dt){
+    if(e.sono){
+      if(e.acordaEm>0){e.acordaEm-=dt;if(e.acordaEm<=0){e.acordaEm=0;acordar(e)}return e.sono}
+      let ok=e.flash>0;
+      for(const h of vivosH()){if(ok)break;const d=dist(h,e);
+        if(d<150&&!(h.esq>0&&d>90))ok=true; // chegou perto demais
+        else if(d<330&&h.corte>0&&ve(e,h))ok=true; // barulho de luta por perto
+        else if(d<470&&inimigos.some(q=>q!==e&&!q.sono&&q.flash>0&&dist(q,e)<320))ok=true;
+      }
+      if(ok)acordar(e);
+      e.x=e.ox??e.x;e.y=e.oy??e.y;return e.sono;
+    }
+    if(e.ronda&&!e.caca){
+      for(const h of vivosH()){const d=dist(h,e);if(d<160||(d<430&&ve(e,h))||e.flash>0){e.caca=true;texto(e.x,e.y-e.r-26,'!','#ffd166');for(const q of inimigos)if(q.ronda&&q!==e&&dist(q,e)<240)q.caca=true;break}}
+      if(e.caca)return false;
+      const r=e.ronda,k=r.pts[r.i],c=centro(k%NX,k/NX|0),ang=Math.atan2(c.y-e.y,c.x-e.x);
+      e.x+=Math.cos(ang)*e.vel*.5*dt;e.y+=Math.sin(ang)*e.vel*.5*dt;e.ang=ang;
+      if(Math.hypot(c.x-e.x,c.y-e.y)<14){r.i+=r.d;if(r.i>=r.pts.length||r.i<0){r.d*=-1;r.i+=2*r.d;r.i=Math.max(0,Math.min(r.pts.length-1,r.i))}}
+      return true;
+    }
+    if(e.cacador){ // o caçador fareja: se ficou longe demais, reaparece mais perto, fora da vista
+      e.fareja=(e.fareja||0)-dt;
+      if(e.fareja<=0){e.fareja=7;const h=maisPertoDe(e);if(dist(h,e)>1300){const c=pontoLonge(700,1000);if(c){e.x=e.ox=c.x;e.y=e.oy=c.y}}}
+    }
+    return false;
+  }
+  // caminho por tiles entre dois pontos (para as patrulhas)
+  function caminho(a,b){
+    const N=NX*NY,ant=new Int32Array(N).fill(-1),t=mapa().t,fila=[a];ant[a]=a;
+    for(let n=0;n<fila.length;n++){const k=fila[n];if(k===b)break;for(const v of [1,-1,NX,-NX]){const q=k+v;if(q>=0&&q<N&&ant[q]<0&&t[q]===1){ant[q]=k;fila.push(q)}}}
+    if(ant[b]<0)return null;const l=[];for(let k=b;k!==a;k=ant[k])l.push(k);l.push(a);return l.reverse();
+  }
+  function pontoLonge(min,max){
+    const t=mapa().t;
+    for(let n=0;n<200;n++){const k=Math.floor(Math.random()*t.length);if(t[k]!==1)continue;const c=centro(k%NX,k/NX|0);
+      const d=Math.min(...vivosH().map(h=>dist(h,c)));if(d<min||d>max)continue;if(vivosH().some(h=>ve(h,c)))continue;if(!livre(c.x,c.y,22))continue;return c}
+    return null;
+  }
+  const meioS=s=>centro(s.x+(s.w>>1),s.y+(s.h>>1));
+  function rondas(m){
+    if(coop.papel==='convidado')return;
+    const comb=m.salas.filter(s=>!['entrada','descanso','mercador','enigma','guardiao'].includes(s.tipo)),ini=meioS(m.salas[0]);
+    const n=Math.min(5,2+Math.floor(andar/3));
+    for(let g=0,tent=0;g<n&&tent<30;tent++){
+      const A=comb[Math.floor(Math.random()*comb.length)],B=comb[Math.floor(Math.random()*comb.length)];if(!A||A===B)continue;
+      const qa=meioS(A),qb=meioS(B);if(dist(qa,ini)<700&&dist(qb,ini)<700)continue;
+      const l=caminho((qa.y/TS|0)*NX+(qa.x/TS|0),(qb.y/TS|0)*NX+(qb.x/TS|0));if(!l||l.length<8)continue;
+      const pts=l.filter((k,i)=>i%2===0||i===l.length-1);
+      const meioK=pts[pts.length>>1],c=centro(meioK%NX,meioK/NX|0);if(dist(c,ini)<650)continue;
+      const tipos=['brasa',DO_ANDAR[andar-1],andar>1?'vespa':'brasa'];
+      const q=1+(Math.random()<.5?1:0);
+      for(let i=0;i<q;i++){const e=criar(tipos[(g+i)%tipos.length],c.x+i*26,c.y+i*10);e.ox=e.x;e.oy=e.y;e.nasce=0;e.ronda={pts,i:pts.length>>1,d:i?-1:1};inimigos.push(e)}
+      g++;
+    }
+  }
+  // ---------- o caçador do andar ----------
+  function cacador(m,dt){
+    if(coop.papel==='convidado'||m.cacador||m.pronto)return;
+    m.tAndar=(m.tAndar||0)+dt;if(m.tAndar<360)return;
+    const c=pontoLonge(900,1600)||pontoLonge(600,2400);if(!c)return;
+    m.cacador=true;const e=criar('couraca',c.x,c.y);
+    Object.assign(e,{cacador:true,elite:true,ox:c.x,oy:c.y,nasce:0});e.hp=e.max=e.max*3.2;e.dano*=1.3;e.vel*=1.15;e.r*=1.3;e.xp*=4;inimigos.push(e);
+    texto(p.x,p.y-70,'Algo está caçando você...','#e5586e');bip(70,.6,'sawtooth',.06);
+  }
+  function cacadorCaiu(e){
+    const m=mapa();if(!m)return;m.itens.push({k:'bau',tipo:'raro',...vago(e.x,e.y)});
+    texto(e.x,e.y-60,'O Caçador caiu!','#ffd166');
+  }
+  // ---------- cercar: com 3 ou mais por perto, um segura e os outros dão a volta ----------
+  const cerco={t:-1};
+  const VAGAS=[2.1,-2.1,Math.PI,1.15,-1.15,2.7,-2.7];
+  function flanco(e,al,a,d){
+    if(e.boss||e.obj||!MELEE.has(e.tipo)||e.sono||(e.ronda&&!e.caca))return a;
+    if(cerco.t!==tempo){cerco.t=tempo;
+      for(const q of inimigos)q._vaga=undefined;
+      for(const h of vivosH()){
+        const l=inimigos.filter(q=>!q.boss&&!q.obj&&q.hp>0&&MELEE.has(q.tipo)&&!q.sono&&!(q.ronda&&!q.caca)&&!(q.nasce>0)&&maisPertoDe(q)===h&&dist(q,h)<450).sort((x,y)=>dist(x,h)-dist(y,h));
+        if(l.length<3)continue;const aF=Math.atan2(l[0].y-h.y,l[0].x-h.x);
+        l.forEach((q,i)=>{if(i)q._vaga=aF+VAGAS[(i-1)%VAGAS.length]});
+      }
+    }
+    if(e._vaga===undefined||d<70||e._ataca>tempo)return a;
+    const pt={x:al.x+Math.cos(e._vaga)*85,y:al.y+Math.sin(e._vaga)*85};
+    if(Math.hypot(pt.x-e.x,pt.y-e.y)<30){e._ataca=tempo+2.5;return a} // chegou ao lado ou atrás: agora ataca de lá
+    if(!livre(pt.x,pt.y,Math.min(e.r,20)))return a;
+    return Math.atan2(pt.y-e.y,pt.x-e.x);
+  }
+  const noEscuro=()=>{const m=mapa();if(!m||!p)return false;const s=salaEm(p.x,p.y);return !!(s&&s.apagada&&!m.itens.some(q=>q.k==='fogareu'&&q.sala===s.id&&q.aceso))};
 
   // ---------- colisão ----------
   function livre(x,y,r){
@@ -333,7 +443,7 @@ const EXP=(()=>{
   }
   const salaEm=(x,y)=>{const i=x/TS|0,j=y/TS|0;return mapa().salas.find(s=>i>=s.x&&i<s.x+s.w&&j>=s.y&&j<s.y+s.h)};
   function atualizar(dt){
-    const m=mapa();corrida.tempo+=dt;avisoPorta-=dt;
+    const m=mapa();corrida.tempo+=dt;avisoPorta-=dt;cacador(m,dt);
     // paredes: todos voltam para dentro do mapa
     for(const h of todos()){mover(h,h.r);for(const s of h.servos||[]){if(dist(s,h)>420){s.x=s.ox=h.x;s.y=s.oy=h.y}else mover(s,s.r)}}
     for(const e of inimigos)if(!e.obj)mover(e,Math.min(e.r,22));
@@ -370,6 +480,7 @@ const EXP=(()=>{
         const perto=d<p.r+(q.k==='placa'?20:24);
         if(perto&&!q.pisado){q.pisado=true;tocarEnigma(q)}else if(d>p.r+40)q.pisado=false;
       }
+      else if(q.k==='fogareu'){if(!q.aceso&&d<p.r+34){q.aceso=true;faiscas(q.x,q.y,'#ff9a3d',22);texto(q.x,q.y-50,'A sala se ilumina','#ffd166')}}
       else if(q.k==='fonte'&&d<p.r+30&&p.hp<p.max){q.fora=true;for(const h of vivosH()){usar(h);cura(.6)}principal();bip(520,.3,'sine',.06)}
       else if(q.k==='mercador'){if(d<p.r+34&&!q.aberto){q.aberto=true;lojaExp(q);if(!semPausa)return}if(d>120)q.aberto=false}
       else if((q.k==='saida'||q.k==='desafio')&&emGrupo())escadaDoGrupo(q,dt);
@@ -413,7 +524,7 @@ const EXP=(()=>{
     const b=BAUS[tipo],itens=[],linhas=[];
     const ouro=Math.round(b.ouro*(1+(p.ouroExtra||0)+(p.saque?.25:0)));arsenal.ouro+=ouro;linhas.push(`+${ouro} ouro`);
     const mat=['fibra','fibra','minerio','eter'][Math.floor(Math.random()*4)];arsenal.mats[mat]=(arsenal.mats[mat]||0)+b.mats;linhas.push(`+${b.mats} ${MATS[mat]}`);
-    if(tipo==='comum'&&Math.random()<.5&&coop.papel!=='convidado'){p.pocoes++;linhas.push('+1 poção')}
+    if(tipo==='comum'&&Math.random()<.25&&coop.papel!=='convidado'){p.pocoes++;linhas.push('+1 poção')}
     if(Math.random()<b.peca+(p.saque?.15:0)){const it=sortearPeca(b.chances);if(it)itens.push(guardar(it))}
     if(tipo==='lendario'){
       const set=Object.values(ITENS).filter(i=>i.conjunto&&serve(i)&&!(i.id in arsenal.itens));
@@ -636,7 +747,7 @@ const EXP=(()=>{
       else if(q.k==='pista'){circulo(q.x,q.y,9,CORES_ENIGMA[q.n])}
       else if(q.k==='placa'){g.globalAlpha=brilha?1:.45;g.fillStyle=CORES_ENIGMA[q.n];g.fillRect(q.x-20,q.y-20,40,40);g.globalAlpha=1}
       else if(q.k==='runa'){circulo(q.x,q.y,14,'#c77dff')}
-      else if(q.k==='braseiro'){circulo(q.x,q.y,15,q.aceso?'#ff9a3d':'#3a3350')}
+      else if(q.k==='braseiro'||q.k==='fogareu'){circulo(q.x,q.y,15,q.aceso?'#ff9a3d':'#3a3350')}
       else circulo(q.x,q.y,16,COR[q.k]);
       const nome=rotuloDe(q);if(nome)escrever(nome,q.x,q.y+34,13,'#f4ecdc','center');
     }
@@ -688,5 +799,5 @@ const EXP=(()=>{
   const mapaAberto=()=>mapaGrande;
   // convidado: anda no mapa dele mesmo, com as mesmas paredes
   const passo=(o,r)=>mover(o,r);
-  return{lojaExp,passo,avisoPremio,iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
+  return{morador,flanco,cacadorCaiu,noEscuro,lojaExp,passo,avisoPremio,iniciarGrupo,mapaDoGrupo,revelarConvidado,objetivo,miniMapa,mapaAberto,TS,BAUS,CHEFE_DE,DESAFIO_DE,CORES_ENIGMA,construir,mudarEquip,pular,premioDoBau,iniciar,continuar,ler,morreu,depoisDoChefe,subir,gerar,atualizar,sair,ve,seguir,parede,livre,foco,desenharHud,desenhar2D,rotulos,alternarMapa,cliqueNoMapa,salaEm,NOME,CORES};
 })();

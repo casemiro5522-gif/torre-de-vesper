@@ -70,7 +70,7 @@ const Sons=(()=>{
   }
 
   // ---------- comparando um quadro com o anterior ----------
-  let tPasso=0,tVida=0,tAntes=0,somAntes=null,andou=0,pAntes=null,tMov=0;const golpeAntes=new WeakMap();
+  let tCaca=0,tPasso=0,tVida=0,tAntes=0,somAntes=null,andou=0,pAntes=null,tMov=0;const golpeAntes=new WeakMap();
   function quadro(){
     const agora=performance.now()/1000,dt=Math.min(.1,agora-tAntes);tAntes=agora;
     if(!pronto)return;
@@ -98,7 +98,13 @@ const Sons=(()=>{
 
     // monstros: notam você, levam golpe, morrem (no máximo 3 vozes por vez)
     const voz=(e,acao,op)=>{const t=agora;for(const k in vozes)if(vozes[k]<t)delete vozes[k];if(Object.keys(vozes).length>=3)return;vozes[e.tipo+acao]=t+.6;tocar(`${familia(e)}_${acao}`,{...lugar(e),...op},.25)};
-    for(const e of n.vivos)if(!e.boss&&!avisados.has(e)&&dist(p,e)<420){avisados.add(e);voz(e,'alerta',{volume:.8})}
+    const quieto=e=>e.sono||e.dorme>0||(e.ronda&&!e.caca);
+    for(const e of n.vivos)if(!e.boss&&!quieto(e)&&!avisados.has(e)&&dist(p,e)<420){avisados.add(e);voz(e,'alerta',{volume:.8})}
+    // o caçador: rugido abafado quando chega ao andar e passos pesados cada vez mais perto
+    for(const e of n.vivos)if(e.cacador){
+      if(![...a.vivos].some(q=>q.cacador))tocar('golem_alerta',{volume:.9,tom:.6,abafado:true});
+      const d=dist(p,e);if(d<1100&&agora-tCaca>.55){tCaca=agora;variar('passo_pedra',3,{...lugar(e),volume:Math.min(1.2,.35+(1-d/1100)*1.1),tom:.62},.05)}
+    }
     for(const e of n.vivos){const g=e.golpe>0;if(g&&!golpeAntes.get(e)&&!e.boss&&dist(p,e)<520)voz(e,'ataque',{volume:.8});golpeAntes.set(e,g)} // o monstro avisa com a voz quando prepara o golpe
     for(const e of n.flash)if(!a.flash.has(e)){
       if(e.obj){variar('impacto_pedra',2,lugar(e),.08);continue}

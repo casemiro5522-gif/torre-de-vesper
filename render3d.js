@@ -1128,7 +1128,7 @@ const R3D=(()=>{
   }
   // as 4 luzes de tocha passam a iluminar as tochas mais próximas
   function acenderPerto(cx,cz){
-    const perto=aberto.tochas.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).sort((a,b)=>a[0]-b[0]);
+    const perto=aberto.tochas.filter(q=>!q.item||q.item.aceso).map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).sort((a,b)=>a[0]-b[0]);
     const em=q=>[q.x+(q.dx||0)*26,q.y||80,q.z+(q.dz??1)*26]; // a luz sai para o lado em que a tocha está virada
     tochas.forEach((o,i)=>{const q=perto[i]?.[1];if(q)o.luz.position.set(...em(q));else o.luz.intensity=0});
     const det=!!aberto.detalhado;
@@ -1211,7 +1211,7 @@ const R3D=(()=>{
     if(vivo)cameraPrimeira(dt,treme);else posicionarMenu();
     if(vivo)impactos(dt);else{detritos=[];antigos=[];dano=0}
     decor.vivos.forEach((o,i)=>{o.position.y=54+Math.sin(t*2+i)*6;o.rotation.y=t*.8+i});
-    const escuro=vivo&&((boss&&boss.id==='rainha'&&boss.fase===1)||(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas));
+    const escuro=vivo&&((boss&&boss.id==='rainha'&&boss.fase===1)||(corrida.mapa?.escuro&&emMapa()&&!corrida.salasFeitas)||(corrida.exp&&EXP.noEscuro()));
     luzAmb.intensity=escuro?.3:.95;luzSol.intensity=escuro?.15:.6; // masmorra: a luz vem das tochas
     {const det=!!aberto?.detalhado; // visual detalhado: ambiente frio, névoa mais perto, tochas com queda
       if(det!==visualDet){visualDet=det;luzAmb.color.set(det?'#6c78b0':'#b4aed4');luzAmb.groundColor.set(det?'#1c1424':'#3a2a24');const f=det?'#0c0a16':'#0b0814';cena.fog.color.set(f);cena.background.set(f);cena.fog.near=det?380:650;cena.fog.far=det?1300:1800;ren.toneMappingExposure=det?1.4:1.15;
@@ -1413,6 +1413,7 @@ const R3D=(()=>{
       for(const q of s.portas||[]){const [ic,nome]=SALAS[q.tipo]||['▲','Seguir'];diz(ic+' '+nome,q.x,q.y+38,0,14,'#f4ecdc')}
     }
     for(const e of inimigos){
+      if(!e.boss&&!e.obj&&(e.sono||e.dorme>0)&&Math.hypot(e.x-p.x,e.y-p.y)<650)diz('z z z',e.x+18,e.y,e.r*2.6+34,15,'#c8c0e0');
       if(e.boss){
         const alt=e.def.r*3+50;
         if(e.canal)diz(e.canal.nome+dicaInterromper(),e.x,e.y,alt,15,'#ffd166');
